@@ -1,0 +1,70 @@
+{
+  "fixture_id": "P3_joint_gi_from_si_and_ip",
+  "gi_handoff": {
+    "D_gen": 20,
+    "g0": 0,
+    "gi_pmf_lag1": [
+      0.00603370299435,
+      0.0538681602871,
+      0.149435933977,
+      0.21680584627,
+      0.211895868729,
+      0.1595397259,
+      0.0999705747406,
+      0.0546946651368,
+      0.0269643523714,
+      0.0122425868342,
+      0.00519987117181,
+      0.00209020087788,
+      0.00080222468002,
+      0.000296007539807,
+      0.000105578914475,
+      3.65619593801e-05,
+      1.23373518026e-05,
+      4.06863367628e-06,
+      1.31459781916e-06,
+      4.1703372584e-07
+    ],
+    "gi_source": "joint_si_incubation_deconvolution",
+    "lag0_convention": "left_truncate_lag1_renormalise"
+  },
+  "n_incubation": 220,
+  "n_serial_pairs": 260,
+  "negative_controls": {
+    "naive_si_substitution": {
+      "fails_tier2": true,
+      "mean": 5.08463879358,
+      "sd": 3.84750473329
+    }
+  },
+  "reference_estimators": {
+    "joint_mle": {
+      "gi_mean": 5.04755570999,
+      "gi_scale": 0.673600037108,
+      "gi_sd": 1.84391803331,
+      "gi_shape": 7.49340176949,
+      "ip_mean": 5.17437683098,
+      "ip_scale": 1.13718992031,
+      "ip_sd": 2.42574713771,
+      "ip_shape": 4.55014306631,
+      "ll_at_mle": -1217.67623237
+    }
+  },
+  "tier2_bands": {
+    "gi_mean": [4.29755570999, 5.79755570999],
+    "gi_sd": [0.993918033306, 2.69391803331]
+  },
+  "true_params": {
+    "gi_family": "Gamma",
+    "gi_mean": 5,
+    "gi_scale": 0.8,
+    "gi_sd": 2,
+    "gi_shape": 6.25,
+    "ip_family": "Gamma",
+    "ip_mean": 5,
+    "ip_scale": 1.25,
+    "ip_sd": 2.5,
+    "ip_shape": 4,
+    "theoretical_si_sd": 4.06201920232
+  }
+}

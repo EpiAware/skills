@@ -14,6 +14,7 @@ Each domain generator lives in its own submodule included by `EpiAwareSkills`.
 | `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures` |
 | `epidemic-forecasting` | `src/fixtures/epidemic_forecasting.jl` | `EpiAwareSkills.EpidemicForecastingFixtures.generate_epidemic_forecasting_fixtures` |
 | `forecast-evaluation` | `src/fixtures/forecast_evaluation.jl` | `EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures` |
+| `transmission-pairs` | `src/fixtures/transmission_pairs.jl` | `EpiAwareSkills.TransmissionPairsFixtures.generate_transmission_pairs_fixtures` |
 
 Every generator writes deterministic outputs from fixed seeds and regenerates `SHA256SUMS` via [`write_sha256sums`](@ref).
 
@@ -58,4 +59,6 @@ EpiAwareSkills.EpidemicForecastingFixtures
 EpiAwareSkills.EpidemicForecastingFixtures.generate_epidemic_forecasting_fixtures
 EpiAwareSkills.ForecastEvaluationFixtures
 EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures
+EpiAwareSkills.TransmissionPairsFixtures
+EpiAwareSkills.TransmissionPairsFixtures.generate_transmission_pairs_fixtures
 ```

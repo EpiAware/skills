@@ -1,0 +1,36 @@
+---
+name: transmission-pairs
+description: Estimates serial intervals, generation intervals, and presymptomatic fractions from transmission pairs, clusters, and trees with double interval censoring, negative serial intervals, direction uncertainty, and ambiguous infectors. Use when analysing infector-infectee pairs, contact-tracing clusters, or deriving generation intervals for Rt estimation. Do not use for single-delay linelists (use delay-distribution), Rt estimation, nowcasting, or forecast scoring.
+license: MIT
+---
+
+# Transmission-Pairs and Generation-Interval Estimation
+
+This skill guides method- and tool-neutral estimation of serial intervals, generation intervals, and presymptomatic fractions grounded in Charniga et al. (2024, doi:10.1371/journal.pcbi.1012520) Table 3.
+Write every stage exit gate to `transmission-pairs-analysis-log.md` in the user's project directory.
+Follow the five stages in strict order and read only the current stage file plus any on-demand reference it triggers.
+
+## Sequential Stages
+
+1. Start here to define the estimand (intrinsic GI, realised GI, or SI) and audit pair/cluster data: [references/01-scope-and-audit.md](references/01-scope-and-audit.md).
+2. Load after Stage 01 exits to specify DIC, mixture, or joint deconvolution models, scaling, and fixtures: [references/02-specification-and-scaling.md](references/02-specification-and-scaling.md).
+3. Load after Stage 02 exits to verify the isolated estimator against static fixtures `P1`–`P3` before real data: [references/03-verify-canonical.md](references/03-verify-canonical.md).
+4. Load after Stage 03 exits to fit, run observed-scale PPCs, and run high-confidence sensitivity checks: [references/04-fit-and-diagnose.md](references/04-fit-and-diagnose.md).
+5. Load after Stage 04 exits to complete the Charniga Table 3 checklist and export 1-indexed GI handoffs: [references/05-report-and-handoff.md](references/05-report-and-handoff.md).
+
+## Fast-Entry Rule
+
+If the user asks only to verify pair code (Stage 03) or audit reporting (Stage 05), record Stage 01–02 prerequisites (estimand, direction basis, censoring/truncation regime, and module path) in `transmission-pairs-analysis-log.md` first.
+
+## On-Demand Reference Guides
+
+- Load in Stages 01–04 for signed DIC, multi-infector mixture, `SI = GI + IP_2 - IP_1`, and dynamical bias equations: [references/pair-methodology.md](references/pair-methodology.md).
+- Load in Stage 03 before opening any CSV under `assets/fixtures/data/`: [assets/fixtures/README.md](assets/fixtures/README.md).
+- Load in Stage 05 to complete the auditable Charniga Table 3 checklist: [references/charniga-table3-checklist.md](references/charniga-table3-checklist.md).
+- Load in Stage 05 when exporting 1-indexed `GI` PMFs and draws to `rt-estimation`: [references/gi-handoff-contract.md](references/gi-handoff-contract.md).
+
+## Hard Guardrails
+
+- Never inspect `assets/fixtures/reference/tier2/` before committing blind Stage 03 estimates to `transmission-pairs-analysis-log.md`.
+- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `8d5b70d981664c2d9349da252f3485549eb6cf1bc7e143c000a9b5bceae334d2`).
+- Never discard, clamp, or re-order negative serial intervals by onset date, and never force a language or inference package on the user.

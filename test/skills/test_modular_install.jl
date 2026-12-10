@@ -19,6 +19,7 @@
             "epiaware-packages",
             "julia-workflow",
             "epiaware-contributing",
+            "transmission-pairs",
         ]
     )
     @test expected_skills ⊆ installed_skills
@@ -37,7 +38,7 @@
     @test bundle["source"] == "./"
     @test haskey(bundle, "version")
     @test haskey(bundle, "author")
-    @test Set(string.(bundle["skills"])) == Set("./skills/" .* collect(expected_skills))
+    @test Set(string.(bundle["skills"])) == Set("./skills/" .* collect(res.checked_skills))
 
     for skill in expected_skills
         @test haskey(plugins, skill)

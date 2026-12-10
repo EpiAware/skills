@@ -1,0 +1,27 @@
+{
+  "fixtures": {
+    "P1_signed_dic_pairs": {
+      "csv": "P1_signed_dic_pairs.csv",
+      "n_rows": 260,
+      "regime": "signed_daily_dic_known_direction",
+      "trigger": "mandatory"
+    },
+    "P2_ambiguous_multi_infector": {
+      "csv": "P2_ambiguous_multi_infector.csv",
+      "n_infectees": 220,
+      "n_rows": 415,
+      "regime": "ambiguous_multi_infector_clusters",
+      "trigger": "ambiguous_infectors_or_clusters"
+    },
+    "P3_joint_gi_from_si_and_ip": {
+      "incubation_csv": "P3_incubation_cohort.csv",
+      "n_incubation": 220,
+      "n_serial_pairs": 260,
+      "regime": "joint_si_and_incubation_gi_deconvolution",
+      "serial_pairs_csv": "P3_serial_pairs.csv",
+      "trigger": "deriving_gi_from_si_and_incubation"
+    }
+  },
+  "skill": "transmission-pairs",
+  "version": "0.1.0"
+}

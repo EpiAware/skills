@@ -66,3 +66,13 @@ Generated with `ScoringRules.jl` (`crps`, `es`, `vs`, and quantile `wis`).
 | `E1_correlated_trajectories_and_scale` | Trajectory ensembles | Identical-marginal joint vs permuted ensembles + scale reversal | Marginal-only scoring, `log(CRPS)` mistake, single-scale bias |
 | `E2_relative_scores_and_missingness` | Model comparison | Multi-regime matched and partial-coverage targets | Mean of pointwise score ratios (`arXiv:2612.07524`), unmatched sets |
 | `E3_calibration_and_vintage_discipline` | Calibration and vintages | Count cells with as-of-origin vs matured truth and vintage dates | Overconfident low-MAE models, immature truth, data-vintage leakage |
+
+## Transmission Pairs (`transmission-pairs`)
+
+Generated with `CensoredDistributions.jl`, exact signed daily-DIC antiderivatives, and Fourier-inversion deconvolution cross-checked against `QuadGKJL()`.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `P1_signed_dic_pairs` | Mandatory | Signed daily-DIC transmission pairs with known direction | Dropping negative SIs, onset re-ordering, naive midpoint likelihood |
+| `P2_ambiguous_multi_infector` | Multi-infector clusters | High-confidence pairs plus 2–3 candidate clusters | Naive nearest-onset or earliest-onset assignment |
+| `P3_joint_gi_from_si_and_ip` | Deriving GI from SI + IP | Linked incubation cohort and directed SI pairs | Substituting SI variance directly for GI variance |

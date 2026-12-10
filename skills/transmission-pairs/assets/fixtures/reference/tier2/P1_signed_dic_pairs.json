@@ -1,0 +1,47 @@
+{
+  "fixture_id": "P1_signed_dic_pairs",
+  "n_negative_observed": 39,
+  "n_pairs": 260,
+  "negative_controls": {
+    "drop_negative_pairs": {
+      "fails_tier2": true,
+      "mean": 3.78287605549,
+      "presymptomatic_fraction": 0,
+      "sd": 2.41665339467
+    },
+    "midpoint_naive": {
+      "fails_tier2": true,
+      "ll_at_off_truth_a": -683.993807012,
+      "mean": 2.93461538462,
+      "sd": 3.07338979826,
+      "tier1_ll_error": 2.40311985328
+    },
+    "reverse_negative_pairs": {
+      "fails_tier2": true,
+      "mean": 3.4962549481,
+      "presymptomatic_fraction": 0,
+      "sd": 2.38070136507
+    }
+  },
+  "reference_estimators": {
+    "mle": {
+      "ll_at_mle": -660.846843153,
+      "mean": 2.93461958631,
+      "presymptomatic_fraction": 0.167676579376,
+      "sd": 3.0461470195,
+      "se_mean": 0.190603041897,
+      "se_sd": 0.135977279409
+    }
+  },
+  "tier2_bands": {
+    "mean": [2.45811198157, 3.41112719106],
+    "presymptomatic_fraction": [0.117676579376, 0.217676579376],
+    "sd": [2.70620382097, 3.38609021802]
+  },
+  "true_params": {
+    "family": "Normal",
+    "mean": 3.2,
+    "presymptomatic_fraction": 0.143061192196,
+    "sd": 3
+  }
+}

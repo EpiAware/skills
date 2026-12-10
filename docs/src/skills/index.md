@@ -1,6 +1,6 @@
 # [Skills Overview](@id skills-overview)
 
-`EpiAware/skills` ships nine focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
+`EpiAware/skills` ships focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
 Every core modelling skill stays neutral across programming languages, packages, and inference methods.
 
 ## Skill Catalogue
@@ -9,6 +9,7 @@ Every core modelling skill stays neutral across programming languages, packages,
 | :--- | :--- | :--- | :--- |
 | `linelist-data-audit` | Audit, clean, and de-identify raw linelists | Abbott et al. (2026), Badker et al. (2021), Charniga et al. (2024) | `L1`–`L3` |
 | `delay-distribution` | Estimate and report linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
+| `transmission-pairs` | Estimate SI, GI, and presymptomatic fractions from pairs and clusters | Charniga et al. (2024) Table 3, Lehtinen et al. (2021) | `P1`–`P3` |
 | `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
 | `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
 | `epidemic-forecasting` | Generate multi-horizon probabilistic forecasts | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
@@ -19,10 +20,11 @@ Every core modelling skill stays neutral across programming languages, packages,
 
 ## End-to-End Handoffs
 
-The six epidemiological skills connect through explicit file contracts without coupling their implementations.
+The epidemiological skills connect through explicit file contracts without coupling their implementations.
 
 - `linelist-data-audit` exports UTC-normalised audited linelists, deterministic cleaning ledgers, and provenance metadata upstream of modelling skills.
 - `delay-distribution` exports 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws.
+- `transmission-pairs` estimates serial and generation intervals from pair and cluster data and exports 1-indexed `GI` PMFs and posterior draws for `rt-estimation`.
 - `nowcasting` consumes optional prior delay estimates and exports completed-count draws or completeness CDFs.
 - `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.
 - `epidemic-forecasting` separates historical estimation from forward projection dynamics and exports joint multi-horizon forecast trajectories.

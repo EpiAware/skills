@@ -27,7 +27,8 @@
         "./skills/julia-workflow",
         "./skills/linelist-data-audit",
         "./skills/nowcasting",
-        "./skills/rt-estimation"
+        "./skills/rt-estimation",
+        "./skills/transmission-pairs"
       ],
       "category": "research"
     },
@@ -163,6 +164,21 @@
       "strict": false,
       "skills": [
         "./skills/rt-estimation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "transmission-pairs",
+      "version": "0.1.0",
+      "description": "Estimates serial intervals, generation intervals, and presymptomatic fractions from transmission pairs, clusters, and trees with double interval censoring, negative serial intervals, direction uncertainty, and ambiguous infectors.",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/transmission-pairs"
       ],
       "category": "research"
     }
