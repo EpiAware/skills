@@ -1,0 +1,25 @@
+{
+  "expected_counts": {
+    "heaped_weekday_chi2": 119.0,
+    "k_anonymity_unique_cells": 64,
+    "monday_onset_count": 65,
+    "naive_slice_spurious_negative_delays": 6,
+    "timezone_shift_cases": 14,
+    "total_cases": 140,
+    "utc_normalised_negative_delays": 0,
+    "weekday_counts_mon_to_sun": [
+      65,
+      15,
+      12,
+      14,
+      10,
+      11,
+      13
+    ]
+  },
+  "fixture_id": "L2_heaping_and_mixed_precision",
+  "negative_controls": {
+    "ignoring_heaping_chi2_threshold_16_81": true,
+    "naive_prefix_slice_creates_negative_delays": 6
+  }
+}

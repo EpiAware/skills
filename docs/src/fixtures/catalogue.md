@@ -2,6 +2,16 @@
 
 All static fixtures live under `skills/<domain>/assets/fixtures/` and are verified in CI against their Julia generators and `SHA256SUMS` manifests.
 
+## Linelist Data Audit (`linelist-data-audit`)
+
+Generated deterministically in pure Julia with exact expected audit-flag counts, cleaning-ledger totals, and negative-control failure signatures.
+
+| Fixture | Trigger | Dirty-data regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `L1_date_swaps_and_amendments` | Mandatory | Exact duplicates, amended vintages, impossible date orders, active unresolved cases | Dropping all duplicated IDs, keeping early vintages, silent row deletion |
+| `L2_heaping_and_mixed_precision` | Mixed precision, heaping, or sharing | Monday heaping, mixed UTC and offset timestamps, `k = 1` quasi-identifier cells | Naive 10-char timestamp slicing creating negative delays, missed heaping or privacy risk |
+| `L3_informative_missingness` | Missing dates near active cutoff | MNAR missing exposure correlated with delay and severity plus right-truncated recent cases | Silent complete-case bias, lumping right-truncated rows with missing dates |
+
 ## Delay Distributions (`delay-distribution`)
 
 Generated with `CensoredDistributions.jl` and cross-checked between `AnalyticalSolver()` and `QuadGKJL()`.

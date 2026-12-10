@@ -11,7 +11,7 @@
     {
       "name": "epiaware-skills",
       "version": "0.1.0",
-      "description": "Full EpiAware skill bundle covering delay distributions, Rt estimation, nowcasting, forecast evaluation, EpiAware package routing, optional Julia workflow setup, and package contribution",
+      "description": "Full EpiAware skill bundle covering linelist data auditing, delay distributions, Rt estimation, nowcasting, forecast evaluation, EpiAware package routing, optional Julia workflow setup, and package contribution",
       "author": {
         "name": "EpiAware",
         "url": "https://epiaware.org"
@@ -25,6 +25,7 @@
         "./skills/epidemic-forecasting",
         "./skills/forecast-evaluation",
         "./skills/julia-workflow",
+        "./skills/linelist-data-audit",
         "./skills/nowcasting",
         "./skills/rt-estimation"
       ],
@@ -119,6 +120,21 @@
         "./skills/julia-workflow"
       ],
       "category": "development"
+    },
+    {
+      "name": "linelist-data-audit",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral pre-modelling epidemiological linelist audit and cleaning with synthetic dirty-data fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/linelist-data-audit"
+      ],
+      "category": "research"
     },
     {
       "name": "nowcasting",
