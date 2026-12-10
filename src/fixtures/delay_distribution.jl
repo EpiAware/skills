@@ -29,8 +29,10 @@ using Distributions:
     pdf,
     scale,
     shape
+using FiniteDiff: finite_difference_gradient
 using ForwardDiff: ForwardDiff
 using JSON: JSON
+using LinearAlgebra: dot
 using Optim: Optim, NelderMead, optimize
 using Printf: @sprintf
 using Random: MersenneTwister
@@ -38,7 +40,7 @@ using SHA: sha256
 using Statistics: mean, quantile, std
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: save_json, write_csv
+using ..FixtureUtils: delta_se, mle_cov, save_json, write_csv
 
 const FIXTURE_IDS = (
     "C1_dic_daily_short",
@@ -60,70 +62,35 @@ const AggCell = NamedTuple{
 }
 
 # ---------------------------------------------------------------------------
-# Optim.NelderMead wrapper + central-difference observed Fisher SEs
+# Optim.NelderMead wrapper + FixtureUtils observed-Fisher SEs
 # ---------------------------------------------------------------------------
 
 function _fit_nm(
         f,
-        x0::Vector{Float64};
+        x0::AbstractVector{<:Real};
         maxiter::Int = 2500,
         tol::Float64 = 1.0e-12,
     )::Tuple{Vector{Float64}, Float64}
     res = optimize(
         f,
-        copy(x0),
+        Float64.(x0),
         NelderMead(),
         Optim.Options(; iterations = maxiter, g_abstol = tol),
     )
     return Float64.(Optim.minimizer(res)), Float64(Optim.minimum(res))
 end
 
-function _hessian_2d(f, θ::Vector{Float64}; h::Float64 = 1.0e-4)::Tuple{Float64, Float64, Float64}
-    f0 = Float64(f(θ))
-    e1 = [h, 0.0]
-    e2 = [0.0, h]
-    h11 = (Float64(f(θ .+ e1)) - 2.0 * f0 + Float64(f(θ .- e1))) / (h^2)
-    h22 = (Float64(f(θ .+ e2)) - 2.0 * f0 + Float64(f(θ .- e2))) / (h^2)
-    h12 = (
-        Float64(f(θ .+ e1 .+ e2)) - Float64(f(θ .+ e1 .- e2)) -
-            Float64(f(θ .- e1 .+ e2)) + Float64(f(θ .- e1 .- e2))
-    ) / (4.0 * h^2)
-    return (h11, h12, h22)
-end
-
-function _cov_2d(f, θ::Vector{Float64})::Tuple{Float64, Float64, Float64}
-    h11, h12, h22 = _hessian_2d(f, θ)
-    det_h = h11 * h22 - h12^2
-    (det_h > 0.0 && h11 > 0.0 && h22 > 0.0) ||
-        error("Non-PD Hessian at MLE: H=($h11, $h12, $h22)")
-    inv_det = 1.0 / det_h
-    return (h22 * inv_det, -h12 * inv_det, h11 * inv_det)
-end
-
-function _delta_se(
-        g,
-        θ::Vector{Float64},
-        cov::Tuple{Float64, Float64, Float64};
-        h::Float64 = 1.0e-5,
-    )::Float64
-    g1 = (Float64(g(θ .+ [h, 0.0])) - Float64(g(θ .- [h, 0.0]))) / (2.0 * h)
-    g2 = (Float64(g(θ .+ [0.0, h])) - Float64(g(θ .- [0.0, h]))) / (2.0 * h)
-    c11, c12, c22 = cov
-    v = g1 * g1 * c11 + 2.0 * g1 * g2 * c12 + g2 * g2 * c22
-    return sqrt(max(0.0, v))
-end
-
 # ---------------------------------------------------------------------------
 # Distribution family helpers
 # ---------------------------------------------------------------------------
 
-_make_dist(::Type{LogNormal}, θ::Vector{Float64}) = LogNormal(θ[1], exp(θ[2]))
+_make_dist(::Type{LogNormal}, θ::AbstractVector{<:Real}) = LogNormal(θ[1], exp(θ[2]))
 _to_unconstrained(d::LogNormal) = Float64[d.μ, log(d.σ)]
 _family_name(::Type{<:LogNormal}) = "LogNormal"
 _param_pairs(d::LogNormal) = ("meanlog" => Float64(d.μ), "sdlog" => Float64(d.σ))
 _param_dict(d::LogNormal) = Dict{String, Float64}(_param_pairs(d))
 
-_make_dist(::Type{Gamma}, θ::Vector{Float64}) = Gamma(exp(θ[1]), exp(θ[2]))
+_make_dist(::Type{Gamma}, θ::AbstractVector{<:Real}) = Gamma(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Gamma) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Gamma}) = "Gamma"
 _param_pairs(d::Gamma) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
@@ -132,17 +99,41 @@ _param_dict(d::Gamma) = Dict{String, Float64}(
     "rate" => 1.0 / Float64(scale(d)),
 )
 
-_make_dist(::Type{Weibull}, θ::Vector{Float64}) = Weibull(exp(θ[1]), exp(θ[2]))
+_make_dist(::Type{Weibull}, θ::AbstractVector{<:Real}) = Weibull(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Weibull) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Weibull}) = "Weibull"
 _param_pairs(d::Weibull) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
 _param_dict(d::Weibull) = Dict{String, Float64}(_param_pairs(d))
 
-_make_dist(::Type{Normal}, θ::Vector{Float64}) = Normal(θ[1], exp(θ[2]))
+_make_dist(::Type{Normal}, θ::AbstractVector{<:Real}) = Normal(θ[1], exp(θ[2]))
 _to_unconstrained(d::Normal) = Float64[d.μ, log(d.σ)]
 _family_name(::Type{<:Normal}) = "Normal"
 _param_pairs(d::Normal) = ("mean" => Float64(d.μ), "sd" => Float64(d.σ))
 _param_dict(d::Normal) = Dict{String, Float64}(_param_pairs(d))
+
+function _quantile_se(
+        ::Type{D},
+        p::Float64,
+        θ_hat::AbstractVector{<:Real},
+        cov::AbstractMatrix{<:Real},
+    )::Float64 where {D}
+    return delta_se(θ -> quantile(_make_dist(D, θ), p), θ_hat, cov)
+end
+
+# SpecialFunctions.__gamma_inc_inv lacks a ForwardDiff.Dual method, so Gamma
+# quantile gradients use FiniteDiff instead of ForwardDiff inside FixtureUtils.delta_se.
+function _quantile_se(
+        ::Type{Gamma},
+        p::Float64,
+        θ_hat::AbstractVector{<:Real},
+        cov::AbstractMatrix{<:Real},
+    )::Float64
+    grad = finite_difference_gradient(
+        θ -> quantile(_make_dist(Gamma, θ), p),
+        Float64.(θ_hat),
+    )
+    return sqrt(max(0.0, Float64(dot(grad, cov * grad))))
+end
 
 function _summary_dict(d::UnivariateDistribution)::Dict{String, Float64}
     return Dict{String, Float64}(
@@ -153,18 +144,22 @@ function _summary_dict(d::UnivariateDistribution)::Dict{String, Float64}
     )
 end
 
-function _fit_reference_mle(::Type{D}, nll_fn, θ0::Vector{Float64})::Dict{String, Any} where {D}
+function _fit_reference_mle(
+        ::Type{D},
+        nll_fn,
+        θ0::AbstractVector{<:Real},
+    )::Dict{String, Any} where {D}
     θ_hat, nll_min = _fit_nm(nll_fn, θ0)
-    cov = _cov_2d(nll_fn, θ_hat)
+    cov = mle_cov(nll_fn, θ_hat)
     d_hat = _make_dist(D, θ_hat)
     m_hat = Float64(mean(d_hat))
     s_hat = Float64(std(d_hat))
     q50_hat = Float64(quantile(d_hat, 0.5))
     q95_hat = Float64(quantile(d_hat, 0.95))
-    se_mean = _delta_se(θ -> mean(_make_dist(D, θ)), θ_hat, cov)
-    se_sd = _delta_se(θ -> std(_make_dist(D, θ)), θ_hat, cov)
-    se_q50 = _delta_se(θ -> quantile(_make_dist(D, θ), 0.5), θ_hat, cov)
-    se_q95 = _delta_se(θ -> quantile(_make_dist(D, θ), 0.95), θ_hat, cov)
+    se_mean = delta_se(θ -> mean(_make_dist(D, θ)), θ_hat, cov)
+    se_sd = delta_se(θ -> std(_make_dist(D, θ)), θ_hat, cov)
+    se_q50 = _quantile_se(D, 0.5, θ_hat, cov)
+    se_q95 = _quantile_se(D, 0.95, θ_hat, cov)
     z95 = 1.959963984540054
     return Dict{String, Any}(
         "family" => _family_name(D),
@@ -247,7 +242,7 @@ end
 function _cells_loglik(
         dist::UnivariateDistribution,
         cells::AbstractVector{AggCell};
-        r_tilt::Float64 = 0.0,
+        r_tilt::Real = 0.0,
         is_truncated::Bool = false,
         wrong_order::Bool = false,
         single_censored::Bool = false,
@@ -300,14 +295,14 @@ end
 function _dataset_loglik(
         dist::UnivariateDistribution,
         rows::AbstractVector{DelayRow};
-        r_tilt::Float64 = 0.0,
+        r_tilt::Real = 0.0,
         is_truncated::Bool = false,
         signed_support::Bool = false,
         wrong_order::Bool = false,
         single_censored::Bool = false,
         drop_censored::Bool = false,
         method = AnalyticalSolver(),
-    )::Float64
+    )
     cells = _aggregate_rows(rows; signed_support = signed_support)
     return _cells_loglik(
         dist,
@@ -325,9 +320,9 @@ end
 # on top of a right-truncated primary-censored discrete PMF (double-adjusting).
 function _negctrl_double_adjusted_nll(
         ::Type{D},
-        θ::Vector{Float64},
+        θ::AbstractVector{<:Real},
         rows::AbstractVector{DelayRow},
-        r::Float64,
+        r::Real,
     )::Float64 where {D}
     pc = primary_censored(_make_dist(D, θ), Uniform(0.0, 1.0))
     groups = Dict{Tuple{Float64, Float64}, Dict{Tuple{Float64, Float64}, Int}}()
@@ -402,7 +397,7 @@ end
 function _sim_c2(seed::Int)
     rng = MersenneTwister(seed)
     d = LogNormal(1.4, 0.5)
-    n = 700
+    n = 1400
     wp_choices = (0.5, 1.0, 2.0, 4.0, 7.0)
     ws_choices = (0.5, 1.0, 3.0, 7.0)
     rows = Vector{DelayRow}(undef, n)
@@ -422,7 +417,7 @@ function _sim_c3(seed::Int)
     rng = MersenneTwister(seed)
     d = Gamma(2.5, 2.4)
     pc = primary_censored(d, Uniform(0.0, 1.0))
-    n = 600
+    n = 2400
     t_cut = 12.0
     rows = Vector{DelayRow}(undef, n)
     for i in 1:n
@@ -766,7 +761,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     end
 
     # C2: Mixed unequal / calendar-misaligned / overlapping windows
-    let id = "C2_dic_mixed_windows", seed = 211 + seed_salt
+    let id = "C2_dic_mixed_windows", seed = 210 + seed_salt
         d_true, rows = _sim_c2(seed)
         cells = _aggregate_rows(rows)
         _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -878,7 +873,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     end
 
     # C3: Primary-ascertained right-censored DIC cohort
-    let id = "C3_rcens_dic", seed = 209 + seed_salt
+    let id = "C3_rcens_dic", seed = 203 + seed_salt
         d_true, rows = _sim_c3(seed)
         cells = _aggregate_rows(rows)
         _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1271,8 +1266,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         obs_s = Float64[r.s_l - r.p_l for r in rows]
         x_drop = filter(>=(0.0), obs_s)
         x_cl = max.(0.0, obs_s)
-        d_drop = Normal(mean(x_drop), std(x_drop))
-        d_cl = Normal(mean(x_cl), std(x_cl))
+        d_drop = fit_mle(Normal, x_drop)
+        d_cl = fit_mle(Normal, x_cl)
         save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
