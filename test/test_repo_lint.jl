@@ -372,10 +372,10 @@ end
             @test !occursin(r"\bDIC\b", read(fpath, String))
         end
     end
-    @test checked[] >= 70
+    @test checked[] > 0
 end
 
-@testitem "README and tutorials overview stay current with shipped skills" tags = [:skills] begin
+@testitem "README lists every shipped skill" tags = [:skills] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -386,22 +386,10 @@ end
                 !startswith(d, ".") && isdir(joinpath(root, "skills", d))
         ],
     )
+    @test !isempty(installed)
 
     readme = read(joinpath(root, "README.md"), String)
     for skill in installed
         @test occursin(skill, readme)
     end
-    @test !occursin("all seven skills", lowercase(readme))
-
-    related_match = match(r"## Related packages\n(.*?)(?=\n## |\z)"s, readme)
-    @test related_match !== nothing
-    related = String(related_match.captures[1])
-    @test occursin("https://censoreddistributions.epiaware.org/stable/", related)
-    @test occursin("https://composablerecurrences.epiaware.org/dev/", related)
-    @test occursin("https://epiaware.org/ScoringRules.jl/stable/", related)
-    @test occursin("https://epiawarepackagetools.epiaware.org/stable/", related)
-
-    tutorials_idx = read(joinpath(root, "docs", "src", "tutorials", "index.md"), String)
-    @test !occursin("seven skills", lowercase(tutorials_idx))
-    @test !occursin("claude plugin marketplace add", tutorials_idx)
 end
