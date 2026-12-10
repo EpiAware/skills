@@ -6,14 +6,12 @@
 
     expected_dois = Dict(
         joinpath("skills", "nowcasting", "references", "02-specification-and-scaling.md") => [
+            "https://doi.org/10.2307/3315826",
             "https://doi.org/10.1111/biom.12194",
             "https://doi.org/10.1371/journal.pcbi.1007735",
+            "https://doi.org/10.1002/bimj.202000112",
             "https://doi.org/10.1371/journal.pcbi.1011394",
             "https://doi.org/10.1371/journal.pcbi.1012021",
-            "https://doi.org/10.12688/wellcomeopenres.25027.1",
-        ],
-        joinpath("skills", "nowcasting", "references", "04-fit-and-diagnose.md") => [
-            "https://doi.org/10.12688/wellcomeopenres.25027.1",
         ],
         joinpath("skills", "nowcasting", "references", "handoff-contracts.md") => [
             "https://doi.org/10.1371/journal.pcbi.1012021",
