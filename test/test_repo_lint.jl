@@ -117,6 +117,13 @@ end
 
     @test !isdefined(EpiAwareSkills, :_NowcastingFixtures)
     @test !isdefined(EpiAwareSkills, :generate_forecast_evaluation_fixtures)
+
+    root = pkgdir(EpiAwareSkills)
+    root_project = read(joinpath(root, "Project.toml"), String)
+    @test !occursin("Integrals =", root_project)
+    cal_project = read(joinpath(root, "dev", "calibration", "Project.toml"), String)
+    @test occursin("CensoredDistributions =", cal_project)
+    @test !occursin("FastGaussQuadrature =", cal_project)
 end
 
 @testitem "Manifest version sync with Project.toml" begin

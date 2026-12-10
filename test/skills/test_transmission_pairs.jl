@@ -76,9 +76,27 @@
         end
     end
 
-    @testset "Analytical vs quadrature kernel parity" begin
-        @test TPF.verify_signed_dic_vs_quadgk() <= 1.0e-10
-        @test TPF.verify_si_deconv_vs_quadgk() <= 1.0e-10
+    @testset "EpiAware package delegation and SI deconvolution PMF moments" begin
+        @test !isdefined(TPF, :_normal_antideriv)
+        @test !isdefined(TPF, :_signed_normal_dic_prob)
+        @test !isdefined(TPF, :verify_signed_dic_vs_quadgk)
+        @test !isdefined(TPF, :verify_si_deconv_vs_quadgk)
+
+        # Verify P3 SI deconvolution PMF sums to 1 and matches exact analytical
+        # moments: E[k] = E[GI], Var[k] = Var[GI] + 2*Var[IP] + 1/6.
+        alpha_g, theta_g = 6.25, 0.8
+        alpha_i, theta_i = 4.0, 1.25
+        ks = collect(-25:40)
+        ps = Float64[TPF._si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i) for k in ks]
+        @test isapprox(sum(ps), 1.0; atol = 1.0e-6)
+        mean_k = sum(k * p for (k, p) in zip(ks, ps))
+        var_k = sum((k - mean_k)^2 * p for (k, p) in zip(ks, ps))
+        @test isapprox(mean_k, alpha_g * theta_g; atol = 1.0e-4)
+        @test isapprox(
+            var_k,
+            alpha_g * theta_g^2 + 2.0 * alpha_i * theta_i^2 + 1.0 / 6.0;
+            atol = 1.0e-3,
+        )
     end
 
     @testset "Tier 1, Tier 2, negative controls, and GI PMF handoff contract" begin
