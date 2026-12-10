@@ -17,12 +17,39 @@ Method- and tool-neutral agent skills for infectious disease modelling, backed b
 
 ## Getting started
 
-Install the skill bundle in Claude Code or Antigravity, or point any `agentskills.io`-compatible tool at `skills/`.
+Pick and install only the skills you need (`delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, `julia-workflow`, or `epiaware-contributing`), or install the full `epiaware-skills` bundle.
+
+In Claude Code, add the marketplace once and install individual skills or the full bundle.
 
 ```bash
-# Claude Code marketplace
 claude plugin marketplace add EpiAware/skills
+
+# Install only the skills you need
+claude plugin install delay-distribution@epiaware-skills
+claude plugin install rt-estimation@epiaware-skills
+
+# Or install all six skills together
 claude plugin install epiaware-skills@epiaware-skills
+```
+
+With the `agentskills.io` CLI (`npx skills`), list available skills and install one at a time.
+
+```bash
+npx skills add EpiAware/skills --list
+npx skills add EpiAware/skills --skill delay-distribution
+```
+
+In Antigravity, load selected skills from a local clone by adding an `include_only` list to `.agents/skills.json` or `~/.gemini/config/skills.json`.
+
+```json
+{
+  "entries": [
+    {
+      "path": "/path/to/EpiAware/skills/skills",
+      "include_only": ["delay-distribution", "rt-estimation"]
+    }
+  ]
+}
 ```
 
 Maintainers use the root Julia package `EpiAwareSkills` to verify skill manifests, prose lint rules, and fixture checksums.

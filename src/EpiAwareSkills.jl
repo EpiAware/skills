@@ -490,20 +490,29 @@ function lint_skills_repo(
     required_manifests = (
         "plugin.json",
         joinpath(".agents", "skills.json"),
-        joinpath(".claude-plugin", "plugin.json"),
         joinpath(".claude-plugin", "marketplace.json"),
     )
+    parsed_manifests = Dict{String, Any}()
     for rel in required_manifests
         path = joinpath(root, rel)
         if !isfile(path)
             push!(errors, "Missing required manifest: $rel")
         else
             try
-                JSON.parse(read(path, String))
+                parsed_manifests[rel] = JSON.parse(read(path, String))
             catch err
                 push!(errors, "Invalid JSON in $rel: $err")
             end
         end
+    end
+    # Root `.claude-plugin/plugin.json` conflicts with `strict: false` per-skill
+    # entries in `.claude-plugin/marketplace.json` when Claude Code loads plugins.
+    conflicting_plugin_json = joinpath(root, ".claude-plugin", "plugin.json")
+    if isfile(conflicting_plugin_json)
+        push!(
+            errors,
+            "Root .claude-plugin/plugin.json conflicts with strict: false per-skill marketplace entries",
+        )
     end
 
     # 3. Validate markdown templates outside `skills/`.
@@ -607,6 +616,58 @@ function lint_skills_repo(
                     end
                 elseif basename(path) == "SHA256SUMS"
                     append!(errors, verify_sha256sums(path))
+                end
+            end
+        end
+    end
+
+    # 5. Verify per-skill pick-and-choose marketplace entries match `skills/`.
+    mp_key = joinpath(".claude-plugin", "marketplace.json")
+    if haskey(parsed_manifests, mp_key) && !isempty(checked_skills)
+        mp = parsed_manifests[mp_key]
+        plugins = mp isa AbstractDict ? get(mp, "plugins", Any[]) : Any[]
+        by_name = Dict{String, Any}()
+        if plugins isa AbstractVector
+            for p in plugins
+                if p isa AbstractDict && haskey(p, "name")
+                    by_name[string(p["name"])] = p
+                end
+            end
+        end
+        for skill_name in checked_skills
+            expected_path = "./skills/$skill_name"
+            if !haskey(by_name, skill_name)
+                push!(
+                    errors,
+                    "Missing per-skill plugin '$skill_name' in .claude-plugin/marketplace.json",
+                )
+            else
+                entry = by_name[skill_name]
+                skills_val = get(entry, "skills", Any[])
+                if !(skills_val isa AbstractVector) || collect(string.(skills_val)) != [expected_path]
+                    push!(
+                        errors,
+                        "Per-skill plugin '$skill_name' must declare skills = [\"$expected_path\"]",
+                    )
+                end
+                if get(entry, "strict", true) !== false
+                    push!(
+                        errors,
+                        "Per-skill plugin '$skill_name' must set strict = false",
+                    )
+                end
+            end
+        end
+        if haskey(by_name, "epiaware-skills")
+            bundle_skills = get(by_name["epiaware-skills"], "skills", Any[])
+            bundle_set = bundle_skills isa AbstractVector ? Set(string.(bundle_skills)) : Set{String}()
+            for skill_name in checked_skills
+                expected_path = "./skills/$skill_name"
+                if !(expected_path in bundle_set)
+                    push!(
+                        errors,
+                        "Bundle plugin 'epiaware-skills' missing '$expected_path' in .claude-plugin/marketplace.json",
+                    )
                 end
             end
         end
