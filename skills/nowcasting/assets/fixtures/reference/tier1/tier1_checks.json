@@ -3,28 +3,22 @@
   "note": "All Tier 1 checks use off-truth specifications; zero fixture truth is leaked.",
   "tier1a_completeness": {
     "conditioned_chain_ladder_toy": {
-      "atol": 1e-06,
-      "buggy_raw_colsum_pmf": [0.55, 0.283333333333, 0.125, 0.0416666666667],
+      "atol": 1.0e-6,
+      "buggy_raw_colsum_pmf": [0.55,0.283333333333,0.125,0.0416666666667],
       "description": "5x4 deterministic reporting triangle (rows t=1..5, cols d=0..3, null for t+d>5).",
-      "exact_conditioned_pmf": [0.396683250415, 0.29320066335, 0.199004975124, 0.111111111111],
-      "rows_t1_to_t5": [
-        [40, 30, 20, 10],
-        [50, 35, 25, 15],
-        [60, 45, 30, null],
-        [80, 60, null, null],
-        [100, null, null, null]
-      ]
+      "exact_conditioned_pmf": [0.396683250415,0.29320066335,0.199004975124,0.111111111111],
+      "rows_t1_to_t5": [[40,30,20,10],[50,35,25,15],[60,45,30,null],[80,60,null,null],[100,null,null,null]]
     },
     "reference_time_varying_off_truth": {
       "T": 20,
-      "atol": 1e-06,
-      "completeness_last_8_days": [0.875725123591, 0.81225926293, 0.728031884481, 0.620900553508, 0.490739664097, 0.341160844941, 0.182888745645, 0.0440109750534],
+      "atol": 1.0e-6,
+      "completeness_last_8_days": [0.875725123591,0.81225926293,0.728031884481,0.620900553508,0.490739664097,0.341160844941,0.182888745645,0.0440109750534],
       "description": "Primary-indexed Gamma(1.5, 1.5 + 0.1*(t-1)) DIC truncated to D=14 over T=20.",
       "max_delay_D": 14
     },
     "report_dow_hazard_off_truth": {
       "T": 21,
-      "atol": 1e-06,
+      "atol": 1.0e-6,
       "beta_d0_to_D": [
         -2.35528913693,
         -1.08739439884,
@@ -40,26 +34,26 @@
         -0.251416744226,
         -0.0286340538615,
         0.462699549114,
-        10
+        10.0
       ],
-      "completeness_last_7_days_mon_to_sun": [0.853381069002, 0.77475443996, 0.660036982239, 0.499896718095, 0.299307829224, 0.140329986005, 0.0337224077548],
+      "completeness_last_7_days_mon_to_sun": [0.853381069002,0.77475443996,0.660036982239,0.499896718095,0.299307829224,0.140329986005,0.0337224077548],
       "description": "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
-      "eta_weekend": -1,
+      "eta_weekend": -1.0,
       "max_delay_D": 14
     },
     "stationary_conjugate_off_truth": {
-      "atol": 1e-12,
-      "completeness": [0.85, 0.72, 0.55, 0.35, 0.15],
+      "atol": 1.0000000000000002e-12,
+      "completeness": [0.85,0.72,0.55,0.35,0.15],
       "description": "Exact Gamma(alpha=1, beta=0.01)-Poisson conjugate posterior predictive remaining counts N_s - N_s(tau) ~ NegativeBinomial(alpha + N_s(tau), (beta + F_s) / (beta + 1)).",
-      "exact_q05": [88, 81, 78, 67, 40],
-      "exact_q50": [94, 90, 91, 85, 67],
-      "exact_q95": [101, 101, 106, 108, 103],
-      "observed_to_date": [80, 65, 50, 30, 10],
+      "exact_q05": [88.0,81.0,78.0,67.0,40.0],
+      "exact_q50": [94.0,90.0,91.0,85.0,67.0],
+      "exact_q95": [101.0,101.0,106.0,108.0,103.0],
+      "observed_to_date": [80,65,50,30,10],
       "prior_rate": 0.01,
-      "prior_shape": 1
+      "prior_shape": 1.0
     },
     "stationary_off_truth": {
-      "atol": 1e-06,
+      "atol": 1.0e-6,
       "completeness_by_horizon_0_to_D": [
         0.0223832597755,
         0.125988464249,
@@ -75,7 +69,7 @@
         0.963395487286,
         0.979656024564,
         0.991469163159,
-        1
+        1.0
       ],
       "description": "DIC Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
       "max_delay_D": 14,
@@ -106,44 +100,7 @@
     "n_observed_cells": 525,
     "nb2_cellwise_delta_ll_a_minus_b": -329.278387449,
     "nb2_cellwise_delta_ll_a_minus_c": 399.80123128,
-    "points": [
-      {
-        "delay_family": "Gamma",
-        "grad_loglik": [-1.44944594236, -957.480189329, -401.811685559, -104.000448485],
-        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
-        "lambda_const": 80,
-        "name": "theta_a",
-        "phi_cell": 5,
-        "poisson_grad_loglik": [-6.08683459726, -1451.65618684, -585.668552831],
-        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
-        "scale": 2.5,
-        "shape": 2
-      },
-      {
-        "delay_family": "Gamma",
-        "grad_loglik": [-3.91552955137, -452.767025834, -162.566841768, -145.740668406],
-        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
-        "lambda_const": 120,
-        "name": "theta_b",
-        "phi_cell": 3,
-        "poisson_grad_loglik": [-17.0110234859, -954.239195792, -223.490801486],
-        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
-        "scale": 3,
-        "shape": 1.5
-      },
-      {
-        "delay_family": "Gamma",
-        "grad_loglik": [4.51101535466, -1090.35804325, -759.760771259, -68.231715681],
-        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
-        "lambda_const": 60,
-        "name": "theta_c",
-        "phi_cell": 8,
-        "poisson_grad_loglik": [3.98604298966, -1361.90906182, -967.308214516],
-        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
-        "scale": 1.8,
-        "shape": 2.5
-      }
-    ],
+    "points": [{"delay_family":"Gamma","grad_loglik":[-1.44944594236,-957.480189329,-401.811685559,-104.000448485],"grad_param_names":["lambda_const","shape","scale","phi_cell"],"lambda_const":80.0,"name":"theta_a","phi_cell":5.0,"poisson_grad_loglik":[-6.08683459726,-1451.65618684,-585.668552831],"poisson_grad_param_names":["lambda_const","shape","scale"],"scale":2.5,"shape":2.0},{"delay_family":"Gamma","grad_loglik":[-3.91552955137,-452.767025834,-162.566841768,-145.740668406],"grad_param_names":["lambda_const","shape","scale","phi_cell"],"lambda_const":120.0,"name":"theta_b","phi_cell":3.0,"poisson_grad_loglik":[-17.0110234859,-954.239195792,-223.490801486],"poisson_grad_param_names":["lambda_const","shape","scale"],"scale":3.0,"shape":1.5},{"delay_family":"Gamma","grad_loglik":[4.51101535466,-1090.35804325,-759.760771259,-68.231715681],"grad_param_names":["lambda_const","shape","scale","phi_cell"],"lambda_const":60.0,"name":"theta_c","phi_cell":8.0,"poisson_grad_loglik":[3.98604298966,-1361.90906182,-967.308214516],"poisson_grad_param_names":["lambda_const","shape","scale"],"scale":1.8,"shape":2.5}],
     "poisson_delta_ll_a_minus_b": 68.654645965,
     "poisson_delta_ll_a_minus_c": 144.974472487,
     "rtol": 0.0001

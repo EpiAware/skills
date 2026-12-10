@@ -7,15 +7,7 @@
     "timezone_shift_cases": 14,
     "total_cases": 140,
     "utc_normalised_negative_delays": 0,
-    "weekday_counts_mon_to_sun": [
-      65,
-      15,
-      12,
-      14,
-      10,
-      11,
-      13
-    ]
+    "weekday_counts_mon_to_sun": [65,15,12,14,10,11,13]
   },
   "fixture_id": "L2_heaping_and_mixed_precision",
   "fixture_schema_version": "1.0",

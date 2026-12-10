@@ -1,4 +1,4 @@
-@testitem "Severity-estimation skill structure, fixtures, parity, and anti-hacking checks" tags = [:skills] begin
+@testitem "Severity-estimation skill structure, fixtures, parity, and anti-hacking checks" tags = [:skills] setup = [JsonParity] begin
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
@@ -84,7 +84,46 @@
     end
 
     @testset "Deterministic fixture regeneration parity, SHA256SUMS, and anti-hacking" begin
-        @test SEF.verify_severity_estimation_fixtures(fixtures_dir)
+        function _s2_t2_approx_equal(a::AbstractDict, b::AbstractDict)::Bool
+            Set(string.(keys(a))) == Set(string.(keys(b))) || return false
+            for k in keys(a)
+                sk = string(k)
+                if sk == "reference_mle" || sk == "negative_controls"
+                    _json_approx_equal(
+                        a[k], b[sk]; rtol = 1.0e-4, atol = 1.0e-6, exact_ints = true
+                    ) || return false
+                else
+                    _json_approx_equal(
+                        a[k], b[sk]; rtol = 1.0e-12, atol = 1.0e-12, exact_ints = true
+                    ) || return false
+                end
+            end
+            return true
+        end
+
+        mktempdir() do tmp
+            gen_files = SEF.generate(tmp)
+            @test endswith(last(gen_files), "SHA256SUMS")
+            for p_gen in gen_files
+                rel = relpath(p_gen, tmp)
+                rel == "SHA256SUMS" && continue
+                p_ref = joinpath(fixtures_dir, rel)
+                @test isfile(p_ref)
+                if endswith(rel, ".json")
+                    a = EpiAwareSkills.JSON.parse(read(p_gen, String))
+                    b = EpiAwareSkills.JSON.parse(read(p_ref, String))
+                    if rel == joinpath("reference", "tier2", "S2_competing_risks_linelist.json")
+                        @test _s2_t2_approx_equal(a, b)
+                    else
+                        @test _json_approx_equal(
+                            a, b; rtol = 1.0e-12, atol = 1.0e-12, exact_ints = true
+                        )
+                    end
+                else
+                    @test read(p_gen, String) == read(p_ref, String)
+                end
+            end
+        end
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
 
         # Guard against loose Optim tolerance leaking outside S2 LBFGS blocks.
@@ -99,11 +138,11 @@
         )
         let opt_drift = deepcopy(s2_t2_raw)
             opt_drift["reference_mle"]["se"] *= 1.0 + 1.0e-5
-            @test SEF._s2_tier2_json_approx_equal(s2_t2_raw, opt_drift)
+            @test _s2_t2_approx_equal(s2_t2_raw, opt_drift)
         end
         let det_drift = deepcopy(s2_t2_raw)
             det_drift["nonparametric_aalen_johansen_cif"] *= 1.0 + 1.0e-5
-            @test !SEF._s2_tier2_json_approx_equal(s2_t2_raw, det_drift)
+            @test !_s2_t2_approx_equal(s2_t2_raw, det_drift)
         end
 
         # Verify pinned SHA256SUMS digest in SKILL.md matches on-disk SHA256SUMS.

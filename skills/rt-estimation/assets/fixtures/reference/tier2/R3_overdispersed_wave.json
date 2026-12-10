@@ -6,13 +6,13 @@
     "calibrated_50seed_valid_pass_rates": {
       "ar1_eb": 0.96,
       "gp_matern32_eb": 0.94,
-      "rw1_eb": 1,
+      "rw1_eb": 1.0,
       "rw2_eb": 0.98
     },
     "conjugate_baselines": {
       "collective_relative_score_gate": {
         "baseline_reference": "conjugate_gamma_poisson",
-        "eval_days": [10, 70],
+        "eval_days": [10,70],
         "reference_rel_log1p_crps": 0.1229,
         "reference_rel_log1p_wis": 0.1145,
         "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
@@ -50,11 +50,11 @@
     },
     "hard_criteria": {
       "interior_cov95_min": 0.8,
-      "interior_days": [10, 65],
+      "interior_days": [10,65],
       "interior_rmse_max": 0.14,
-      "max_interval_width_ratio_vs_ref_hmc": 3,
+      "max_interval_width_ratio_vs_ref_hmc": 3.0,
       "mean_width_max": 1.25,
-      "nb_phi_band_when_parametric_nb": [2.2, 11]
+      "nb_phi_band_when_parametric_nb": [2.2,11.0]
     },
     "methodology_note": "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily log-Rt roughness is advisory so smoothers are not over-constrained.",
     "negative_controls": {
@@ -64,32 +64,32 @@
       },
       "poisson_likelihood": {
         "diagnosis": "Poisson likelihood understates uncertainty and overfits overdispersed counts.",
-        "pass_rate_50seed": 0,
+        "pass_rate_50seed": 0.0,
         "seed_2026_cov95": 0.59,
         "seed_2026_rmse": 0.438
       },
       "unsmoothed_daily_rt": {
         "diagnosis": "Unregularised daily Rt fails RMSE and the 3x interval width cap.",
-        "pass_rate_50seed": 0,
+        "pass_rate_50seed": 0.0,
         "seed_2026_rmse": 0.201,
         "seed_2026_width": 6.837
       }
     },
     "seed_2026_reference_estimates": {
       "ar1_eb": {
-        "cov95": 1,
+        "cov95": 1.0,
         "mean_width": 0.522,
         "phi": 5.79,
         "rmse": 0.086
       },
       "gp_matern32_eb": {
-        "cov95": 1,
+        "cov95": 1.0,
         "mean_width": 0.48,
         "phi": 5.87,
         "rmse": 0.092
       },
       "rw1_eb": {
-        "cov95": 1,
+        "cov95": 1.0,
         "mean_width": 0.435,
         "phi": 5.73,
         "rmse": 0.08
@@ -101,7 +101,7 @@
         "rmse": 0.084
       },
       "rw2_eb": {
-        "cov95": 1,
+        "cov95": 1.0,
         "mean_width": 0.251,
         "phi": 5.73,
         "rmse": 0.073
@@ -344,6 +344,6 @@
       241.9616,
       258.1854
     ],
-    "phi_true": 5
+    "phi_true": 5.0
   }
 }

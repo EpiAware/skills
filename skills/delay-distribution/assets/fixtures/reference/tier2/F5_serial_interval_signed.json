@@ -1,53 +1,25 @@
 {
   "fixture_id": "F5_serial_interval_signed",
   "fixture_schema_version": "1.0",
-  "negative_controls": [
-    {
-      "label": "single_censored_ignores_primary",
-      "mean": 2.95000956607,
-      "q50": 2.95000956607,
-      "q95": 7.62892544758,
-      "sd": 2.8445788761,
-      "z_mean_vs_ref_mle": 4.94613847137,
-      "z_sd_vs_ref_mle": 0.203449001995
-    },
-    {
-      "label": "drop_negative_serial_intervals",
-      "mean": 3.25148809524,
-      "q50": 3.25148809524,
-      "q95": 7.11318977316,
-      "sd": 2.3477479179,
-      "z_mean_vs_ref_mle": 7.92850485549,
-      "z_sd_vs_ref_mle": -6.67633912342
-    },
-    {
-      "label": "clamp_negative_to_zero",
-      "mean": 2.73125,
-      "q50": 2.73125,
-      "q95": 6.77758588452,
-      "sd": 2.4599975452,
-      "z_mean_vs_ref_mle": 2.78206669539,
-      "z_sd_vs_ref_mle": -5.12198016037
-    }
-  ],
+  "negative_controls": [{"label":"single_censored_ignores_primary","mean":2.95000956607,"q50":2.95000956607,"q95":7.62892544758,"sd":2.8445788761,"z_mean_vs_ref_mle":4.94613847137,"z_sd_vs_ref_mle":0.203449001995},{"label":"drop_negative_serial_intervals","mean":3.25148809524,"q50":3.25148809524,"q95":7.11318977316,"sd":2.3477479179,"z_mean_vs_ref_mle":7.92850485549,"z_sd_vs_ref_mle":-6.67633912342},{"label":"clamp_negative_to_zero","mean":2.73125,"q50":2.73125,"q95":6.77758588452,"sd":2.4599975452,"z_mean_vs_ref_mle":2.78206669539,"z_sd_vs_ref_mle":-5.12198016037}],
   "primary_check": {
-    "approx_estimator_max_se": 1,
-    "bayesian_median_max_se": 1,
+    "approx_estimator_max_se": 1.0,
+    "bayesian_median_max_se": 1.0,
     "ci95_endpoint_max_frac_of_ref_width": 0.25,
-    "ci95_endpoint_summaries": ["mean", "sd"],
-    "ci95_max_width_ratio": 3,
-    "ci95_width_only_summaries": ["q50", "q95"],
+    "ci95_endpoint_summaries": ["mean","sd"],
+    "ci95_max_width_ratio": 3.0,
+    "ci95_width_only_summaries": ["q50","q95"],
     "mle_rtol": 0.001,
     "scope": "user_chosen_family_only",
-    "summaries_checked": ["mean", "sd", "q50", "q95"]
+    "summaries_checked": ["mean","sd","q50","q95"]
   },
   "reference_mle_by_family": {
     "Normal": {
       "ci95": {
-        "mean": [2.25189225164, 2.64814608714],
-        "q50": [2.25189225164, 2.64814608714],
-        "q95": [6.79906594279, 7.41047086412],
-        "sd": [2.6883457876, 2.97142740777]
+        "mean": [2.25189225164,2.64814608714],
+        "q50": [2.25189225164,2.64814608714],
+        "q95": [6.79906594279,7.41047086412],
+        "sd": [2.6883457876,2.97142740777]
       },
       "ci95_width": {
         "mean": 0.396253835501,

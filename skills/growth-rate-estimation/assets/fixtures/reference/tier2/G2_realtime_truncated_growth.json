@@ -22,14 +22,14 @@
     "completeness_adjusted_renewal_nb2": {
       "full_series_mean_r": 0.0793,
       "method": "completeness_adjusted_renewal_nb2",
-      "phi_hat": 8,
+      "phi_hat": 8.0,
       "recent_10d_mean_r": 0.0799,
       "sigma_R_hat": 0.04
     }
   },
   "truth": {
     "R_true": 1.48,
-    "phi_true": 10,
+    "phi_true": 10.0,
     "r_true": 0.0811,
     "recent_10d_mean_r": 0.0811
   }

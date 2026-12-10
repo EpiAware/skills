@@ -42,7 +42,7 @@ function _build_scenarios()
     T1 = 42
     R1 = Float64[t <= 32 ? 1.5 : 1.32 for t in 1:T1]
     lam1 = 0.22 .* Recurrence(gi)(R1; history = fill(12.0, length(gi)))
-    w1 = _NF._dic_pmf(Gamma(1.05, 4.0), D)
+    w1 = EpiAwareSkills.FixtureUtils.censored_pmf(Gamma(1.05, 4.0), D)
     delay1 = Convolution(w1)
     exp1 = contributions(delay1, lam1; indexing = Primary(), stop = T1 + D)
     P1_true = repeat(w1, 1, T1)
@@ -64,7 +64,9 @@ function _build_scenarios()
     # N2: Report-date weekend logit-hazard, Sunday cutoff (seed 6007)
     T2 = 56
     lam2 = Float64[200.0 + 50.0 * sin(2 * pi * t / 56.0) for t in 1:T2]
-    beta2 = _NF._pmf_to_logit_hazard(_NF._dic_pmf(Gamma(1.05, 3.0), D))
+    beta2 = _NF._pmf_to_logit_hazard(
+        EpiAwareSkills.FixtureUtils.censored_pmf(Gamma(1.05, 3.0), D)
+    )
     eta2 = Float64[mod1(s, 7) >= 6 ? -1.4 : 0.0 for s in 1:(T2 + D)]
     delay2 = _NF._hazard_delay_operator(beta2, eta2)
     exp2 = contributions(delay2, lam2; indexing = Primary(), stop = T2 + D)
@@ -88,7 +90,9 @@ function _build_scenarios()
     # N3: Report-date logistic slowdown hazard / backlog (seed 11005)
     T3 = 63
     lam3 = Float64[220.0 + 40.0 * cos(2 * pi * t / 63.0) for t in 1:T3]
-    beta3 = _NF._pmf_to_logit_hazard(_NF._dic_pmf(Gamma(1.05, 1.0), D))
+    beta3 = _NF._pmf_to_logit_hazard(
+        EpiAwareSkills.FixtureUtils.censored_pmf(Gamma(1.05, 1.0), D)
+    )
     eta3 = Float64[-2.0 / (1.0 + exp(-(s - 35.0) / 3.0)) for s in 1:(T3 + D)]
     delay3 = _NF._hazard_delay_operator(beta3, eta3)
     exp3 = contributions(delay3, lam3; indexing = Primary(), stop = T3 + D)
@@ -642,7 +646,7 @@ function verify_committed_seeds(; n_draws::Int = 2000)
     println("=== Committed-seed verification (1006, 6007, 11005; n_draws=$(n_draws)) ===")
     all_ok = true
     mktempdir() do tmp
-        res = _NF.generate_nowcasting_fixtures(tmp; write_sums = false, n_draws = n_draws)
+        res = _NF._generate_details(tmp; write_sums = false, n_draws = n_draws)
         pairs = (
             ("N1_stationary_overdispersed", res.n1),
             ("N2_report_day_of_week", res.n2),

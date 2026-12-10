@@ -11,85 +11,13 @@ module SeedRotation
     const JSON = EpiAwareSkills.JSON
     const sha256 = EpiAwareSkills.sha256
 
-    struct FixtureSuiteSpec
-        skill::String
-        submodule::Symbol
-        generator::Symbol
-        verifier::Union{Nothing, Symbol}
-    end
-
-    const _KNOWN_SUITES = (
-        FixtureSuiteSpec(
-            "delay-distribution",
-            :DelayDistributionFixtures,
-            :generate_delay_fixtures,
-            :verify_delay_fixtures,
-        ),
-        FixtureSuiteSpec(
-            "rt-estimation",
-            :RtEstimationFixtures,
-            :generate_rt_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "nowcasting",
-            :NowcastingFixtures,
-            :generate_nowcasting_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "forecast-evaluation",
-            :ForecastEvaluationFixtures,
-            :generate_forecast_evaluation_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "epidemic-forecasting",
-            :EpidemicForecastingFixtures,
-            :generate_epidemic_forecasting_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "severity-estimation",
-            :SeverityEstimationFixtures,
-            :generate_severity_estimation_fixtures,
-            :verify_severity_estimation_fixtures,
-        ),
-        FixtureSuiteSpec(
-            "transmission-pairs",
-            :TransmissionPairsFixtures,
-            :generate_transmission_pairs_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "growth-rate-estimation",
-            :GrowthRateEstimationFixtures,
-            :generate_growth_rate_fixtures,
-            nothing,
-        ),
-        FixtureSuiteSpec(
-            "linelist-data-audit",
-            :LinelistDataAuditFixtures,
-            :generate_linelist_data_audit_fixtures,
-            nothing,
-        ),
-    )
-
     """
-        available_fixture_suites() -> Vector{FixtureSuiteSpec}
+        available_fixture_suites() -> Vector{NamedTuple{(:skill, :mod), Tuple{String, Module}}}
 
-    Return the fixture generator suites currently defined inside `EpiAwareSkills`.
+    Return the fixture generator suites registered in `EpiAwareSkills.FIXTURE_SUITES`.
     """
-    function available_fixture_suites()::Vector{FixtureSuiteSpec}
-        found = FixtureSuiteSpec[]
-        for spec in _KNOWN_SUITES
-            isdefined(EpiAwareSkills, spec.submodule) || continue
-            submod = getfield(EpiAwareSkills, spec.submodule)
-            submod isa Module || continue
-            isdefined(submod, spec.generator) || continue
-            push!(found, spec)
-        end
-        return found
+    function available_fixture_suites()
+        return [(skill = String(skill), mod = mod) for (skill, mod) in EpiAwareSkills.FIXTURE_SUITES]
     end
 
     """
@@ -118,19 +46,6 @@ module SeedRotation
         replaced || error("No SHA256SUMS 64-hex digest pin found in $skill_md_path")
         write(skill_md_path, join(lines, '\n'))
         return true
-    end
-
-    function _invoke_generator(fn::Function, fixtures_dir::AbstractString, salt::Int)
-        ms = methods(fn)
-        has_salt = any(m -> :seed_salt in Base.kwarg_decl(m), ms)
-        has_seed = any(m -> :seed in Base.kwarg_decl(m), ms)
-        if has_salt
-            return fn(fixtures_dir; seed_salt = salt)
-        elseif has_seed && salt != 0
-            return fn(fixtures_dir; seed = 2026 + salt)
-        else
-            return fn(fixtures_dir)
-        end
     end
 
     function _verify_schema_and_controls(fixtures_dir::AbstractString)::Vector{String}
@@ -177,7 +92,7 @@ module SeedRotation
     end
 
     function _rotate_one_suite(
-            spec::FixtureSuiteSpec,
+            spec::NamedTuple{(:skill, :mod), Tuple{String, Module}},
             salt::Int,
             root::AbstractString;
             dry_run::Bool,
@@ -198,10 +113,8 @@ module SeedRotation
         try
             fixtures_dir = joinpath(work_skill_dir, "assets", "fixtures")
             skill_md = joinpath(work_skill_dir, "SKILL.md")
-            submod = getfield(EpiAwareSkills, spec.submodule)
-            gen_fn = getfield(submod, spec.generator)
 
-            _invoke_generator(gen_fn, fixtures_dir, salt)
+            spec.mod.generate(fixtures_dir; seed_salt = salt)
             sums_path = write_sha256sums(fixtures_dir)
             sum_errors = verify_sha256sums(sums_path)
             isempty(sum_errors) || error("SHA256SUMS verification failed: $(join(sum_errors, "; "))")
@@ -209,16 +122,6 @@ module SeedRotation
             schema_errors = skip_verify ? String[] : _verify_schema_and_controls(fixtures_dir)
             isempty(schema_errors) ||
                 error("Schema verification failed for $(spec.skill): $(join(schema_errors, "; "))")
-
-            if !skip_verify && spec.verifier !== nothing && isdefined(submod, spec.verifier)
-                ver_fn = getfield(submod, spec.verifier)
-                res = ver_fn(fixtures_dir)
-                if res isa AbstractVector && !isempty(res)
-                    error("Suite verifier failed for $(spec.skill): $(join(res, "; "))")
-                elseif res === false
-                    error("Suite verifier returned false for $(spec.skill)")
-                end
-            end
 
             new_digest = bytes2hex(sha256(read(sums_path)))
             pin_updated = update_skill_md_pin(skill_md, new_digest)
@@ -257,7 +160,7 @@ module SeedRotation
             available
         else
             want = Set(skills)
-            matched = FixtureSuiteSpec[s for s in available if s.skill in want]
+            matched = [s for s in available if s.skill in want]
             found_names = Set(s.skill for s in matched)
             missing_names = sort(collect(setdiff(want, found_names)))
             isempty(missing_names) ||

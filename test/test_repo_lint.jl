@@ -120,22 +120,10 @@ end
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
-    for (submod, fn) in (
-            (:LinelistDataAuditFixtures, :generate_linelist_data_audit_fixtures),
-            (:GrowthRateEstimationFixtures, :generate_growth_rate_fixtures),
-            (:DelayDistributionFixtures, :generate_delay_fixtures),
-            (:RtEstimationFixtures, :generate_rt_fixtures),
-            (:NowcastingFixtures, :generate_nowcasting_fixtures),
-            (:ForecastEvaluationFixtures, :generate_forecast_evaluation_fixtures),
-            (:EpidemicForecastingFixtures, :generate_epidemic_forecasting_fixtures),
-            (:TransmissionPairsFixtures, :generate_transmission_pairs_fixtures),
-            (:SeverityEstimationFixtures, :generate_severity_estimation_fixtures),
-        )
-        @test isdefined(EpiAwareSkills, submod)
-        m = getfield(EpiAwareSkills, submod)
+    for (_, m) in EpiAwareSkills.FIXTURE_SUITES
         @test m isa Module
-        @test isdefined(m, fn)
-        @test getfield(m, fn) isa Function
+        @test isdefined(m, :generate)
+        @test getfield(m, :generate) isa Function
     end
 
     @test !isdefined(EpiAwareSkills, :_NowcastingFixtures)
@@ -320,14 +308,14 @@ end
     end
 
     @testset "Shared deterministic sorted-key JSON writer" begin
-        @test isdefined(EpiAwareSkills, :_save_json)
+        @test isdefined(EpiAwareSkills.FixtureUtils, :save_json)
         mktempdir() do dir
             p1 = joinpath(dir, "a.json")
             p2 = joinpath(dir, "b.json")
             d1 = Dict("z" => 1, "a" => [1, 2, 3], "m" => (b = true, c = nothing))
             d2 = Dict("m" => (b = true, c = nothing), "z" => 1, "a" => [1, 2, 3])
-            EpiAwareSkills._save_json(p1, d1)
-            EpiAwareSkills._save_json(p2, d2)
+            EpiAwareSkills.FixtureUtils.save_json(p1, d1)
+            EpiAwareSkills.FixtureUtils.save_json(p2, d2)
             @test read(p1, String) == read(p2, String)
             parsed = EpiAwareSkills.JSON.parse(read(p1, String))
             @test parsed["z"] == 1

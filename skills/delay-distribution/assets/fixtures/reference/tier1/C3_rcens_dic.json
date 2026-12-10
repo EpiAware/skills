@@ -1,8 +1,8 @@
 {
   "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Optional grad_loglik vectors at theta_a/theta_b/theta_c (ordered by grad_param_names) match within rtol <= 1e-4 when gradients are exposed. Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
   "canonical_checks_at_theta_a": {
-    "follow_up_T_minus_PL": [1, 3, 6, 9, 12],
-    "survival_ccdf": [0.967346701437, 0.64536552599, 0.240894303936, 0.0753707116677, 0.0216415367503]
+    "follow_up_T_minus_PL": [1.0,3.0,6.0,9.0,12.0],
+    "survival_ccdf": [0.967346701437,0.64536552599,0.240894303936,0.0753707116677,0.0216415367503]
   },
   "contains_truth": false,
   "dataset_loglik": {
@@ -15,32 +15,32 @@
   "eval_points": {
     "theta_a": {
       "family": "Gamma",
-      "grad_loglik": [213.403187239, 196.137238614],
-      "grad_param_names": ["shape", "scale"],
+      "grad_loglik": [213.403187239,196.137238614],
+      "grad_param_names": ["shape","scale"],
       "params": {
         "rate": 0.5,
-        "scale": 2,
-        "shape": 2
+        "scale": 2.0,
+        "shape": 2.0
       }
     },
     "theta_b": {
       "family": "Gamma",
-      "grad_loglik": [-103.491213204, -124.606009612],
-      "grad_param_names": ["shape", "scale"],
+      "grad_loglik": [-103.491213204,-124.606009612],
+      "grad_param_names": ["shape","scale"],
       "params": {
         "rate": 0.5,
-        "scale": 2,
+        "scale": 2.0,
         "shape": 3.5
       }
     },
     "theta_c": {
       "family": "Gamma",
-      "grad_loglik": [6.81089720869, -8.58901332791],
-      "grad_param_names": ["shape", "scale"],
+      "grad_loglik": [6.81089720869,-8.58901332791],
+      "grad_param_names": ["shape","scale"],
       "params": {
         "rate": 0.3125,
         "scale": 3.2,
-        "shape": 2
+        "shape": 2.0
       }
     }
   },

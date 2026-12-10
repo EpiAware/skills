@@ -18,15 +18,15 @@
   "reference_estimators": {
     "nb2_rw2_laplace_smoother": {
       "method": "nb2_rw2_laplace_smoother",
-      "phi_hat": 8,
-      "r_coverage_95": 1,
+      "phi_hat": 8.0,
+      "r_coverage_95": 1.0,
       "r_rmse": 0.0274,
       "sigma_r_hat": 0.025
     },
     "renewal_derived_nb2": {
       "method": "renewal_derived_nb2",
-      "phi_hat": 8,
-      "r_coverage_95": 1,
+      "phi_hat": 8.0,
+      "r_coverage_95": 1.0,
       "r_rmse": 0.0227,
       "sigma_R_hat": 0.08
     }
@@ -176,7 +176,7 @@
       0.6948,
       0.7167
     ],
-    "phi_true": 8,
+    "phi_true": 8.0,
     "r_final_day70": -0.0494,
     "r_initial_day2": 0.104,
     "r_true": [

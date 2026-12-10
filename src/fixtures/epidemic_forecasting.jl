@@ -6,29 +6,28 @@ verification fixtures (`F1`–`F3`), built on `ComposableRecurrences.jl`,
 `CensoredDistributions.jl`, and `ScoringRules.jl`.
 
 # Examples
-```julia
-using EpiAwareSkills
+```jldoctest
+julia> using EpiAwareSkills
 
-mktempdir() do dir
-    files = EpiAwareSkills.EpidemicForecastingFixtures.generate_epidemic_forecasting_fixtures(
-        dir
-    )
-    !isempty(files)
-end
+julia> mktempdir() do dir
+           files = EpiAwareSkills.EpidemicForecastingFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
 module EpidemicForecastingFixtures
 
-using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
+using ComposableRecurrences: ComposableRecurrences, Recurrence,
     Resume, State, advance!, pressure, window_sums
 using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
-    NegativeBinomial, Poisson, logpdf, pdf, quantile
+    Poisson, logpdf, quantile
 using Random: AbstractRNG, MersenneTwister, randperm
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean, median
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
 
 const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 202605
@@ -50,46 +49,12 @@ struct _ForecastScenario
     rep_max_lag::Int
 end
 
-function _discretise_obs_pmf(
-        dist::ContinuousUnivariateDistribution,
-        max_lag::Int,
-    )::Vector{Float64}
-    c = double_interval_censored(
-        dist;
-        upper = Float64(max_lag + 1),
-        interval = 1.0,
-    )
-    p = Float64[pdf(c, Float64(l)) for l in 0:max_lag]
-    return p ./ sum(p)
-end
-
-function _discretise_gi_pmf(
-        dist::ContinuousUnivariateDistribution,
-        max_lag::Int,
-    )::Vector{Float64}
-    c = double_interval_censored(
-        dist;
-        upper = Float64(max_lag + 1),
-        interval = 1.0,
-    )
-    p = Float64[pdf(c, Float64(l)) for l in 1:max_lag]
-    return p ./ sum(p)
-end
-
-function _nb2_logpdf(y::Int, mu::Float64, phi::Float64)::Float64
-    mu_safe = max(mu, 1.0e-12)
-    phi_safe = max(phi, 1.0e-6)
-    p = phi_safe / (phi_safe + mu_safe)
-    return Float64(logpdf(NegativeBinomial(phi_safe, p), y))
-end
-
 function _rand_nb2(rng::AbstractRNG, mu::Float64, phi::Float64)::Int
     mu_safe = max(mu, 1.0e-9)
     if isinf(phi)
         return Int(rand(rng, Poisson(mu_safe)))
     end
-    p = phi / (phi + mu_safe)
-    return Int(rand(rng, NegativeBinomial(phi, p)))
+    return Int(rand(rng, nb2(mu_safe, phi)))
 end
 
 function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
@@ -104,9 +69,9 @@ function _forward_from_history(
         completeness_obs::Union{Nothing, Vector{Float64}} = nothing,
         T_obs::Int = length(R),
     )
-    ren = Recurrence(gi)
-    inf = Float64.(ren(R; history = seed_history))
-    mu_full = Float64.(Convolution(w)(inf; history = seed_history))
+    fwd = renewal_forward(R, seed_history, gi, w)
+    inf = Float64.(fwd.I_t)
+    mu_full = Float64.(fwd.mu_t)
     mu_obs = copy(mu_full[1:T_obs])
     if completeness_obs !== nothing
         mu_obs .= mu_obs .* completeness_obs
@@ -189,8 +154,8 @@ end
 
 function _simulate_scenario(s::_ForecastScenario, seed::Int)
     rng = MersenneTwister(seed)
-    gi = _discretise_gi_pmf(s.gi_dist, s.gi_max_lag)
-    w = _discretise_obs_pmf(s.w_dist, s.w_max_lag)
+    gi = censored_pmf(s.gi_dist, s.gi_max_lag; lag_start = 1)
+    w = censored_pmf(s.w_dist, s.w_max_lag)
     h_len = max(length(gi), length(w) - 1)
 
     ren = Recurrence(gi)
@@ -201,7 +166,7 @@ function _simulate_scenario(s::_ForecastScenario, seed::Int)
     rep_cdf = nothing
     comp_obs = nothing
     if s.rep_dist !== nothing
-        rep_pmf = _discretise_obs_pmf(s.rep_dist, s.rep_max_lag)
+        rep_pmf = censored_pmf(s.rep_dist, s.rep_max_lag)
         rep_cdf = cumsum(rep_pmf)
         rep_cdf[end] = 1.0
         comp_obs = Float64[
@@ -417,7 +382,9 @@ function _tier1_spec(s::_ForecastScenario, sim)::Dict{String, Any}
             completeness_obs = sim.comp_obs,
             T_obs = s.T_obs,
         )
-        ll = sum(_nb2_logpdf(sim.y_obs[t], fwd.mu_obs[t], phi_val) for t in 1:s.T_obs)
+        ll = sum(
+            Float64(logpdf(nb2(fwd.mu_obs[t], phi_val), sim.y_obs[t])) for t in 1:s.T_obs
+        )
         return Dict{String, Any}(
             "I_t" => _round_vec(fwd.I_t, 4),
             "R" => _round_vec(R_vec, 6),
@@ -693,18 +660,8 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
     )
 end
 
-function _write_csv(path::AbstractString, y_obs::Vector{Int})
-    open(path, "w") do io
-        println(io, "day,dow,observed_cases")
-        for (t, y) in enumerate(y_obs)
-            println(io, "$t,$(mod1(t, 7)),$y")
-        end
-    end
-    return String(path)
-end
-
 """
-    generate_epidemic_forecasting_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> Vector{String}
+    generate(fixtures_dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Deterministically generate all static CSV, JSON, and `SHA256SUMS` verification
 fixtures for the `epidemic-forecasting` skill under `fixtures_dir`.
@@ -712,29 +669,29 @@ fixtures for the `epidemic-forecasting` skill under `fixtures_dir`.
 # Arguments
 - `fixtures_dir::AbstractString`: Target fixture directory (typically
   `skills/epidemic-forecasting/assets/fixtures`).
-- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
-  release seed rotation.
+- `seed_salt::Integer = 0`: Optional integer offset added to the scenario seed
+  for release seed rotation.
 
 # Returns
-- `Vector{String}`: Paths of all generated files including `SHA256SUMS`.
+- `Vector{String}`: Written paths including `SHA256SUMS` as the final entry.
 
 # Examples
-```julia
-using EpiAwareSkills
+```jldoctest
+julia> using EpiAwareSkills
 
-mktempdir() do dir
-    files = EpiAwareSkills.EpidemicForecastingFixtures.generate_epidemic_forecasting_fixtures(
-        dir
-    )
-    any(endswith("SHA256SUMS"), files)
-end
+julia> mktempdir() do dir
+           files = EpiAwareSkills.EpidemicForecastingFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS") &&
+               isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+       end
+true
 ```
 """
-function generate_epidemic_forecasting_fixtures(
+function generate(
         fixtures_dir::AbstractString;
-        seed_salt::Int = 0,
+        seed_salt::Integer = 0,
     )::Vector{String}
-    eff_seed = _COMMITTED_SEED + seed_salt
+    eff_seed = _COMMITTED_SEED + Int(seed_salt)
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
     t2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -748,11 +705,19 @@ function generate_epidemic_forecasting_fixtures(
     for s in _build_scenarios()
         sim = _simulate_scenario(s, eff_seed)
         csv_rel = "data/$(s.id).csv"
-        push!(written, _write_csv(joinpath(fixtures_dir, csv_rel), sim.y_obs))
-        push!(written, _save_json(joinpath(t1_dir, "$(s.id).json"), _tier1_spec(s, sim)))
+        csv_rows = hcat(collect(1:s.T_obs), [mod1(t, 7) for t in 1:s.T_obs], sim.y_obs)
         push!(
             written,
-            _save_json(
+            write_csv(
+                joinpath(fixtures_dir, csv_rel),
+                ["day", "dow", "observed_cases"],
+                csv_rows,
+            ),
+        )
+        push!(written, save_json(joinpath(t1_dir, "$(s.id).json"), _tier1_spec(s, sim)))
+        push!(
+            written,
+            save_json(
                 joinpath(t2_dir, "$(s.id).json"),
                 _tier2_spec(s, sim; eff_seed = eff_seed),
             ),
@@ -793,9 +758,8 @@ function generate_epidemic_forecasting_fixtures(
         ),
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "fixtures" => manifest_entries,
-        "schema_version" => 1,
     )
-    push!(written, _save_json(joinpath(data_dir, "manifest.json"), manifest))
+    push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
     push!(written, write_sha256sums(fixtures_dir))
     return written
 end

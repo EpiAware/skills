@@ -1,4 +1,4 @@
-@testitem "Delay-distribution skill fixtures, parity, and anti-hacking checks" begin
+@testitem "Delay-distribution skill fixtures, parity, and anti-hacking checks" setup = [JsonParity] begin
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
@@ -8,7 +8,23 @@
     DDF = EpiAwareSkills.DelayDistributionFixtures
 
     @testset "Deterministic fixture parity and SHA256SUMS" begin
-        @test DDF.verify_delay_fixtures(fixtures_dir)
+        mktempdir() do tmp
+            gen_files = DDF.generate(tmp)
+            @test endswith(last(gen_files), "SHA256SUMS")
+            for p_gen in gen_files
+                rel = relpath(p_gen, tmp)
+                rel == "SHA256SUMS" && continue
+                p_ref = joinpath(fixtures_dir, rel)
+                @test isfile(p_ref)
+                if endswith(rel, ".json")
+                    a = EpiAwareSkills.JSON.parse(read(p_gen, String))
+                    b = EpiAwareSkills.JSON.parse(read(p_ref, String))
+                    @test _json_approx_equal(a, b; rtol = 1.0e-5, atol = 1.0e-6)
+                else
+                    @test read(p_gen, String) == read(p_ref, String)
+                end
+            end
+        end
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
     end
 

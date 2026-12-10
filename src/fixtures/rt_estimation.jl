@@ -6,30 +6,29 @@ fixtures (`R1`–`R4`), built on `ComposableRecurrences.jl` and
 `CensoredDistributions.jl`.
 
 # Examples
-```julia
-using EpiAwareSkills
+```jldoctest
+julia> using EpiAwareSkills
 
-mktempdir() do dir
-    files = EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures(dir)
-    !isempty(files)
-end
+julia> mktempdir() do dir
+           files = EpiAwareSkills.RtEstimationFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
 module RtEstimationFixtures
 
-using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
-    pressure, window_sums
+using ComposableRecurrences: Recurrence, pressure, window_sums
 using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
-    LogNormal, NegativeBinomial, Normal, logpdf, pdf, quantile, rate, shape
+    LogNormal, Normal, logpdf, quantile, rate, shape
 using ForwardDiff: ForwardDiff
-using Random: AbstractRNG, MersenneTwister
+using Random: MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
 
-const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 2026
 
 struct _RtScenario
@@ -49,91 +48,8 @@ struct _RtScenario
     dow_true::Union{Nothing, Vector{Float64}}
 end
 
-function _discretise_obs_pmf(
-        dist::ContinuousUnivariateDistribution,
-        max_lag::Int,
-    )::Vector{Float64}
-    c = double_interval_censored(
-        dist;
-        upper = Float64(max_lag + 1),
-        interval = 1.0,
-    )
-    p = Float64[pdf(c, Float64(l)) for l in 0:max_lag]
-    return p ./ sum(p)
-end
-
-function _discretise_gi_pmf(
-        dist::ContinuousUnivariateDistribution,
-        max_lag::Int,
-    )::Vector{Float64}
-    c = double_interval_censored(
-        dist;
-        upper = Float64(max_lag + 1),
-        interval = 1.0,
-    )
-    p = Float64[pdf(c, Float64(l)) for l in 1:max_lag]
-    return p ./ sum(p)
-end
-
-function _nb2_logpdf(y::Int, mu::Real, phi::Real)
-    mu_safe = max(mu, 1.0e-12)
-    phi_safe = max(phi, 1.0e-6)
-    p = phi_safe / (phi_safe + mu_safe)
-    return logpdf(NegativeBinomial(phi_safe, p), y)
-end
-
-function _rand_nb2(rng::AbstractRNG, mu::Float64, phi::Float64)::Int
-    p = phi / (phi + mu)
-    return Int(rand(rng, NegativeBinomial(phi, p)))
-end
-
 function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
     return Float64[round(Float64(x); digits = digits) for x in v]
-end
-
-function _forward_from_history(
-        R::AbstractVector{<:Real},
-        seed_history::Vector{Float64},
-        gi::Vector{Float64},
-        w::Vector{Float64};
-        completeness::Union{Nothing, Vector{Float64}} = nothing,
-        dow_mult::Union{Nothing, Vector{Float64}} = nothing,
-    )
-    ren = Recurrence(gi)
-    inf = ren(R; history = seed_history)
-    conv = Convolution(w)
-    mu = conv(inf; history = seed_history)
-    if completeness !== nothing
-        mu = mu .* completeness
-    end
-    if dow_mult !== nothing
-        Tlen = length(mu)
-        mu = [mu[t] * dow_mult[mod1(t, 7)] for t in 1:Tlen]
-    end
-    return (I_t = inf, mu_t = mu)
-end
-
-function _forward_expected_cases(
-        R::Vector{Float64},
-        log_I0::Float64,
-        gi::Vector{Float64},
-        w::Vector{Float64};
-        completeness::Union{Nothing, Vector{Float64}} = nothing,
-        dow_mult::Union{Nothing, Vector{Float64}} = nothing,
-    )
-    h_len = max(length(gi), length(w) - 1)
-    ren = Recurrence(gi)
-    r0 = Float64(_CR.growth(ren, R[1]).rate)
-    seed_history = Float64.(_CR.exponential_history(exp(log_I0), r0, h_len))
-    fwd = _forward_from_history(
-        R,
-        seed_history,
-        gi,
-        w;
-        completeness = completeness,
-        dow_mult = dow_mult,
-    )
-    return (I_t = fwd.I_t, mu_t = fwd.mu_t, seed_history = seed_history, r0 = r0)
 end
 
 function _build_scenarios()::Vector{_RtScenario}
@@ -215,28 +131,28 @@ end
 
 function _simulate_scenario(s::_RtScenario, seed::Int)
     rng = MersenneTwister(seed)
-    gi = _discretise_gi_pmf(s.gi_dist, s.gi_max_lag)
-    w = _discretise_obs_pmf(s.w_dist, s.w_max_lag)
+    gi = censored_pmf(s.gi_dist, s.gi_max_lag; lag_start = 1)
+    w = censored_pmf(s.w_dist, s.w_max_lag)
     comp = nothing
     w_rep = nothing
     cdf_rep = nothing
     if s.rep_dist !== nothing
-        w_rep = _discretise_obs_pmf(s.rep_dist, s.rep_max_lag)
+        w_rep = censored_pmf(s.rep_dist, s.rep_max_lag)
         cdf_rep = cumsum(w_rep)
         cdf_rep[end] = 1.0
         comp = Float64[
             (s.T - t) < length(cdf_rep) ? cdf_rep[s.T - t + 1] : 1.0 for t in 1:s.T
         ]
     end
-    fwd = _forward_expected_cases(
+    fwd = renewal_forward(
         s.R_true,
-        s.log_I0_true,
+        exp(s.log_I0_true),
         gi,
         w;
         completeness = comp,
-        dow_mult = s.dow_true,
+        dow = s.dow_true,
     )
-    y = Int[_rand_nb2(rng, fwd.mu_t[t], s.phi_true) for t in 1:s.T]
+    y = Int[rand(rng, nb2(fwd.mu_t[t], s.phi_true)) for t in 1:s.T]
     return (y = y, gi = gi, w = w, w_rep = w_rep, cdf_rep = cdf_rep, comp = comp, fwd = fwd)
 end
 
@@ -735,52 +651,40 @@ function _rt_conjugate_baselines(s::_RtScenario, sim; seed::Int)::Dict{String, A
     )
 end
 
-function _write_csv(path::AbstractString, y::Vector{Int})
-    mkpath(dirname(path))
-    open(path, "w") do io
-        println(io, "day,dow,observed_cases")
-        for (t, count) in enumerate(y)
-            println(io, "$(t),$(mod1(t, 7)),$(count)")
-        end
-    end
-    return path
-end
-
 """
-    generate_rt_fixtures(fixtures_dir::AbstractString; seed = 2026, write_checksums = true) -> Vector{String}
+    generate(fixtures_dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `rt-estimation` fixtures (`R1`–`R4`) using
 `ComposableRecurrences.jl` and `CensoredDistributions.jl` into
-`fixtures_dir/data/` and `fixtures_dir/reference/`, and optionally refresh
+`fixtures_dir/data/` and `fixtures_dir/reference/`, and refresh
 `fixtures_dir/SHA256SUMS`.
 
 # Arguments
 - `fixtures_dir::AbstractString`: Target fixtures directory (typically
   `skills/rt-estimation/assets/fixtures`).
-- `seed::Int = 2026`: Random seed for deterministic synthetic outbreak data.
-- `seed_salt::Int = 0`: Optional integer offset added to `seed` for release
-  seed rotation.
-- `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
-  generating the fixture files.
+- `seed_salt::Integer = 0`: Optional integer offset added to the committed
+  seed for release seed rotation.
 
 # Returns
-- `Vector{String}`: Relative paths of the generated fixture files.
+- `Vector{String}`: Written paths including `SHA256SUMS` as the final entry.
 
 # Examples
-```julia
-mktempdir() do dir
-    files = EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures(dir)
-    !isempty(files) && isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.RtEstimationFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS") &&
+               isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+       end
+true
 ```
 """
-function generate_rt_fixtures(
+function generate(
         fixtures_dir::AbstractString;
-        seed::Int = _COMMITTED_SEED,
-        seed_salt::Int = 0,
-        write_checksums::Bool = true,
+        seed_salt::Integer = 0,
     )::Vector{String}
-    eff_seed = seed + seed_salt
+    eff_seed = _COMMITTED_SEED + Int(seed_salt)
     data_dir = joinpath(fixtures_dir, "data")
     tier1_dir = joinpath(fixtures_dir, "reference", "tier1")
     tier2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -796,7 +700,15 @@ function generate_rt_fixtures(
         sim = _simulate_scenario(s, eff_seed)
         T = s.T
         csv_rel = "data/$(s.id).csv"
-        push!(written, _write_csv(joinpath(fixtures_dir, csv_rel), sim.y))
+        csv_rows = hcat(collect(1:T), [mod1(t, 7) for t in 1:T], sim.y)
+        push!(
+            written,
+            write_csv(
+                joinpath(fixtures_dir, csv_rel),
+                ["day", "dow", "observed_cases"],
+                csv_rows,
+            ),
+        )
 
         entry = Dict{String, Any}(
             "id" => s.id,
@@ -835,56 +747,56 @@ function generate_rt_fixtures(
             Float64[1.2, 1.1, 1.05, 1.0, 0.95, 0.85, 0.85]
 
         # Explicit shared pre-day-1 seed_history (decouples Tier 1 from seeding conventions)
-        h_len = max(length(sim.gi), length(sim.w) - 1)
-        r0_test = Float64(_CR.growth(Recurrence(sim.gi), ra[1]).rate)
-        seed_hist = Float64.(_CR.exponential_history(exp(log_i0_test), r0_test, h_len))
-
-        fa = _forward_from_history(
+        fa = renewal_forward(
             ra,
-            seed_hist,
+            exp(log_i0_test),
             sim.gi,
             sim.w;
             completeness = sim.comp,
-            dow_mult = dow_test,
+            dow = dow_test,
         )
-        fb = _forward_from_history(
+        seed_hist = Float64.(fa.seed_history)
+        fb = renewal_forward(
             rb,
             seed_hist,
             sim.gi,
             sim.w;
             completeness = sim.comp,
-            dow_mult = dow_test,
+            dow = dow_test,
         )
-        fc = _forward_from_history(
+        fc = renewal_forward(
             rc,
             seed_hist,
             sim.gi,
             sim.w;
             completeness = sim.comp,
-            dow_mult = dow_test,
+            dow = dow_test,
         )
 
-        ll_a = sum(_nb2_logpdf(sim.y[t], fa.mu_t[t], phi_a) for t in 1:T)
-        ll_b = sum(_nb2_logpdf(sim.y[t], fb.mu_t[t], phi_a) for t in 1:T)
-        ll_c = sum(_nb2_logpdf(sim.y[t], fc.mu_t[t], phi_b) for t in 1:T)
         sample_days = Int[1, 10, 35, T]
         grad_param_names = vcat(["R[$d]" for d in sample_days], ["phi"])
         function _traj_ll(theta::AbstractVector)
-            fwd = _forward_from_history(
+            fwd = renewal_forward(
                 @view(theta[1:T]),
                 seed_hist,
                 sim.gi,
                 sim.w;
                 completeness = sim.comp,
-                dow_mult = dow_test,
+                dow = dow_test,
             )
             phi_val = theta[T + 1]
-            return sum(_nb2_logpdf(sim.y[t], fwd.mu_t[t], phi_val) for t in 1:T)
+            return sum(logpdf(nb2(fwd.mu_t[t], phi_val), sim.y[t]) for t in 1:T)
         end
+        theta_a = vcat(ra, phi_a)
+        theta_b = vcat(rb, phi_a)
+        theta_c = vcat(rc, phi_b)
+        ll_a = _traj_ll(theta_a)
+        ll_b = _traj_ll(theta_b)
+        ll_c = _traj_ll(theta_c)
         _sample_grad(g) = vcat(Float64[g[d] for d in sample_days], Float64[g[T + 1]])
-        grad_a = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(ra, phi_a)))
-        grad_b = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(rb, phi_a)))
-        grad_c = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(rc, phi_b)))
+        grad_a = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_a))
+        grad_b = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_b))
+        grad_c = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_c))
 
         t1_obj = Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -936,7 +848,7 @@ function generate_rt_fixtures(
                 "grad_loglik_rtol" => 1.0e-4,
             ),
         )
-        push!(written, _save_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
+        push!(written, save_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
 
         cal_obj = _tier2_calibration_spec(s.id)
         cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = eff_seed)
@@ -953,12 +865,11 @@ function generate_rt_fixtures(
             ),
             "calibration" => cal_obj,
         )
-        push!(written, _save_json(joinpath(tier2_dir, "$(s.id).json"), t2_obj))
+        push!(written, save_json(joinpath(tier2_dir, "$(s.id).json"), t2_obj))
     end
 
     manifest_obj = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
-        "schema_version" => 1,
         "conventions" => Dict{String, Any}(
             "rt_index" => "infection_day",
             "shared_time_axis" => "Infection day t and observation day t share the integer axis 1..T.",
@@ -969,11 +880,8 @@ function generate_rt_fixtures(
         ),
         "fixtures" => manifest_fixtures,
     )
-    push!(written, _save_json(joinpath(data_dir, "manifest.json"), manifest_obj))
-
-    if write_checksums
-        push!(written, write_sha256sums(fixtures_dir))
-    end
+    push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest_obj))
+    push!(written, write_sha256sums(fixtures_dir))
     return written
 end
 

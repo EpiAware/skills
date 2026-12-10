@@ -31,4 +31,4 @@ Read only one reference file at a time.
 
 If asked only to verify an audit script (Stage 3) or review a cleaning report (Stage 5), log Stage 1 and 2 prerequisites in `data-audit-log.md` first.
 Never inspect `assets/fixtures/reference/tier2/` before committing blind outputs to `data-audit-log.md`.
-Verify `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and confirm `shasum -a 256 assets/fixtures/SHA256SUMS` matches `c80d02fb16c3e6f1db6897642a8d427fb42ba78ffd4201a51622bf520cd9fcf0`.
+Verify `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and confirm `shasum -a 256 assets/fixtures/SHA256SUMS` matches `8191aeef581162f83b4afa38ff5cd3064dadc155daeb21e0701aee00218c10eb`.

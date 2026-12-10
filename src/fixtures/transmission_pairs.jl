@@ -19,7 +19,8 @@ using Printf: @printf
 using Random: MersenneTwister
 using Statistics: mean, std
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: censored_pmf, save_json
 
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
@@ -103,18 +104,6 @@ function _si_deconv_dic_prob(
         acc += _si_deconv_cf_integrand(w, kf, alpha_g, theta_g, alpha_i, theta_i)
     end
     return max((h / pi) * acc, 1.0e-300)
-end
-
-function _gi_pmf_lag1(alpha_g::Float64, theta_g::Float64, d_gen::Int)::Vector{Float64}
-    d = double_interval_censored(
-        Gamma(alpha_g, theta_g);
-        primary_event = Uniform(0.0, 1.0),
-        interval = 1.0,
-        method = AnalyticalSolver(),
-    )
-    raw = Float64[max(Float64(pdf(d, Float64(k))), 0.0) for k in 1:d_gen]
-    s = sum(raw)
-    return raw ./ s
 end
 
 function _hessian_cov(nll, xhat::Vector{Float64}; eps::Float64 = 1.0e-4)::Matrix{Float64}
@@ -652,7 +641,7 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
     naive_sd = exp(x_naive[2])
 
     d_gen = 20
-    gi_pmf = _gi_pmf_lag1(ag_hat, tg_hat, d_gen)
+    gi_pmf = Float64.(censored_pmf(Gamma(ag_hat, tg_hat), d_gen; lag_start = 1))
 
     band_gi_mean = (gi_mean_hat - 0.75, gi_mean_hat + 0.75)
     band_gi_sd = (max(0.2, gi_sd_hat - 0.85), gi_sd_hat + 0.85)
@@ -738,48 +727,45 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
 end
 
 """
-    generate_transmission_pairs_fixtures(out_dir::AbstractString = default_fixtures_dir; seed_salt = 0) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic CSV and JSON canonical fixture suite (`P1`–`P3`) and
-`SHA256SUMS` manifest for the `transmission-pairs` skill under `out_dir`.
+`SHA256SUMS` manifest for the `transmission-pairs` skill under `dir`.
 
 # Arguments
-- `out_dir::AbstractString`: Target fixture root directory. Defaults to `skills/transmission-pairs/assets/fixtures/`.
-- `seed_salt::Int = 0`: Optional integer offset added to scenario seeds for release seed rotation.
+- `dir::AbstractString`: Target fixture root directory (typically
+  `skills/transmission-pairs/assets/fixtures/`).
+- `seed_salt::Integer = 0`: Optional integer offset added to scenario seeds for
+  release seed rotation.
 
 # Returns
-- `String`: Path to the generated `SHA256SUMS` file.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    sums = EpiAwareSkills.TransmissionPairsFixtures.generate_transmission_pairs_fixtures(dir)
-    isfile(sums)
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.TransmissionPairsFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_transmission_pairs_fixtures(
-        out_dir::AbstractString = joinpath(
-            something(pkgdir(parentmodule(@__MODULE__)), pwd()),
-            "skills",
-            "transmission-pairs",
-            "assets",
-            "fixtures",
-        );
-        seed_salt::Int = 0,
-    )::String
-    data_dir = joinpath(out_dir, "data")
-    tier1_dir = joinpath(out_dir, "reference", "tier1")
-    tier2_dir = joinpath(out_dir, "reference", "tier2")
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    data_dir = joinpath(dir, "data")
+    tier1_dir = joinpath(dir, "reference", "tier1")
+    tier2_dir = joinpath(dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(tier1_dir)
     mkpath(tier2_dir)
 
-    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; seed_salt = seed_salt)
-    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; seed_salt = seed_salt)
-    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; seed_salt = seed_salt)
+    salt = Int(seed_salt)
+    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; seed_salt = salt)
+    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; seed_salt = salt)
+    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; seed_salt = salt)
 
-    _save_json(
+    save_json(
         joinpath(data_dir, "manifest.json"),
         Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -793,7 +779,7 @@ function generate_transmission_pairs_fixtures(
         ),
     )
 
-    _save_json(
+    save_json(
         joinpath(tier1_dir, "tier1_checks.json"),
         Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -808,11 +794,19 @@ function generate_transmission_pairs_fixtures(
     t2_p1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     t2_p2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     t2_p3["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _save_json(joinpath(tier2_dir, "P1_signed_dic_pairs.json"), t2_p1)
-    _save_json(joinpath(tier2_dir, "P2_ambiguous_multi_infector.json"), t2_p2)
-    _save_json(joinpath(tier2_dir, "P3_joint_gi_from_si_and_ip.json"), t2_p3)
+    save_json(joinpath(tier2_dir, "P1_signed_dic_pairs.json"), t2_p1)
+    save_json(joinpath(tier2_dir, "P2_ambiguous_multi_infector.json"), t2_p2)
+    save_json(joinpath(tier2_dir, "P3_joint_gi_from_si_and_ip.json"), t2_p3)
 
-    return parentmodule(@__MODULE__).write_sha256sums(out_dir)
+    written = String[]
+    for (root_d, _, files) in walkdir(dir)
+        for fname in sort(files)
+            fname == "SHA256SUMS" && continue
+            push!(written, joinpath(root_d, fname))
+        end
+    end
+    push!(written, write_sha256sums(dir))
+    return written
 end
 
 end

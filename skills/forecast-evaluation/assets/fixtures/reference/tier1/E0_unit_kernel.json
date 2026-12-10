@@ -3,13 +3,13 @@
   "fixture_id": "E0_unit_kernel",
   "description": "Deterministic 4x5 trajectory matrix scored at 3 observation vectors (EDF and fair values for CRPS/ES; VS and WIS have no EDF/fair distinction).",
   "tolerances": {
-    "atol": 1e-06,
-    "rtol": 1e-06
+    "atol": 1.0e-6,
+    "rtol": 1.0e-6
   },
   "cases": {
     "y_a": {
-      "obs": [17, 22, 29, 36],
-      "crps_edf_by_h": [1.8, 2.56, 3.36, 4.16],
+      "obs": [17.0,22.0,29.0,36.0],
+      "crps_edf_by_h": [1.8,2.56,3.36,4.16],
       "crps_edf_mean": 2.97,
       "crps_fair_mean": 1.6,
       "crps_log1p_edf_mean": 0.109064993216,
@@ -25,8 +25,8 @@
       "wis_q5_h1": 1.288
     },
     "y_b": {
-      "obs": [25, 15, 42, 20],
-      "crps_edf_by_h": [4.2, 4.76, 7.16, 10.16],
+      "obs": [25.0,15.0,42.0,20.0],
+      "crps_edf_by_h": [4.2,4.76,7.16,10.16],
       "crps_edf_mean": 6.57,
       "crps_fair_mean": 5.2,
       "crps_log1p_edf_mean": 0.245801302921,
@@ -42,8 +42,8 @@
       "wis_q5_h1": 3.688
     },
     "y_c": {
-      "obs": [11, 13, 16, 19],
-      "crps_edf_by_h": [4.2, 5.96, 8.36, 10.76],
+      "obs": [11.0,13.0,16.0,19.0],
+      "crps_edf_by_h": [4.2,5.96,8.36,10.76],
       "crps_edf_mean": 7.32,
       "crps_fair_mean": 5.95,
       "crps_log1p_edf_mean": 0.324639685581,

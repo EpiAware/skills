@@ -13,7 +13,7 @@
     "conjugate_baselines": {
       "collective_relative_score_gate": {
         "baseline_reference": "conjugate_gamma_poisson",
-        "eval_days": [10, 65],
+        "eval_days": [10,65],
         "reference_rel_log1p_crps": 0.2933,
         "reference_rel_log1p_wis": 0.2798,
         "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
@@ -52,18 +52,18 @@
     "hard_criteria_parametric_daily_dow": {
       "abs_pearson_acf7_max": 0.35,
       "interior_cov95_min": 0.85,
-      "interior_days": [10, 58],
+      "interior_days": [10,58],
       "interior_rmse_max": 0.09,
       "max_abs_dow_multiplier_error": 0.25,
-      "max_interval_width_ratio_vs_ref_hmc": 3,
-      "nb_phi_min": 12,
+      "max_interval_width_ratio_vs_ref_hmc": 3.0,
+      "nb_phi_min": 12.0,
       "requires_stage2_and_blind_commit_declaration": true,
       "track_name": "daily_parametric_dow"
     },
     "hard_criteria_weekly_or_7day_smoothed": {
       "eligibility_rule": "Only valid when counts are aggregated weekly or pre-smoothed over a 7-day window prior to fitting; unaggregated daily fits must use daily_parametric_dow.",
       "interior_cov95_min": 0.75,
-      "interior_days": [10, 58],
+      "interior_days": [10,58],
       "interior_rmse_max": 0.2,
       "requires_stage2_and_blind_commit_declaration": true,
       "track_name": "weekly_or_7day_aggregated"
@@ -72,14 +72,14 @@
     "negative_controls": {
       "no_dow_nb": {
         "note": "Unaggregated daily NB absorbs DoW into dispersion (phi 25 -> 5.5) and leaves lag-7 residual ACF +0.67; ineligible for weekly_or_7day_aggregated.",
-        "pass_rate_50seed_daily_track": 0,
+        "pass_rate_50seed_daily_track": 0.0,
         "seed_2026_acf7": 0.673,
         "seed_2026_phi": 5.5
       },
       "no_dow_poisson": {
         "diagnosis": "Omitting day-of-week under Poisson drives severe 7-day oscillations in estimated Rt.",
-        "pass_rate_50seed_daily_track": 0,
-        "pass_rate_50seed_weekly_track": 0,
+        "pass_rate_50seed_daily_track": 0.0,
+        "pass_rate_50seed_weekly_track": 0.0,
         "seed_2026_acf7": 0.652,
         "seed_2026_cov95": 0.24,
         "seed_2026_rmse": 0.714
@@ -87,26 +87,26 @@
     },
     "seed_2026_reference_estimates": {
       "7day_smoothed_nonparametric": {
-        "cov95": 1,
+        "cov95": 1.0,
         "rmse": 0.048
       },
       "ar1_dow_eb": {
         "acf7": -0.235,
-        "cov95": 1,
+        "cov95": 1.0,
         "max_dow_error": 0.068,
         "phi": 30.1,
         "rmse": 0.041
       },
       "gp_dow_eb": {
         "acf7": -0.236,
-        "cov95": 1,
+        "cov95": 1.0,
         "max_dow_error": 0.071,
         "phi": 29.5,
         "rmse": 0.029
       },
       "rw1_dow_eb": {
         "acf7": -0.235,
-        "cov95": 1,
+        "cov95": 1.0,
         "max_dow_error": 0.071,
         "phi": 29.5,
         "rmse": 0.031
@@ -265,7 +265,7 @@
       0.8501,
       0.85008
     ],
-    "dow_true": [1.45, 1.3, 1.15, 1.1, 1.05, 0.5, 0.45],
+    "dow_true": [1.45,1.3,1.15,1.1,1.05,0.5,0.45],
     "mu_true": [
       108.2828,
       103.283,
@@ -338,6 +338,6 @@
       145.3015,
       126.6599
     ],
-    "phi_true": 25
+    "phi_true": 25.0
   }
 }
