@@ -69,7 +69,7 @@
                 ),
             )
             @test isfile(joinpath(dir, "test", "skills", "test_serology_analysis.jl"))
-            @test isfile(joinpath(dir, "docs", "src", "skills", "serology-analysis.md"))
+            @test !isfile(joinpath(dir, "docs", "src", "skills", "serology-analysis.md"))
 
             # Refuses overwrite without force = true.
             @test_throws ArgumentError scaffold_skill("serology-analysis"; root = dir)

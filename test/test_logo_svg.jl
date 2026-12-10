@@ -44,4 +44,24 @@
             @test occursin(colour, lowercase(svg))
         end
     end
+
+    @testset "favicon SVG and ICO assets" begin
+        fav_svg_path = joinpath(root, "docs", "src", "assets", "favicon.svg")
+        fav_ico_path = joinpath(root, "docs", "src", "assets", "favicon.ico")
+        @test isfile(fav_svg_path)
+        @test isfile(fav_ico_path)
+        if isfile(fav_svg_path)
+            fav_svg = read(fav_svg_path, String)
+            @test occursin("xmlns=\"http://www.w3.org/2000/svg\"", fav_svg)
+            @test occursin("viewBox=\"0 0 32 32\"", fav_svg)
+            @test occursin(r"<title>[^<]+</title>", fav_svg)
+            @test !occursin("<image", lowercase(fav_svg))
+            @test !occursin("<script", lowercase(fav_svg))
+        end
+        if isfile(fav_ico_path)
+            ico_bytes = read(fav_ico_path)
+            @test length(ico_bytes) >= 22
+            @test ico_bytes[1:4] == UInt8[0x00, 0x00, 0x01, 0x00]
+        end
+    end
 end

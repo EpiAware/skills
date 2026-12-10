@@ -398,3 +398,39 @@ end
         @test occursin(skill, readme)
     end
 end
+
+@testitem "Docs Diataxis layout and single-catalogue skills docs" tags = [:skills] begin
+    using EpiAwarePackageTools: EpiAwarePackageTools
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test, @testset
+
+    root = pkgdir(EpiAwareSkills)
+
+    @testset "EpiAwarePackageTools docs layout" begin
+        EpiAwarePackageTools.test_docs_layout(root)
+    end
+
+    @testset "Single skills catalogue links every shipped SKILL.md" begin
+        skills_docs_dir = joinpath(root, "docs", "src", "skills")
+        @test sort(readdir(skills_docs_dir)) == ["index.md"]
+
+        installed = sort!(
+            String[
+                d for d in readdir(joinpath(root, "skills")) if
+                    !startswith(d, ".") && isdir(joinpath(root, "skills", d))
+            ],
+        )
+        catalogue = read(joinpath(skills_docs_dir, "index.md"), String)
+        for skill in installed
+            @test occursin("skills/$skill/SKILL.md", catalogue)
+        end
+    end
+
+    @testset "Fixture docs live under standard Diataxis directories" begin
+        @test !isdir(joinpath(root, "docs", "src", "fixtures"))
+        @test isfile(
+            joinpath(root, "docs", "src", "explanation", "verification-architecture.md")
+        )
+        @test isfile(joinpath(root, "docs", "src", "reference", "fixture-catalogue.md"))
+    end
+end

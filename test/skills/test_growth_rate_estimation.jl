@@ -266,8 +266,5 @@ end
                 @test !occursin(probe, txt)
             end
         end
-
-        doc_path = joinpath(root, "docs", "src", "skills", "growth-rate-estimation.md")
-        @test isfile(doc_path)
     end
 end
