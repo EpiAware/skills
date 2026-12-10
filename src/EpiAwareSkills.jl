@@ -23,26 +23,92 @@ include("docstrings.jl")
 
 export lint_skills_repo, verify_sha256sums, write_sha256sums
 
-const _BANNED_LLM_WORDS = (
+# Matches EpiAwarePackageTools.BANNED_README_WORDS (stem-matched).
+const _BANNED_PROSE_WORDS = (
     "comprehensive",
-    "practitioner",
-    "practitioners",
-    "leverage",
-    "facilitate",
-    "robust",
-    "novel",
-    "landscape",
-    "utilize",
-    "foster",
-    "harness",
-    "streamline",
-    "pivotal",
-    "nuanced",
-    "multifaceted",
     "cornerstone",
-    "synergy",
+    "current approaches",
+    "facilitate",
+    "foster",
+    "framework",
+    "harness",
+    "landscape",
+    "leverage",
+    "multifaceted",
+    "novel",
+    "nuanced",
     "overarching",
+    "pivotal",
+    "practitioner",
+    "robust",
+    "streamline",
+    "synergy",
+    "utilise",
+    "utilize",
 )
+
+const _BANNED_WORD_PATTERNS = Dict{String, String}(
+    "novel" => "novel(?:s|ly|ty|ties)?",
+    "synergy" => "synerg(?:y|ies|i[sz]e[sd]?|i[sz]ing|istic(?:ally)?)",
+    "current approaches" => "current\\s+approach(?:es)?",
+)
+
+const _US_SPELLING_WORDS = (
+    "analyze",
+    "analyzed",
+    "analyzing",
+    "anonymize",
+    "anonymized",
+    "artifact",
+    "artifacts",
+    "behavior",
+    "behaviors",
+    "categorize",
+    "categorized",
+    "center",
+    "centered",
+    "centering",
+    "characterize",
+    "characterized",
+    "favor",
+    "favors",
+    "favored",
+    "generalize",
+    "generalized",
+    "maximize",
+    "maximized",
+    "minimize",
+    "minimized",
+    "modeled",
+    "modeling",
+    "normalize",
+    "normalized",
+    "normalizing",
+    "normalization",
+    "optimize",
+    "optimized",
+    "optimizing",
+    "parameterization",
+    "parameterize",
+    "parameterized",
+    "prioritize",
+    "prioritized",
+    "regularize",
+    "regularized",
+    "stabilize",
+    "stabilized",
+    "standardize",
+    "standardized",
+    "summarize",
+    "summarized",
+    "summarizing",
+    "visualization",
+    "visualize",
+    "visualized",
+    "visualizing",
+)
+
+const _MAX_SENTENCE_WORDS = 40
 
 const _FORBIDDEN_FRONTMATTER_KEYS = (
     "disable-model-invocation",
@@ -63,6 +129,35 @@ const _SKIP_DIRS = (".git", "worktrees", "node_modules", "build")
 function _capture_string(m::RegexMatch, idx::Int)::String
     val = m.captures[idx]
     return val === nothing ? "" : String(val)
+end
+
+function _banned_word_regex(word::AbstractString)::Regex
+    key = lowercase(String(strip(word)))
+    body = get(_BANNED_WORD_PATTERNS, key, nothing)
+    if body === nothing
+        parts = split(key)
+        escaped = String[replace(String(p), r"([.^$*+?()[\]{}|\\])" => s"\\\1") for p in parts]
+        escaped[end] = replace(escaped[end], r"e$" => "")
+        body = join(escaped, "\\s+") * "[a-z]*"
+    end
+    return Regex("\\b" * body * "\\b", "i")
+end
+
+function _scrub_markup(line::AbstractString)::String
+    text = replace(line, r"`[^`]*`" => " ")
+    text = replace(text, r"!\[[^\]]*\]\([^)]*\)" => " ")
+    text = replace(text, r"\[([^\]]*)\]\([^)]*\)" => s"\1")
+    text = replace(text, r"<[^>]*>" => " ")
+    text = replace(text, r"https?://\S+" => " ")
+    return String(text)
+end
+
+function _mask_abbreviations(text::AbstractString)::String
+    masked = replace(
+        text,
+        r"\b(?:e\.g|i\.e|et\s+al|Fig|Figs|Eq|Eqs|Sec|Secs|Table|Tables|vs|cf|No|Dr|Mr|Ms|Prof)\."i => "ABBR",
+    )
+    return String(masked)
 end
 
 function _walk_files(root::AbstractString)::Vector{String}
@@ -123,10 +218,15 @@ function _contains_forbidden_keys(obj, keys_set)::Vector{String}
     return found
 end
 
-function _check_markdown_links(file::AbstractString, errors::Vector{String})
+function _check_markdown_links(
+        file::AbstractString,
+        errors::Vector{String};
+        skill_root::Union{Nothing, AbstractString} = nothing,
+    )
     text = read(file, String)
     in_fence = false
     dir = dirname(file)
+    norm_skill = skill_root === nothing ? nothing : normpath(abspath(skill_root))
     for (lineno, line) in enumerate(split(text, '\n'))
         if startswith(lstrip(line), "```")
             in_fence = !in_fence
@@ -146,11 +246,17 @@ function _check_markdown_links(file::AbstractString, errors::Vector{String})
             ) && continue
             target = first(split(raw, '#'))
             isempty(target) && continue
-            resolved = normpath(joinpath(dir, target))
+            resolved = normpath(abspath(joinpath(dir, target)))
             if !ispath(resolved)
                 push!(
                     errors,
                     "Broken relative link in $file:$lineno -> $raw",
+                )
+            elseif norm_skill !== nothing &&
+                    !(resolved == norm_skill || startswith(resolved, norm_skill * "/"))
+                push!(
+                    errors,
+                    "Relative link leaves skill directory in $file:$lineno -> $raw",
                 )
             end
         end
@@ -160,22 +266,85 @@ end
 
 function _check_prose(file::AbstractString, errors::Vector{String})
     text = read(file, String)
+    lines = split(text, '\n')
     in_fence = false
-    for (lineno, line) in enumerate(split(text, '\n'))
+    in_frontmatter = false
+    blank_run = 0
+    for (lineno, raw) in enumerate(lines)
+        line = String(raw)
         if endswith(line, " ") || endswith(line, "\t")
             push!(errors, "Trailing whitespace in $file:$lineno")
         end
+        if lineno == 1 && strip(line) == "---"
+            in_frontmatter = true
+            continue
+        end
+        if in_frontmatter
+            if strip(line) == "---"
+                in_frontmatter = false
+            end
+            continue
+        end
         if startswith(lstrip(line), "```")
             in_fence = !in_fence
+            blank_run = 0
             continue
         end
         in_fence && continue
-        lower = lowercase(line)
-        for word in _BANNED_LLM_WORDS
-            if occursin(Regex("\\b$(word)\\b"), lower)
+        stripped = strip(line)
+        if isempty(stripped)
+            blank_run += 1
+            if blank_run >= 2
+                push!(errors, "Consecutive blank lines in $file:$lineno")
+            end
+            continue
+        end
+        blank_run = 0
+        # Skip markdown tables, headings, HTML comments, and blockquotes markers.
+        startswith(stripped, "|") && continue
+        startswith(stripped, "#") && continue
+        startswith(stripped, "<!--") && continue
+
+        scrubbed = strip(_scrub_markup(line))
+        isempty(scrubbed) && continue
+
+        # Stem-matched EpiAwarePackageTools banned words.
+        for word in _BANNED_PROSE_WORDS
+            m = match(_banned_word_regex(word), scrubbed)
+            if m !== nothing
                 push!(
                     errors,
-                    "Banned filler word '$word' in $file:$lineno",
+                    "Banned filler word '$(m.match)' (stem '$word') in $file:$lineno",
+                )
+            end
+        end
+
+        # Common US spellings in prose (outside code spans).
+        for us_word in _US_SPELLING_WORDS
+            if occursin(Regex("\\b$(us_word)\\b", "i"), scrubbed)
+                push!(
+                    errors,
+                    "US spelling '$us_word' in $file:$lineno (use UK English)",
+                )
+            end
+        end
+
+        # One sentence per line and <= 40 words per sentence.
+        plain = replace(scrubbed, r"^\s*(?:[-*+]|\d+\.)\s+" => "")
+        masked = _mask_abbreviations(plain)
+        parts = split(masked, r"(?<=[.!?])\s+(?=[A-Z])")
+        if length(parts) > 1
+            push!(
+                errors,
+                "Multiple sentences on one line in $file:$lineno (use one sentence per line)",
+            )
+        end
+        for sent in parts
+            nwords = length(split(strip(sent)))
+            if nwords > _MAX_SENTENCE_WORDS
+                push!(
+                    errors,
+                    "Sentence exceeds $(_MAX_SENTENCE_WORDS) words ($nwords) in $file:$lineno",
                 )
             end
         end
@@ -277,9 +446,11 @@ end
     lint_skills_repo(root::AbstractString = pkgdir(EpiAwareSkills))
 
 Run repository-wide validation checks for `EpiAware/skills`, including zero
-Python files, valid plugin and fixture JSON manifests, portable `SKILL.md`
-frontmatter, absence of nested `SKILL.md` files, relative markdown links,
-banned filler words, data-vs-reference separation, and `SHA256SUMS` parity.
+Python files, zero auto-started MCP configs, valid plugin and fixture JSON
+manifests, portable `SKILL.md` frontmatter, absence of nested `SKILL.md` files,
+in-skill relative markdown links, EpiAware prose standards (UK English,
+stem-matched banned words, one sentence per line, and 40-word sentence limit),
+data-vs-reference separation, and `SHA256SUMS` parity.
 
 # Arguments
 - `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.
@@ -315,7 +486,7 @@ function lint_skills_repo(
         end
     end
 
-    # 2. Required cross-harness manifests must exist and parse as JSON.
+    # 2. Required cross-client manifests must exist and parse as JSON.
     required_manifests = (
         "plugin.json",
         joinpath(".agents", "skills.json"),
@@ -335,7 +506,15 @@ function lint_skills_repo(
         end
     end
 
-    # 3. Validate all skills under `skills/<name>/`.
+    # 3. Validate markdown templates outside `skills/`.
+    templates_dir = joinpath(root, "templates")
+    if isdir(templates_dir)
+        for path in _walk_files(templates_dir)
+            endswith(path, ".md") && _check_prose(path, errors)
+        end
+    end
+
+    # 4. Validate all skills under `skills/<name>/`.
     skills_dir = joinpath(root, "skills")
     if isdir(skills_dir)
         for entry in sort(readdir(skills_dir))
@@ -396,7 +575,7 @@ function lint_skills_repo(
                     push!(errors, "Nested SKILL.md forbidden: skills/$entry/$rel")
                 end
                 if endswith(path, ".md")
-                    _check_markdown_links(path, errors)
+                    _check_markdown_links(path, errors; skill_root = sdir)
                     _check_prose(path, errors)
                     if startswith(rel, "references")
                         ref_fm = _parse_frontmatter(read(path, String))

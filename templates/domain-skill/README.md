@@ -31,7 +31,7 @@ skills/<domain>/
 2. Write `description` in the third person with explicit negative triggers ("Do not use when...").
 3. Never place a nested `SKILL.md` or `name:`/`description:` frontmatter inside `references/`.
 4. Link every file in `references/` directly from `SKILL.md` (one level deep) with an explicit read trigger.
-5. Enforce stage order across all harnesses via `<domain>-analysis-log.md` in the user's workspace.
+5. Enforce stage order across all clients via `<domain>-analysis-log.md` in the user's workspace.
 6. Keep core stages 100% language-, package-, and inference-neutral with zero Julia or Python user dependency.
 7. List only EpiAware Julia packages in opt-in `references/epiaware-tools.md`.
 8. Check algorithmic and statistical scaling across cases, time points, lags, and strata in Stages 02 and 04 without raw wall-clock speed benchmarks or GPU/AD checks.
