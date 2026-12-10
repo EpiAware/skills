@@ -13,7 +13,7 @@
       "T": 20,
       "atol": 1.0e-6,
       "completeness_last_8_days": [0.875725123591,0.81225926293,0.728031884481,0.620900553508,0.490739664097,0.341160844941,0.182888745645,0.0440109750534],
-      "description": "Primary-indexed Gamma(1.5, 1.5 + 0.1*(t-1)) DIC truncated to D=14 over T=20.",
+      "description": "Primary-indexed doubly interval-censored Gamma(1.5, 1.5 + 0.1*(t-1)) truncated to D=14 over T=20.",
       "max_delay_D": 14
     },
     "report_dow_hazard_off_truth": {
@@ -37,7 +37,7 @@
         10.0
       ],
       "completeness_last_7_days_mon_to_sun": [0.853381069002,0.77475443996,0.660036982239,0.499896718095,0.299307829224,0.140329986005,0.0337224077548],
-      "description": "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
+      "description": "Logit hazard beta_d from doubly interval-censored Gamma(1.5, 2.0) (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
       "eta_weekend": -1.0,
       "max_delay_D": 14
     },
@@ -71,7 +71,7 @@
         0.991469163159,
         1.0
       ],
-      "description": "DIC Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
+      "description": "Doubly interval-censored Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
       "max_delay_D": 14,
       "pmf_d0_to_D": [
         0.0223832597755,

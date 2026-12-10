@@ -13,7 +13,7 @@ using Distributions: Gamma, NegativeBinomial, Poisson, logpdf,
 using ForwardDiff: ForwardDiff
 using Optim: Optim, Brent, LBFGS, optimize
 using Random: AbstractRNG, MersenneTwister
-using ScoringRules: crps, es, vs
+using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
@@ -21,6 +21,14 @@ using ..FixtureUtils: censored_pmf, nb2, save_json, write_csv
 
 const _WIS_ALPHAS = (
     0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
+)
+
+const _WIS_QUANTILES = sort!(
+    vcat(
+        [0.5],
+        Float64[a / 2 for a in _WIS_ALPHAS],
+        Float64[1.0 - a / 2 for a in _WIS_ALPHAS],
+    ),
 )
 
 # Calendar dates starting Monday 2024-01-01 (leap year: Jan=31, Feb=29, Mar=31).
@@ -42,31 +50,32 @@ function _weekday_name(day_idx::Int)::String
     return names[mod1(day_idx, 7)]
 end
 
-_inverse_logit(b::Real, e::Real) = 1.0 / (1.0 + exp(-(b + e)))
+_inverse_logit(b::Real, e::Real) = inv(one(promote_type(typeof(b), typeof(e))) + exp(-(b + e)))
 
 function _hazard_delay_operator(
-        beta::AbstractVector{Float64}, eta::AbstractVector{Float64}
+        beta::AbstractVector{<:Real}, eta::AbstractVector{<:Real}
     )
     hazard = Derived(_inverse_logit, beta, TimeVarying(eta))
     mass = Normalised(Increments(1 - Survival(hazard)))
     return Convolution(TimeVarying(mass, Primary()))
 end
 
-function _pmf_to_logit_hazard(w::AbstractVector{Float64})::Vector{Float64}
+function _pmf_to_logit_hazard(w::AbstractVector{<:Real})
     D = length(w) - 1
-    beta = zeros(Float64, D + 1)
-    surv = 1.0
+    S = promote_type(eltype(w), Float64)
+    beta = Vector{S}(undef, D + 1)
+    surv = one(S)
     for d in 0:(D - 1)
-        h0 = clamp(w[d + 1] / max(surv, 1.0e-12), 1.0e-6, 1.0 - 1.0e-6)
-        beta[d + 1] = log(h0 / (1.0 - h0))
+        h0 = clamp(w[d + 1] / max(surv, S(1.0e-12)), S(1.0e-6), one(S) - S(1.0e-6))
+        beta[d + 1] = log(h0 / (one(S) - h0))
         surv -= w[d + 1]
     end
-    beta[D + 1] = 10.0
+    beta[D + 1] = S(10.0)
     return beta
 end
 
 function _simulate_triangle_nb(
-        expected::AbstractMatrix{Float64}, phi_cell::Real, rng::AbstractRNG
+        expected::AbstractMatrix{<:Real}, phi_cell::Real, rng::AbstractRNG
     )::Matrix{Int}
     nrows, ncols = size(expected)
     cells = zeros(Int, nrows, ncols)
@@ -78,7 +87,7 @@ end
 
 _reported_share(delay, tau::Int)::Vector{Float64} = delay'(ones(tau))
 
-function _truncate_triangle(cells::AbstractMatrix{Int}, cutoff::Int)::Matrix{Int}
+function _truncate_triangle(cells::AbstractMatrix{<:Integer}, cutoff::Int)::Matrix{Int}
     D = size(cells, 1) - 1
     trunc = contributions(cells; stop = cutoff)
     obs = fill(-1, D + 1, cutoff)
@@ -91,7 +100,7 @@ function _truncate_triangle(cells::AbstractMatrix{Int}, cutoff::Int)::Matrix{Int
 end
 
 function _stationary_conjugate_predictive(
-        prior::Gamma, to_date::AbstractVector{Int}, share::AbstractVector{Float64}
+        prior::Gamma, to_date::AbstractVector{<:Integer}, share::AbstractVector{<:Real}
     )
     a = shape(prior)
     b = rate(prior)
@@ -164,19 +173,9 @@ function _observed_to_date(obs::AbstractMatrix{Int})::Vector{Int}
     return out
 end
 
-function _wis_from_samples(samples::AbstractVector{Float64}, y::Real)::Float64
-    K = length(_WIS_ALPHAS)
-    m = quantile(samples, 0.5)
-    total = 0.5 * abs(y - m)
-    for alpha in _WIS_ALPHAS
-        l = quantile(samples, alpha / 2)
-        u = quantile(samples, 1.0 - alpha / 2)
-        disp = u - l
-        over = y < l ? (2.0 / alpha) * (l - y) : 0.0
-        under = y > u ? (2.0 / alpha) * (y - u) : 0.0
-        total += (alpha / 2) * (disp + over + under)
-    end
-    return total / (K + 0.5)
+function _wis_from_samples(samples::AbstractVector{<:Real}, y::Real)::Float64
+    qs = Float64[quantile(samples, p) for p in _WIS_QUANTILES]
+    return 2.0 * quantile_score(_WIS_QUANTILES, qs, Float64(y))
 end
 
 function _chain_ladder_pmf(
@@ -214,8 +213,8 @@ function _chain_ladder_pmf(
 end
 
 function _point_nowcast_matrix(
-        obs::AbstractMatrix{Int},
-        pmf_by_t::AbstractMatrix{Float64};
+        obs::AbstractMatrix{<:Integer},
+        pmf_by_t::AbstractMatrix{<:Real};
         raw_ratio::Bool = false,
     )::Matrix{Float64}
     D = size(obs, 1) - 1
@@ -280,12 +279,7 @@ function _fit_chain_ladder_nb(
     M_eff = min(M, T - D - 7)
     pairs_by_h = [Tuple{Float64, Int}[] for _ in 0:(D - 1)]
     for s_star in (T - M_eff):(T - 1)
-        sub_obs = fill(-1, D + 1, s_star)
-        for t in 1:s_star, d in 0:D
-            if t + d <= s_star
-                sub_obs[d + 1, t] = obs[d + 1, t]
-            end
-        end
+        sub_obs = _truncate_triangle(obs, s_star)
         P_s = make_pmf_matrix(sub_obs)
         pt_s = _point_nowcast_matrix(sub_obs, P_s; raw_ratio = raw_ratio)
         for h in 0:(D - 1)
@@ -301,14 +295,12 @@ function _fit_chain_ladder_nb(
         end
     end
 
-    phis = zeros(Float64, D)
-    if pooled_phi
-        all_pts = reduce(vcat, pairs_by_h)
+    function fit_phi(pts)::Float64
         res = optimize(
             lp -> begin
                 phi = exp(lp)
                 val = 0.01 * (lp - 2.0)^2
-                for (mu, y) in all_pts
+                for (mu, y) in pts
                     val -= logpdf(nb2(mu, phi), y)
                 end
                 return val
@@ -317,27 +309,19 @@ function _fit_chain_ladder_nb(
             6.0,
             Brent(),
         )
-        fill!(phis, exp(Optim.minimizer(res)))
+        return exp(Optim.minimizer(res))
+    end
+
+    phis = zeros(Float64, D)
+    if pooled_phi
+        fill!(phis, fit_phi(reduce(vcat, pairs_by_h)))
     else
         for h in 0:(D - 1)
             pts = pairs_by_h[h + 1]
             if length(pts) < 6
                 pts = reduce(vcat, pairs_by_h[max(1, h):min(D, h + 2)])
             end
-            res = optimize(
-                lp -> begin
-                    phi = exp(lp)
-                    val = 0.01 * (lp - 2.0)^2
-                    for (mu, y) in pts
-                        val -= logpdf(nb2(mu, phi), y)
-                    end
-                    return val
-                end,
-                -3.0,
-                6.0,
-                Brent(),
-            )
-            phis[h + 1] = exp(Optim.minimizer(res))
+            phis[h + 1] = fit_phi(pts)
         end
     end
 
@@ -421,11 +405,63 @@ function _fit_poisson_only(
     return (draws = draws, F = F_est)
 end
 
+_delay_weight(w::AbstractVector{<:Real}, d::Int, ::Int, _) = w[d + 1]
+_delay_weight(P::AbstractMatrix{<:Real}, d::Int, t::Int, col_of_t) = P[d + 1, col_of_t(t)]
+
+function _triangle_nb_nll(
+        obs::AbstractMatrix{<:Integer},
+        log_lam::AbstractVector{<:Real},
+        delay_weights::AbstractVecOrMat{<:Real},
+        phi::Real;
+        col_of_t = identity,
+    )
+    D = size(obs, 1) - 1
+    T = size(obs, 2)
+    nll = zero(promote_type(eltype(log_lam), eltype(delay_weights), typeof(phi)))
+    for t in 1:T
+        lam_t = exp(log_lam[t])
+        max_d = min(D, T - t)
+        for d in 0:max_d
+            w_td = _delay_weight(delay_weights, d, t, col_of_t)
+            nll -= logpdf(nb2(lam_t * w_td, phi), obs[d + 1, t])
+        end
+    end
+    return nll
+end
+
+function _rw2_penalty(log_lam::AbstractVector{<:Real}, sigma::Real)
+    pen = zero(promote_type(eltype(log_lam), typeof(sigma)))
+    for t in 3:length(log_lam)
+        dd = log_lam[t] - 2 * log_lam[t - 1] + log_lam[t - 2]
+        pen += 0.5 * (dd / sigma)^2
+    end
+    return pen
+end
+
+function _lbfgs_forward_map(
+        neg_log_post,
+        x0::AbstractVector{<:Real};
+        iterations::Int = 250,
+        g_tol::Real = 1.0e-4,
+    )::Vector{Float64}
+    x_init = Float64.(x0)
+    cfg = ForwardDiff.GradientConfig(neg_log_post, x_init)
+    g!(G, x) = ForwardDiff.gradient!(G, neg_log_post, x, cfg)
+    res = optimize(
+        neg_log_post,
+        g!,
+        x_init,
+        LBFGS(),
+        Optim.Options(; iterations = iterations, g_tol = g_tol),
+    )
+    return Optim.minimizer(res)
+end
+
 function _sample_nb_joint_draws(
-        lam_hat::AbstractVector{Float64},
-        P_hat::AbstractMatrix{Float64},
-        phi_hat::Float64,
-        to_date::AbstractVector{Int},
+        lam_hat::AbstractVector{<:Real},
+        P_hat::AbstractMatrix{<:Real},
+        phi_hat::Real,
+        to_date::AbstractVector{<:Integer},
         n_draws::Int,
         rng::AbstractRNG,
     )::Matrix{Float64}
@@ -476,38 +512,25 @@ function _fit_joint_nb_stationary(
     x0 = vcat(log.(init_lam), [log(1.2), log(3.5), log(3.0)])
     sigma_rw2 = 0.06
 
-    function neg_log_post(x::Vector{Float64})::Float64
+    function neg_log_post(x::AbstractVector{<:Real})
+        S = eltype(x)
         log_lam = @view x[1:T]
         shape_d = exp(x[T + 1])
         scale_d = exp(x[T + 2])
         phi = exp(x[T + 3])
         if shape_d < 0.2 || shape_d > 30.0 || scale_d < 0.1 || scale_d > 30.0 ||
                 phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam)
-            return 1.0e12
+            return S(1.0e12)
         end
         w = censored_pmf(Gamma(shape_d, scale_d), D)
-        nll = 0.0
-        for t in 1:T
-            lam_t = exp(log_lam[t])
-            max_d = min(D, T - t)
-            for d in 0:max_d
-                nll -= logpdf(nb2(lam_t * w[d + 1], phi), obs[d + 1, t])
-            end
-        end
-        for t in 3:T
-            dd = log_lam[t] - 2.0 * log_lam[t - 1] + log_lam[t - 2]
-            nll += 0.5 * (dd / sigma_rw2)^2
-        end
+        nll = _triangle_nb_nll(obs, log_lam, w, phi) + _rw2_penalty(log_lam, sigma_rw2)
         nll += 0.5 * ((x[T + 1] - log(1.5)) / 1.0)^2
         nll += 0.5 * ((x[T + 2] - log(3.0)) / 1.0)^2
         nll += 0.5 * ((x[T + 3] - log(5.0)) / 1.5)^2
         return nll
     end
 
-    res = optimize(
-        neg_log_post, x0, LBFGS(), Optim.Options(iterations = 250, g_tol = 1.0e-4)
-    )
-    xhat = Optim.minimizer(res)
+    xhat = _lbfgs_forward_map(neg_log_post, x0)
     lam_hat = exp.(xhat[1:T])
     w_hat = censored_pmf(Gamma(exp(xhat[T + 1]), exp(xhat[T + 2])), D)
     P_hat = repeat(w_hat, 1, T)
@@ -529,18 +552,20 @@ function _fit_joint_nb_dow(
     x0 = vcat(log.(init_lam), [log(1.2), log(3.0)], zeros(6), [log(3.0)])
     sigma_rw2 = 0.06
 
-    function build_P(shape_d::Float64, scale_d::Float64, eta6::AbstractVector{Float64})
+    function build_P(shape_d::Real, scale_d::Real, eta6::AbstractVector{<:Real})
+        S = promote_type(typeof(shape_d), typeof(scale_d), eltype(eta6), Float64)
         beta = _pmf_to_logit_hazard(censored_pmf(Gamma(shape_d, scale_d), D))
-        eta_full = zeros(Float64, T + D)
+        eta_full = Vector{S}(undef, T + D)
         for s in 1:(T + D)
             dow = mod1(s, 7)
-            eta_full[s] = dow == 1 ? 0.0 : eta6[dow - 1]
+            eta_full[s] = dow == 1 ? zero(S) : eta6[dow - 1]
         end
         op = _hazard_delay_operator(beta, eta_full)
-        return contributions(op, ones(T); indexing = Primary(), stop = T + D)
+        return contributions(op, ones(S, T); indexing = Primary(), stop = T + D)
     end
 
-    function neg_log_post(x::Vector{Float64})::Float64
+    function neg_log_post(x::AbstractVector{<:Real})
+        S = eltype(x)
         log_lam = @view x[1:T]
         shape_d = exp(x[T + 1])
         scale_d = exp(x[T + 2])
@@ -549,32 +574,18 @@ function _fit_joint_nb_dow(
         if shape_d < 0.2 || shape_d > 30.0 || scale_d < 0.1 || scale_d > 30.0 ||
                 phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam) ||
                 any(e -> abs(e) > 8.0, eta6)
-            return 1.0e12
+            return S(1.0e12)
         end
         P = build_P(shape_d, scale_d, eta6)
-        nll = 0.0
-        for t in 1:T
-            lam_t = exp(log_lam[t])
-            max_d = min(D, T - t)
-            for d in 0:max_d
-                nll -= logpdf(nb2(lam_t * P[d + 1, t], phi), obs[d + 1, t])
-            end
-        end
-        for t in 3:T
-            dd = log_lam[t] - 2.0 * log_lam[t - 1] + log_lam[t - 2]
-            nll += 0.5 * (dd / sigma_rw2)^2
-        end
+        nll = _triangle_nb_nll(obs, log_lam, P, phi) + _rw2_penalty(log_lam, sigma_rw2)
         nll += 0.5 * ((x[T + 1] - log(1.5)) / 1.0)^2
         nll += 0.5 * ((x[T + 2] - log(3.0)) / 1.0)^2
-        nll += 0.5 * sum(eta6 .^ 2) / 4.0
+        nll += 0.5 * sum(abs2, eta6) / 4.0
         nll += 0.5 * ((x[T + 9] - log(5.0)) / 1.5)^2
         return nll
     end
 
-    res = optimize(
-        neg_log_post, x0, LBFGS(), Optim.Options(iterations = 250, g_tol = 1.0e-4)
-    )
-    xhat = Optim.minimizer(res)
+    xhat = _lbfgs_forward_map(neg_log_post, x0)
     lam_hat = exp.(xhat[1:T])
     P_hat = build_P(exp(xhat[T + 1]), exp(xhat[T + 2]), xhat[(T + 3):(T + 8)])
     phi_hat = exp(xhat[T + 9])
@@ -601,16 +612,18 @@ function _fit_joint_nb_timevarying(
     sigma_scale = 0.35
 
     function build_week_pmfs(
-            log_scale_wk::AbstractVector{Float64}, shape_d::Float64
-        )::Matrix{Float64}
-        wk_mat = zeros(Float64, D + 1, n_weeks)
+            log_scale_wk::AbstractVector{<:Real}, shape_d::Real
+        )
+        S = promote_type(eltype(log_scale_wk), typeof(shape_d), Float64)
+        wk_mat = Matrix{S}(undef, D + 1, n_weeks)
         for w in 1:n_weeks
             wk_mat[:, w] .= censored_pmf(Gamma(shape_d, exp(log_scale_wk[w])), D)
         end
         return wk_mat
     end
 
-    function neg_log_post(x::Vector{Float64})::Float64
+    function neg_log_post(x::AbstractVector{<:Real})
+        S = eltype(x)
         log_lam = @view x[1:T]
         log_scale_wk = @view x[(T + 1):(T + n_weeks)]
         shape_d = exp(x[T + n_weeks + 1])
@@ -618,22 +631,11 @@ function _fit_joint_nb_timevarying(
         if shape_d < 0.2 || shape_d > 30.0 ||
                 any(s -> s < -2.0 || s > 3.5, log_scale_wk) ||
                 phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam)
-            return 1.0e12
+            return S(1.0e12)
         end
         wk_pmfs = build_week_pmfs(log_scale_wk, shape_d)
-        nll = 0.0
-        for t in 1:T
-            wk = cld(t, 7)
-            lam_t = exp(log_lam[t])
-            max_d = min(D, T - t)
-            for d in 0:max_d
-                nll -= logpdf(nb2(lam_t * wk_pmfs[d + 1, wk], phi), obs[d + 1, t])
-            end
-        end
-        for t in 3:T
-            dd = log_lam[t] - 2.0 * log_lam[t - 1] + log_lam[t - 2]
-            nll += 0.5 * (dd / sigma_rw2)^2
-        end
+        nll = _triangle_nb_nll(obs, log_lam, wk_pmfs, phi; col_of_t = t -> cld(t, 7)) +
+            _rw2_penalty(log_lam, sigma_rw2)
         for w in 2:n_weeks
             nll += 0.5 * ((log_scale_wk[w] - log_scale_wk[w - 1]) / sigma_scale)^2
         end
@@ -643,10 +645,7 @@ function _fit_joint_nb_timevarying(
         return nll
     end
 
-    res = optimize(
-        neg_log_post, x0, LBFGS(), Optim.Options(iterations = 250, g_tol = 1.0e-4)
-    )
-    xhat = Optim.minimizer(res)
+    xhat = _lbfgs_forward_map(neg_log_post, x0)
     lam_hat = exp.(xhat[1:T])
     W_wk = build_week_pmfs(xhat[(T + 1):(T + n_weeks)], exp(xhat[T + n_weeks + 1]))
     P_hat = reduce(hcat, [W_wk[:, cld(t, 7)] for t in 1:T])
@@ -661,6 +660,11 @@ function _fit_gam_nb(
         mode::Symbol = :stationary,
         n_draws::Int = 2000,
         rng::AbstractRNG = MersenneTwister(993),
+    )
+    mode in (:stationary, :dow, :window28) || throw(
+        ArgumentError(
+            "Unknown _fit_gam_nb mode :$mode; expected :stationary, :dow, or :window28",
+        ),
     )
     D = size(obs, 1) - 1
     T_full = size(obs, 2)
@@ -684,12 +688,13 @@ function _fit_gam_nb(
     sigma_beta_rw = 0.8
 
     function cell_weights(
-            beta_d::AbstractVector{Float64}, gamma6::AbstractVector{Float64}
-        )::Matrix{Float64}
-        P = zeros(Float64, D + 1, T)
-        raw = zeros(Float64, D + 1)
+            beta_d::AbstractVector{<:Real}, gamma6::AbstractVector{<:Real}
+        )
+        S = promote_type(eltype(beta_d), eltype(gamma6), Float64)
+        P = Matrix{S}(undef, D + 1, T)
+        raw = Vector{S}(undef, D + 1)
         for t in 1:T
-            raw[1] = 0.0
+            raw[1] = zero(S)
             for d in 1:D
                 raw[d + 1] = beta_d[d]
             end
@@ -708,44 +713,31 @@ function _fit_gam_nb(
         return P
     end
 
-    function neg_log_post(x::Vector{Float64})::Float64
+    function neg_log_post(x::AbstractVector{<:Real})
+        S = eltype(x)
         log_lam = @view x[1:T]
         beta_d = @view x[(T + 1):(T + D)]
-        gamma6 = n_dow > 0 ? @view(x[(T + D + 1):(T + D + 6)]) : Float64[]
+        gamma6 = n_dow > 0 ? @view(x[(T + D + 1):(T + D + 6)]) : S[]
         phi = exp(x[end])
         if phi < 0.1 || phi > 200.0 || any(b -> abs(b) > 12.0, beta_d) ||
                 any(l -> l < -5.0 || l > 12.0, log_lam) ||
                 any(g -> abs(g) > 10.0, gamma6)
-            return 1.0e12
+            return S(1.0e12)
         end
         P = cell_weights(beta_d, gamma6)
-        nll = 0.0
-        for t in 1:T
-            lam_t = exp(log_lam[t])
-            max_d = min(D, T - t)
-            for d in 0:max_d
-                nll -= logpdf(nb2(lam_t * P[d + 1, t], phi), sub[d + 1, t])
-            end
-        end
-        for t in 3:T
-            dd = log_lam[t] - 2.0 * log_lam[t - 1] + log_lam[t - 2]
-            nll += 0.5 * (dd / sigma_rw2)^2
-        end
+        nll = _triangle_nb_nll(sub, log_lam, P, phi) + _rw2_penalty(log_lam, sigma_rw2)
         for d in 2:D
             nll += 0.5 * ((beta_d[d] - beta_d[d - 1]) / sigma_beta_rw)^2
         end
         nll += 0.5 * (beta_d[1] / 2.0)^2
         if n_dow > 0
-            nll += 0.5 * sum(gamma6 .^ 2) / 4.0
+            nll += 0.5 * sum(abs2, gamma6) / 4.0
         end
         nll += 0.5 * ((x[end] - log(5.0)) / 1.5)^2
         return nll
     end
 
-    res = optimize(
-        neg_log_post, x0, LBFGS(), Optim.Options(iterations = 250, g_tol = 1.0e-4)
-    )
-    xhat = Optim.minimizer(res)
+    xhat = _lbfgs_forward_map(neg_log_post, x0)
     lam_hat = exp.(xhat[1:T])
     beta_hat = xhat[(T + 1):(T + D)]
     gamma_hat = n_dow > 0 ? xhat[(T + D + 1):(T + D + 6)] : Float64[]
@@ -769,12 +761,12 @@ function _fit_gam_nb(
 end
 
 function _score_summary(
-        draws::AbstractMatrix{Float64},
-        eventual::AbstractVector{Int},
-        to_date::AbstractVector{Int},
+        draws::AbstractMatrix{<:Real},
+        eventual::AbstractVector{<:Integer},
+        to_date::AbstractVector{<:Integer},
         active_days::UnitRange{Int},
-        F_est::Union{Nothing, AbstractVector{Float64}},
-        F_true::AbstractVector{Float64},
+        F_est::Union{Nothing, AbstractVector{<:Real}},
+        F_true::AbstractVector{<:Real},
     )::Dict{String, Any}
     sr_crps = Float64[
         crps(collect(@view(draws[:, t])), Float64(eventual[t]))
@@ -996,14 +988,14 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
         "note" => "All Tier 1 checks use off-truth specifications; zero fixture truth is leaked.",
         "tier1a_completeness" => Dict{String, Any}(
             "stationary_off_truth" => Dict{String, Any}(
-                "description" => "DIC Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
+                "description" => "Doubly interval-censored Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
                 "max_delay_D" => D,
                 "pmf_d0_to_D" => w_a,
                 "completeness_by_horizon_0_to_D" => F_a_by_h,
                 "atol" => 1.0e-6,
             ),
             "report_dow_hazard_off_truth" => Dict{String, Any}(
-                "description" => "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
+                "description" => "Logit hazard beta_d from doubly interval-censored Gamma(1.5, 2.0) (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
                 "beta_d0_to_D" => beta_b,
                 "eta_weekend" => -1.0,
                 "T" => T_b,
@@ -1012,7 +1004,7 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
                 "atol" => 1.0e-6,
             ),
             "reference_time_varying_off_truth" => Dict{String, Any}(
-                "description" => "Primary-indexed Gamma(1.5, 1.5 + 0.1*(t-1)) DIC truncated to D=14 over T=20.",
+                "description" => "Primary-indexed doubly interval-censored Gamma(1.5, 1.5 + 0.1*(t-1)) truncated to D=14 over T=20.",
                 "T" => T_c,
                 "max_delay_D" => D,
                 "completeness_last_8_days" => F_c[(T_c - 7):T_c],
@@ -1075,10 +1067,10 @@ end
 
 function _stationary_conjugate_summary(
         base,
-        eventual::AbstractVector{Int},
-        to_date::AbstractVector{Int},
+        eventual::AbstractVector{<:Integer},
+        to_date::AbstractVector{<:Integer},
         active_days::UnitRange{Int},
-        F_true::AbstractVector{Float64},
+        F_true::AbstractVector{<:Real},
     )::Dict{String, Any}
     out = _score_summary(base.draws, eventual, to_date, active_days, base.F, F_true)
     out["description"] = "Stationary conjugate Gamma(1, 0.01)-Poisson baseline using conditioned delay PMF and ComposableRecurrences.jl transpose completeness F = delay'(ones(T))."
@@ -1092,10 +1084,10 @@ function _stationary_conjugate_summary(
 end
 
 function _oracle_draws(
-        lam::AbstractVector{Float64},
-        P_true::AbstractMatrix{Float64},
-        phi::Float64,
-        to_date::AbstractVector{Int},
+        lam::AbstractVector{<:Real},
+        P_true::AbstractMatrix{<:Real},
+        phi::Real,
+        to_date::AbstractVector{<:Integer},
         D::Int,
         n_draws::Int,
         rng::AbstractRNG,
@@ -1422,7 +1414,7 @@ function _generate_details(
         "N1_stationary_overdispersed.json", "N1_stationary_overdispersed",
         seed1, T1, active1, ev1, td1, lam1, F1_true, n1_base, n1_refs, n1_bugs, rules1,
         Dict{String, Any}(
-            "delay" => "Gamma(1.05, 4.0) DIC truncated and renormalised on [0, 14]",
+            "delay" => "Doubly interval-censored Gamma(1.05, 4.0) truncated and renormalised on [0, 14]",
             "phi_cell" => phi1,
             "epidemic" => "Renewal Recurrence R=1.50->1.32",
         ),
@@ -1431,7 +1423,7 @@ function _generate_details(
         "N2_report_day_of_week.json", "N2_report_day_of_week",
         seed2, T2, active2, ev2, td2, lam2, F2_true, n2_base, n2_refs, n2_bugs, rules2,
         Dict{String, Any}(
-            "delay" => "Logit-hazard baseline Gamma(1.05, 3.0) DIC + report-date weekend shift eta=-1.4 on Sat/Sun",
+            "delay" => "Logit-hazard baseline doubly interval-censored Gamma(1.05, 3.0) + report-date weekend shift eta=-1.4 on Sat/Sun",
             "phi_cell" => phi2,
         ),
     )
@@ -1439,7 +1431,7 @@ function _generate_details(
         "N3_time_varying_delay.json", "N3_time_varying_delay",
         seed3, T3, active3, ev3, td3, lam3, F3_true, n3_base, n3_refs, n3_bugs, rules3,
         Dict{String, Any}(
-            "delay" => "Logit-hazard baseline Gamma(1.05, 1.0) DIC + report-date logistic slowdown eta(s) = -2.0 / (1 + exp(-(s - 35)/3))",
+            "delay" => "Logit-hazard baseline doubly interval-censored Gamma(1.05, 1.0) + report-date logistic slowdown eta(s) = -2.0 / (1 + exp(-(s - 35)/3))",
             "phi_cell" => phi3,
         ),
     )
