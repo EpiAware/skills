@@ -21,7 +21,9 @@ All fixtures are generated deterministically by `src/fixtures/rt_estimation.jl` 
 - **Two-step smoothing caveat (`R1`)**: the calibrated two-step deconvolution track (`rl_cori`) passes `66%` across 50 seeds (against `6%` for naive mean-shift) because deconvolution smoothing blunts sharp step changes.
   If a two-step method fails only sharpness on `R1`, confirm that its Tier 1 operator checks pass.
 - **Why Tier 2 uses reference-estimator bands**: different valid smoothers (random walk, AR(1), spline, GP, or two-step deconvolution) legitimately produce slightly different finite-sample trajectories.
-  Tier 2 therefore checks bands calibrated across multiple valid smoothers (50-seed joint pass rates $\ge 90\%$ for core smoothers) rather than a single MLE $\pm k\cdot\text{SE}$.
+  Tier 2 therefore checks bands calibrated across multiple valid smoothers rather than a single MLE $\pm k\cdot\text{SE}$.
+  Across 50 seeds, `RW1`, `AR(1)`, and `GP` smoothers achieve joint pass rates of at least `90%`.
+  On `R1`, `RW2` passes `84%` of seeds due to curvature rounding across the sharp step (see `reference/tier2/R1_step_change_delayed.json`).
 
 ## Unified Observable CSV Schema (`data/*.csv`)
 
