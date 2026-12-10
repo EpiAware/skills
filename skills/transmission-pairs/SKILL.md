@@ -13,7 +13,7 @@ Follow the five stages in strict order and read only the current stage file plus
 ## Sequential Stages
 
 1. Start here to define the estimand (intrinsic GI, realised GI, or SI) and audit pair/cluster data: [references/01-scope-and-audit.md](references/01-scope-and-audit.md).
-2. Load after Stage 01 exits to specify DIC, mixture, or joint deconvolution models, scaling, and fixtures: [references/02-specification-and-scaling.md](references/02-specification-and-scaling.md).
+2. Load after Stage 01 exits to specify doubly interval-censored, mixture, or joint deconvolution models, scaling, and fixtures: [references/02-specification-and-scaling.md](references/02-specification-and-scaling.md).
 3. Load after Stage 02 exits to verify the isolated estimator against static fixtures `P1`–`P3` before real data: [references/03-verify-canonical.md](references/03-verify-canonical.md).
 4. Load after Stage 03 exits to fit, run observed-scale PPCs, and run high-confidence sensitivity checks: [references/04-fit-and-diagnose.md](references/04-fit-and-diagnose.md).
 5. Load after Stage 04 exits to complete the Charniga Table 3 checklist and export 1-indexed GI handoffs: [references/05-report-and-handoff.md](references/05-report-and-handoff.md).
@@ -24,7 +24,7 @@ If the user asks only to verify pair code (Stage 03) or audit reporting (Stage 0
 
 ## On-Demand Reference Guides
 
-- Load in Stages 01–04 for signed DIC, multi-infector mixture, `SI = GI + IP_2 - IP_1`, and dynamical bias equations: [references/pair-methodology.md](references/pair-methodology.md).
+- Load in Stages 01–04 for signed doubly interval-censored, multi-infector mixture, `SI = GI + IP_2 - IP_1`, and dynamical bias equations: [references/pair-methodology.md](references/pair-methodology.md).
 - Load in Stage 03 before opening any CSV under `assets/fixtures/data/`: [assets/fixtures/README.md](assets/fixtures/README.md).
 - Load in Stage 05 to complete the auditable Charniga Table 3 checklist: [references/charniga-table3-checklist.md](references/charniga-table3-checklist.md).
 - Load in Stage 05 when exporting 1-indexed `GI` PMFs and draws to `rt-estimation`: [references/gi-handoff-contract.md](references/gi-handoff-contract.md).

@@ -5,7 +5,7 @@ Load [pair-methodology.md](pair-methodology.md) for exact equations before writi
 
 ## 1. Latent Process and Observation Model
 
-- **Signed daily-DIC serial interval**: model continuous latent onset times inside recorded windows rather than adding ad-hoc jitter floors ([Martínez et al. 2020](https://doi.org/10.1056/NEJMoa2009040); [andv-linelist-analysis](https://epiforecasts.io/andv-linelist-analysis/dev); [Hart et al. 2022](https://doi.org/10.7554/eLife.70767)).
+- **Signed daily doubly interval-censored serial interval**: model continuous latent onset times inside recorded windows rather than adding ad-hoc jitter floors ([Martínez et al. 2020](https://doi.org/10.1056/NEJMoa2009040); [andv-linelist-analysis](https://epiforecasts.io/andv-linelist-analysis/dev); [Hart et al. 2022](https://doi.org/10.7554/eLife.70767)).
   Allow negative support (e.g. Normal, Skew-Normal, or shifted family) whenever presymptomatic spread is plausible.
 - **Ambiguous or multiple candidate infectors**: marginalise over candidate infectors with a mixture likelihood rather than picking the nearest or earliest preceding onset ([Vink, Bootsma & Wallinga 2014](https://doi.org/10.1093/aje/kwu209); [Kenah 2011](https://doi.org/10.1093/biostatistics/kxq068)).
   Plan a sensitivity fit restricting to high-confidence single-infector pairs.
@@ -15,7 +15,8 @@ Load [pair-methodology.md](pair-methodology.md) for exact equations before writi
 
 ## 2. Algorithmic and Statistical Scaling
 
-- Evaluate per-iteration cost across pair count `N`, candidate multiplicity `K`, and quadrature or Fourier grid size `Q`: mixture DIC costs `O(N K)` when daily DIC probabilities are cached by integer lag, and joint `SI` deconvolution costs `O(U Q)` over `U` unique integer lags.
+- Evaluate per-iteration cost across pair count `N`, candidate multiplicity `K`, and quadrature or Fourier grid size `Q`.
+  Cached daily doubly interval-censored mixtures cost `O(N K)`, and joint `SI` deconvolution costs `O(U Q)` over `U` unique integer lags.
 - Check identifiability when `N` is small or most clusters have high ambiguity: compare posterior variance under full-cluster versus high-confidence subsets.
 
 ## 3. Canonical Fixture Trigger Table

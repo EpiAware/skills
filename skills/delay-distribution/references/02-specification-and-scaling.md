@@ -26,7 +26,7 @@ If the user chooses EpiAware Julia packages to implement this model, load the `e
 2. **Specify the observation model**.
    - Lock the operation order: primary censoring first, then truncation (if secondary-ascertained), then secondary interval censoring (`primary -> truncate -> secondary bin`).
    - Clip partial final bins to `min(s_upper, obs_cutoff)`.
-   - For primary-ascertained right-censored cohorts, pair uncensored DIC likelihood (without truncation division) with primary-censored survival `ccdf(primary_censored(dist, pe), T - P_L)` for right-censored records.
+   - For primary-ascertained right-censored cohorts, pair the doubly interval-censored likelihood (without truncation division) with primary-censored survival `ccdf(primary_censored(dist, pe), T - P_L)` for right-censored records.
    - For latent-variable MCMC with overlapping windows ($S_L < P_U$), include the per-draw Jacobian for the effective secondary window $S_U - \max(S_L, t_P)$ (or sample unconstrained on $[S_L, S_U]$ subject to $t_P < t_S$).
    - Where the delay sits inside a joint model (such as simultaneous $R_t$ and delay estimation), isolate the exact delay function imported by both Stage 03 tests and the full model.
 3. **Check algorithmic and statistical scaling ($N$, $T$/$D$, $S$)**.

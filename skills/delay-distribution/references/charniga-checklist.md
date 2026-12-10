@@ -7,7 +7,7 @@ Mark each item `✅` (complete), `🟡` (partial or caveated), or `❌` (missing
 
 | Item | Status | Location | Note |
 | :--- | :---: | :--- | :--- |
-| Adjust for biases (DIC always, plus right truncation or censoring when needed, reporting both truncation-adjusted and unadjusted estimates) | | | |
+| Adjust for biases (double interval censoring always, plus right truncation or censoring when needed, reporting both truncation-adjusted and unadjusted estimates) | | | |
 | Fit and compare multiple probability distributions (at least two families plus visual fit) | | | |
 | Correctly convert distribution parameters to summary statistics (explicit density and scale/rate check) | | | |
 | Add subgroups jointly or stratify estimates when sample size and biology warrant | | | |

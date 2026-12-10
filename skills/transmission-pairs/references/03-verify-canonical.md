@@ -13,7 +13,7 @@ Stop immediately if any checksum fails.
 Open `assets/fixtures/reference/tier1/tier1_checks.json` and evaluate the isolated log-likelihood at `off_truth_a` and `off_truth_b` for every triggered fixture.
 
 - Confirm absolute log-likelihood agreement within `abs_tol` (`1e-6`) and exact `delta_ll` agreement.
-- Confirm that signed daily DIC on `P1` does not match naive midpoint log-likelihoods.
+- Confirm that signed daily double interval censoring on `P1` does not match naive midpoint log-likelihoods.
 - Confirm that `P2` mixture likelihood sums over all candidate infectors with `prior_weight` before taking `log`.
 - Confirm that `P3` joint log-likelihood sums incubation and deconvolved serial-interval components cleanly.
 

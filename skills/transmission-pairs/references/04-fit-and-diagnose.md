@@ -11,8 +11,8 @@ Record all diagnostic metrics and sensitivity outcomes in `transmission-pairs-an
 
 ## 2. Observed-Scale Posterior Predictive Checks
 
-- Compare simulated discrete daily-DIC serial intervals against the empirical histogram across both negative and positive lags, checking specifically the observed negative-pair proportion `P(s_lower < p_lower)`.
-- For latent-time DIC models, confirm no artificial within-day pile-up or jitter floor distorts lag 0 or lag -1 ([Martínez et al. 2020](https://doi.org/10.1056/NEJMoa2009040); [Hart et al. 2022](https://doi.org/10.7554/eLife.70767)).
+- Compare simulated discrete daily doubly interval-censored serial intervals against the empirical histogram across both negative and positive lags, checking specifically the observed negative-pair proportion `P(s_lower < p_lower)`.
+- For latent-time doubly interval-censored models, confirm no artificial within-day pile-up or jitter floor distorts lag 0 or lag -1 ([Martínez et al. 2020](https://doi.org/10.1056/NEJMoa2009040); [Hart et al. 2022](https://doi.org/10.7554/eLife.70767)).
 - For multi-infector clusters, inspect posterior infector assignment probabilities across ambiguous clusters and verify they are not collapsing onto degenerate single candidates.
 
 ## 3. Mandatory Sensitivity Analyses

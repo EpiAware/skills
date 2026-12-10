@@ -6,14 +6,19 @@ Route each concrete submodel or audit step to its dedicated skill instead of dup
 
 | Subtask | Skill name | GitHub fallback URL |
 | :--- | :--- | :--- |
+| Pre-modelling linelist audit and cleaning | `linelist-data-audit` | [linelist-data-audit](https://github.com/EpiAware/skills/tree/main/skills/linelist-data-audit) |
 | Delay distribution estimation | `delay-distribution` | [delay-distribution](https://github.com/EpiAware/skills/tree/main/skills/delay-distribution) |
+| Serial and generation intervals from pairs | `transmission-pairs` | [transmission-pairs](https://github.com/EpiAware/skills/tree/main/skills/transmission-pairs) |
+| Growth rates and discrete conversion | `growth-rate-estimation` | [growth-rate-estimation](https://github.com/EpiAware/skills/tree/main/skills/growth-rate-estimation) |
 | Reporting-triangle nowcasting | `nowcasting` | [nowcasting](https://github.com/EpiAware/skills/tree/main/skills/nowcasting) |
 | Time-varying $R_t$ estimation | `rt-estimation` | [rt-estimation](https://github.com/EpiAware/skills/tree/main/skills/rt-estimation) |
+| Delay-adjusted severity ratios | `severity-estimation` | [severity-estimation](https://github.com/EpiAware/skills/tree/main/skills/severity-estimation) |
+| Multi-horizon probabilistic forecasting | `epidemic-forecasting` | [epidemic-forecasting](https://github.com/EpiAware/skills/tree/main/skills/epidemic-forecasting) |
 | Forecast and nowcast scoring | `forecast-evaluation` | [forecast-evaluation](https://github.com/EpiAware/skills/tree/main/skills/forecast-evaluation) |
 | Opt-in EpiAware Julia packages | `epiaware-packages` | [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages) |
 | Opt-in Julia toolchain and MCP | `julia-workflow` | [julia-workflow](https://github.com/EpiAware/skills/tree/main/skills/julia-workflow) |
 
-As additional pre-modelling, severity, forecasting, or transmission-pair skills ship on `main`, add them to this routing table incrementally without altering the four-stage workflow.
+As additional domain or tooling skills ship on `main`, add them to this routing table incrementally without altering the four-stage workflow.
 
 ## Cross-Skill Double-Counting and Handoff Hazards
 

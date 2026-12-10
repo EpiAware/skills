@@ -14,7 +14,7 @@ The workflow combines state-space process and observation DAG separation (Abbott
 
 ## Cross-Skill Routing and Case-Study Ladder
 
-An on-demand routing reference maps subtasks to shipped skills (`delay-distribution`, `nowcasting`, `rt-estimation`, `forecast-evaluation`, `epiaware-packages`, `julia-workflow`) and guards against delay double-counting and point-estimate plug-ins.
+An on-demand routing reference maps subtasks across all nine shipped domain skills and two opt-in tooling skills while guarding against delay double-counting and point-estimate plug-ins.
 It also summarises the paper's four-step case-study ladder from single-source cases through deaths, wastewater, and individual-level transmission pairs.
 
 ## Optional EpiAware Packages
