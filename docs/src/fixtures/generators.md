@@ -1,0 +1,45 @@
+# [Regenerating and Verifying Fixtures](@id fixtures-generators)
+
+`EpiAwareSkills` keeps all deterministic fixture generators inside `src/fixtures/` so every committed CSV, JSON, and `SHA256SUMS` file is reproducible and checked in CI.
+
+## Generator Entry Points
+
+Each domain generator lives in its own submodule included by `EpiAwareSkills`.
+
+| Skill | Source file | Generator entry point |
+| :--- | :--- | :--- |
+| `delay-distribution` | `src/fixtures/delay_distribution.jl` | `EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures` |
+| `rt-estimation` | `src/fixtures/rt_estimation.jl` | `EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures` |
+| `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills._NowcastingFixtures.generate_nowcasting_fixtures` |
+| `forecast-evaluation` | `src/fixtures/forecast_evaluation.jl` | `EpiAwareSkills.generate_forecast_evaluation_fixtures` |
+
+Every generator writes deterministic outputs from fixed seeds and regenerates `SHA256SUMS` via [`write_sha256sums`](@ref).
+
+## Running Parity and Lint Checks
+
+Run the full package test suite to verify fixture regeneration parity, checksums, truth-leak absence, prose rules, and Julia QA checks in one command.
+
+```julia
+using Pkg
+Pkg.test()
+```
+
+Run repository linting or checksum checks directly during development.
+
+```julia
+using EpiAwareSkills
+
+res = lint_skills_repo()
+@assert res.ok
+```
+
+When updating a fixture generator, re-run the matching generator, update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `Pkg.test()` before committing.
+
+## Fixture Generator Submodules
+
+```@docs
+EpiAwareSkills.DelayDistributionFixtures
+EpiAwareSkills.RtEstimationFixtures
+EpiAwareSkills._NowcastingFixtures
+EpiAwareSkills.ForecastEvaluationFixtures
+```
