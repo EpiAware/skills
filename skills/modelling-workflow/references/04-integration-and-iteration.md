@@ -13,6 +13,7 @@ If using EpiAware Julia packages for joint implementation or cross-checks, load 
 1. **Compare single-source submodels before integrating**.
    Inspect latent trajectories ($I_t$, $R_t$) inferred independently from each stream to detect conflicts early.
    A constant timing lag between streams points to misspecified delays or shedding profiles (loop back to Stage 3); a transient divergence in one stream points to time-varying ascertainment or observation bias (loop back to Stage 1).
+   Draw per-stream data-cutoff vertical rules on multi-stream trajectory plots to separate each stream's fitted observation span from any un-anchored projection beyond its cutoff.
 2. **Choose the integration strategy via the decision tree**.
    Combine validated modules sequentially, re-running Stages 2 and 3 after each added stream:
    - **Full joint modelling**: preferred when streams share latent states or have complex dependencies, preserving conflict diagnostics and coherent uncertainty.

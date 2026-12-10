@@ -23,6 +23,8 @@ Verify that `workflow-log.md` records completed Stage 1 modular DAGs and Stage 2
    Run visual posterior- and mixed-predictive checks ([Gabry et al. 2019](https://doi.org/10.1111/rssa.12378)) alongside time-aware cross-validation to avoid double-use overconfidence.
    Assess parameter identifiability and decide explicitly whether any non-identifiable nuisance parameter affects the target estimand when uncertainty is propagated properly.
    Check prior sensitivity and probe for prior-data conflict, between-source conflict, or within-source conflict before trusting parameter estimates.
+   Summarise prior-to-posterior shifts in units of prior IQRs so prior-data conflict and weakly informed parameters are comparable across scales.
+   Plot divergent transitions directly in parameter space (pair or parallel-coordinate plots) to locate funnels, boundary ridges, or geometry bottlenecks.
 5. **Compare candidate models and check intended-use performance**.
    Compare candidate specifications with time-aware LOO-CV (inspecting Pareto-$k$ influential points), WAIC, visual PPCs, and out-of-sample proper scoring rules on both natural and log scales (delegate formal scoring to `forecast-evaluation`).
    Aim to maximise sharpness subject to calibration, and validate performance at the exact forecast horizon or counterfactual setting required by stakeholders.
