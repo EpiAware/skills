@@ -166,9 +166,34 @@ end
         (a isa AbstractDict && b isa AbstractDict) || return false
         keys(a) == keys(b) || return false
         stochastic_keys = ("reference_estimators", "negative_controls")
+        baseline_exact_keys = (
+            "description",
+            "prior_shape",
+            "prior_rate",
+            "delay_pmf_est",
+            "exact_active_q05",
+            "exact_active_median",
+            "exact_active_q95",
+            "active_completeness_est",
+            "max_abs_completeness_err",
+            "n_active_days",
+        )
         return all(keys(a)) do k
             if k in stochastic_keys
                 _json_approx_equal(a[k], b[k]; rtol = 2.0e-2, atol = 5.0e-3)
+            elseif k == "stationary_conjugate_baseline"
+                ba, bb = a[k], b[k]
+                (ba isa AbstractDict && bb isa AbstractDict && keys(ba) == keys(bb)) ||
+                    return false
+                all(keys(ba)) do bk
+                    if bk in baseline_exact_keys
+                        _json_approx_equal(
+                            ba[bk], bb[bk]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                        )
+                    else
+                        _json_approx_equal(ba[bk], bb[bk]; rtol = 2.0e-2, atol = 5.0e-3)
+                    end
+                end
             else
                 _json_approx_equal(
                     a[k], b[k]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
@@ -182,6 +207,10 @@ end
         "tier2_pass_criteria" => Dict{String, Any}("max_mean_wis" => 56.0),
         "completeness_active" => [0.5, 0.25],
         "held_out_completed_counts_active" => [100, 200],
+        "stationary_conjugate_baseline" => Dict{String, Any}(
+            "exact_active_median" => [150.0, 210.0],
+            "mean_wis" => 35.0,
+        ),
         "reference_estimators" =>
             Dict{String, Any}("oracle" => Dict{String, Any}("mean_wis" => 25.0)),
         "negative_controls" =>
@@ -200,7 +229,12 @@ end
         drift_held_out["held_out_completed_counts_active"][1] = 101
         @test !_tier2_json_approx_equal(sample_t2, drift_held_out)
     end
+    let drift_base_exact = deepcopy(sample_t2)
+        drift_base_exact["stationary_conjugate_baseline"]["exact_active_median"][1] = 151.0
+        @test !_tier2_json_approx_equal(sample_t2, drift_base_exact)
+    end
     let stochastic_ok = deepcopy(sample_t2)
+        stochastic_ok["stationary_conjugate_baseline"]["mean_wis"] = 35.3
         stochastic_ok["reference_estimators"]["oracle"]["mean_wis"] = 25.25
         stochastic_ok["negative_controls"]["naive"]["mean_wis"] = 101.0
         @test _tier2_json_approx_equal(sample_t2, stochastic_ok)
