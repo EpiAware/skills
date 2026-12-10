@@ -1,6 +1,6 @@
 # `ComposableRecurrences.jl`
 
-- Stable docs: `https://composablerecurrences.epiaware.org/stable/` (`getting-started/`, `tutorials/`, and `llms.txt` when published).
+- Live docs: `https://composablerecurrences.epiaware.org/dev/` (`tutorials/` and `llms.txt` when published; `stable/` is not yet deployed).
 - GitHub: `https://github.com/EpiAware/ComposableRecurrences.jl` (MIT licence).
 
 ## Package Boundary
