@@ -19,7 +19,8 @@ Follow the five stages in strict order and read only the current stage file plus
 
 ## Fast-Entry Rule
 
-If the user asks only to verify existing delay code or audit reporting, you may enter at Stage 03 or Stage 05 only after recording the minimal Stage 01–02 prerequisites (estimand, ascertainment direction, censoring and truncation regime, candidate families, and module path) in `delay-analysis-log.md`.
+If the user asks only to verify existing delay code or audit reporting, enter at Stage 03 or Stage 05 after recording the Stage 01–02 prerequisites in `delay-analysis-log.md`.
+Those prerequisites are the estimand, ascertainment direction, censoring and truncation regime, candidate families, and module path.
 
 ## On-Demand Reference Guides
 
@@ -28,10 +29,10 @@ If the user asks only to verify existing delay code or audit reporting, you may 
 - Load during Stage 03 before opening any CSV under `assets/fixtures/data/`: [assets/fixtures/README.md](assets/fixtures/README.md).
 - Load during Stage 05 to produce the auditable Charniga Tables 2 and 3 review: [references/charniga-checklist.md](references/charniga-checklist.md).
 - Load during Stage 05 when exporting PMFs, CDFs, or posterior draws to Rt or nowcasting pipelines: [references/downstream-handoff.md](references/downstream-handoff.md).
-- Load ONLY if the user has not chosen a stack, asks for tool options, or explicitly opts into EpiAware Julia packages: [references/epiaware-tools.md](references/epiaware-tools.md).
+- Load only if the user has not chosen a stack, asks for tool options, or explicitly opts into EpiAware Julia packages: [references/epiaware-tools.md](references/epiaware-tools.md).
 
 ## Hard Guardrails
 
 - Never open `assets/fixtures/reference/tier2/` before committing your Stage 03 blind fit outputs to git and `delay-analysis-log.md`.
-- Always verify fixture integrity with `shasum -a 256 -c assets/fixtures/SHA256SUMS` before Stage 03 verification.
+- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `ee81eaf22507325b62bb22b95abaa0af0bf8da5107d0dfcad09d56715d10c0e8`).
 - Never force a language, package, or inference algorithm on the user.

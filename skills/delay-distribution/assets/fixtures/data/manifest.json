@@ -21,7 +21,7 @@
       "ascertainment": "complete",
       "file": "data/C2_dic_mixed_windows.csv",
       "id": "C2_dic_mixed_windows",
-      "n_overlapping_windows": 191,
+      "n_overlapping_windows": 202,
       "n_records": 700,
       "primary_event_distribution": "uniform",
       "primary_window": "variable_0.5_to_7.0",

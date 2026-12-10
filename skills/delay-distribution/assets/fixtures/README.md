@@ -48,5 +48,7 @@ Every fixture shares seven plain columns:
 ## Directory Separation
 
 - `data/`: Observable inputs and regime metadata only (zero ground truth).
-- `reference/tier1/`: Exact likelihood and PMF/CDF checks at three strictly off-truth parameter points (`theta_a`, `theta_b`, `theta_c`); contains zero ground truth and may be inspected during Tier 1 verification.
-- `reference/tier2/`: Reference dataset MLEs with asymptotic SEs across families, true DGP summaries, and negative controls; inspect ONLY after committing blind Tier 2 fits.
+- `reference/tier1/` holds exact likelihood and PMF/CDF checks at three strictly off-truth parameter points (`theta_a`, `theta_b`, `theta_c`).
+  It contains zero ground truth and may be inspected during Tier 1 verification.
+- `reference/tier2/` holds reference dataset MLEs with asymptotic SEs across families, true DGP summaries, and negative controls.
+  Inspect this directory only after committing blind Tier 2 fits.

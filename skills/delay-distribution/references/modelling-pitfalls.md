@@ -5,7 +5,8 @@ Concrete failure modes observed across epidemiological delay analyses and canoni
 ## 1. Parameter Conversion Traps
 
 - **Gamma scale versus rate**: Always record whether the second parameter is `scale` ($\theta$, mean $= \alpha \theta$) or `rate` ($\beta = 1/\theta$, mean $= \alpha / \beta$).
-- **LogNormal natural versus log scale**: `meanlog` ($\mu$) and `sdlog` ($\sigma$) are NOT $\log(\text{mean})$ and $\log(\text{sd})$; natural mean is $\exp(\mu + \sigma^2/2)$ and variance is $(\exp(\sigma^2) - 1)\exp(2\mu + \sigma^2)$.
+- `meanlog` ($\mu$) and `sdlog` ($\sigma$) of a LogNormal distribution are not $\log(\text{mean})$ and $\log(\text{sd})$.
+  The natural mean is $\exp(\mu + \sigma^2/2)$ and the variance is $(\exp(\sigma^2) - 1)\exp(2\mu + \sigma^2)$.
 - **Cross-family comparison**: Parameterise candidate families on a shared natural scale (e.g. log-mean and log-shape/CV) when calibrating matched prior-predictive distributions.
 
 ## 2. Operation Ordering and Partial Final Bins
@@ -16,16 +17,20 @@ Concrete failure modes observed across epidemiological delay analyses and canoni
 
 ## 3. Overlapping-Window Latent Jacobian
 
-- When implementing latent-variable MCMC with overlapping windows ($S_L < P_U$), drawing latent secondary time $t_S$ uniformly on $[\max(S_L, t_P), S_U]$ induces a per-draw window width $w_{\text{eff}}(t_P) = S_U - \max(S_L, t_P)$ that depends on the latent primary time $t_P$.
-- You MUST include the log-Jacobian $\log(S_U - \max(S_L, t_P))$ (or sample $t_S$ unconstrained on $[S_L, S_U]$ subject to $t_P < t_S$); omitting this term biases the estimated dispersion upward.
+- In latent-variable MCMC with overlapping windows ($S_L < P_U$), drawing latent secondary time $t_S$ on $[\max(S_L, t_P), S_U]$ gives a per-draw window width $w_{\text{eff}}(t_P) = S_U - \max(S_L, t_P)$.
+- Include the log-Jacobian $\log(S_U - \max(S_L, t_P))$, or sample $t_S$ unconstrained on $[S_L, S_U]$ subject to $t_P < t_S$.
+  Omitting this Jacobian biases the estimated dispersion upward.
 
 ## 4. Priors, Small Samples, and Tail Instability
 
 - **Small-$N$ prior sensitivity**: Passing Stage 03 fixtures at $N=600\text{--}800$ does not guarantee prior insensitivity on a real outbreak with $N \approx 20\text{--}50$.
   Always rerun a shifted-prior check at the real sample size.
-- **Overparameterised tails**: Heavy-tailed three-parameter families (such as Student-$t$ or generalised Gamma) often suffer tail ESS collapse on small linelists; prefer two-parameter families unless sample size and PPCs support extra tail parameters.
-- **Wide exposure windows under growth**: When $w_P \ge 3$ days during rapid growth ($|r| w_P \gtrsim 0.5$), uniform primary events overstate the delay mean (`+21%` on `F1e`); use exponentially tilted primary weights.
-- **Disjoint exposure windows**: Standard single-interval DIC assumes one contiguous $[P_L, P_U]$; document disjoint windows explicitly as a mixture over intervals or a limitation (Charniga Table 3).
+- Heavy-tailed three-parameter families (such as Student-$t$ or generalised Gamma) often suffer tail ESS collapse on small linelists.
+  Prefer two-parameter families unless sample size and PPCs support extra tail parameters.
+- When $w_P \ge 3$ days during rapid growth ($|r| w_P \gtrsim 0.5$), uniform primary events overstate the delay mean (`+21%` on `F1e`).
+  Use exponentially tilted primary weights in that regime.
+- Standard single-interval DIC assumes one contiguous primary window $[P_L, P_U]$.
+  Document disjoint exposure windows explicitly as a mixture over intervals or a limitation (Charniga Table 3).
 
 ## 5. Observed-Scale Visual PPCs and LOO Fallbacks
 

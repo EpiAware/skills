@@ -1,6 +1,6 @@
 # Optional EpiAware Julia Tools for Delay Estimation
 
-Load this file ONLY when the user has not chosen a toolchain, asks for tool options, or opts into EpiAware Julia packages.
+Load this file only when the user has not chosen a toolchain, asks for tool options, or opts into EpiAware Julia packages.
 Nothing in the core five-stage workflow requires Julia or these packages.
 
 ## Task-to-Package Map (EpiAware Ecosystem)

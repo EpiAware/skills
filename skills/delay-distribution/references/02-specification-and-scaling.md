@@ -18,17 +18,19 @@ Consult [modelling-pitfalls.md](modelling-pitfalls.md) to avoid parameterisation
 ## Steps
 
 1. **Specify the latent delay process**.
-   - Select at least two candidate families (e.g. Gamma, LogNormal, Weibull for positive delays; Normal or SkewNormal for signed serial intervals) per Charniga Table 2.
-   - Write down the exact parameterisation (e.g. Gamma shape and scale versus rate; LogNormal `meanlog` and `sdlog` versus natural mean and SD) and verify conversions to mean, SD, and quantiles.
+   - Select at least two candidate families per Charniga Table 2 (Gamma, LogNormal, or Weibull for positive delays, and Normal or SkewNormal for signed serial intervals).
+   - Write down the exact parameterisation (Gamma shape and scale versus rate, and LogNormal `meanlog` and `sdlog` versus natural mean and SD).
+     Verify all conversions to mean, SD, and quantiles.
    - Where comparing families under Bayesian inference, choose one generic, weakly informative prior family calibrated to a matched prior-predictive delay range across families (never flat priors and never tuned to canonical fixtures).
 2. **Specify the observation model**.
    - Lock the operation order: primary censoring first, then truncation (if secondary-ascertained), then secondary interval censoring (`primary -> truncate -> secondary bin`).
    - Clip partial final bins to `min(s_upper, obs_cutoff)`.
    - For primary-ascertained right-censored cohorts, pair uncensored DIC likelihood (without truncation division) with survival probability `1 - F_S(obs_cutoff - p_lower)` for right-censored records.
    - For latent-variable MCMC with overlapping windows ($S_L < P_U$), include the per-draw Jacobian for the effective secondary window $S_U - \max(S_L, t_P)$ (or sample unconstrained on $[S_L, S_U]$ subject to $t_P < t_S$).
-   - If the delay sits inside a larger joint model (such as joint $R_t$ and delay estimation), isolate the exact delay function or likelihood module that will be imported by both the Stage 03 verification script and the full model.
+   - Where the delay sits inside a joint model (such as simultaneous $R_t$ and delay estimation), isolate the exact delay function imported by both Stage 03 tests and the full model.
 3. **Check algorithmic and statistical scaling ($N$, $T$/$D$, $S$)**.
-   - **Cases ($N$)**: Compare $2N$ latent-event augmentation against marginalised or unique-interval-aggregated likelihoods; aggregate identical `(p_lower, p_upper, s_lower, s_upper, is_right_censored, obs_cutoff)` tuples when $N$ is large.
+   - Compare $2N$ latent-event augmentation against marginalised or unique-interval-aggregated likelihoods as $N$ grows.
+     Aggregate identical `(p_lower, p_upper, s_lower, s_upper, is_right_censored, obs_cutoff)` tuples when $N$ is large.
    - **Time horizon and max lag ($T$, $D$)**: Confirm quadrature or discrete-bin grids scale linearly with unique truncation bounds $D_i$ and capped support $D_{\max}$, not $O(N T)$.
    - **Strata ($S$)**: When stratifying across groups or locations, prefer joint hierarchical partial pooling over independent subgroup fits when strata have small sample sizes, and check parameter dimensionality against sparse-stratum counts.
    - Do not run wall-clock speed, GPU, or autodiff micro-benchmarks.

@@ -8,7 +8,8 @@ next: references/04-fit-and-diagnose.md
 # Stage 03: Canonical Verification and Self-Simulation
 
 Verify the isolated delay module on known-good static fixtures and fresh self-simulated data before fitting real linelist data.
-Read [../assets/fixtures/README.md](../assets/fixtures/README.md) first; do NOT open `assets/fixtures/reference/tier2/` until Step 5.
+Read [../assets/fixtures/README.md](../assets/fixtures/README.md) first.
+Do not open `assets/fixtures/reference/tier2/` until Step 5.
 
 ## Entry Gate
 
@@ -22,18 +23,23 @@ Read [../assets/fixtures/README.md](../assets/fixtures/README.md) first; do NOT 
    - Import the exact delay module used by the real or joint model (never a standalone copy) and record its file path and `git rev-parse HEAD` SHA in `delay-analysis-log.md`.
    - Write your test runner in the user's chosen language to read CSV inputs, off-truth evaluation points, and later reference JSONs by path with zero hardcoded numeric literals or per-fixture branches.
 2. **Run Tier 1 exact likelihood checks (likelihood-exposing methods)**.
-   - Read `assets/fixtures/reference/tier1/<id>.json` for each locked fixture (contains strictly off-truth points `theta_a`, `theta_b`, `theta_c`; zero truth).
-   - Confirm binding log-likelihood ratios $\Delta\ell_{ab}$ and $\Delta\ell_{ac}$ match within `rtol <= 1e-4` (or `atol <= 1e-3`), absolute log-likelihoods match within `atol <= 1e-4` when normalised, and canonical PMF/CDF/survival values at `theta_a` match within `atol <= 1e-6` (`1e-4` for coarse quadrature).
+   - Read `assets/fixtures/reference/tier1/<id>.json` for each locked fixture (three off-truth points `theta_a`, `theta_b`, `theta_c` with zero truth).
+   - Confirm binding log-likelihood ratios $\Delta\ell_{ab}$ and $\Delta\ell_{ac}$ match within `rtol <= 1e-4` (or `atol <= 1e-3`).
+     Confirm absolute log-likelihoods match within `atol <= 1e-4` when normalised, and canonical PMF, CDF, or survival values at `theta_a` match within `atol <= 1e-6` (`1e-4` for coarse quadrature).
    - Latent-variable MCMC and explicitly declared discretised approximations skip Tier 1 and record why in `delay-analysis-log.md`.
 3. **Run blind Tier 2 fits and data-dominance check**.
    - Fit the single unmodified delay module to every locked `assets/fixtures/data/<id>.csv` using only observable metadata in `assets/fixtures/data/manifest.json` (remembering to clip `min(s_upper, obs_cutoff)` on `C4`).
    - Run from an off-centre starting point to verify optimiser or sampler convergence.
-   - For Bayesian models, verify data dominance on `C1` by refitting under a second generic prior shifted in location (e.g. +0.5 on log-scale): confirm posterior median shifts by `< 0.25` posterior SD and `posterior_sd / prior_sd < 0.2`.
+   - For Bayesian models, verify data dominance on `C1` by refitting under a second generic prior shifted in location (for example, +0.5 on log-scale).
+     Confirm the posterior median shifts by `< 0.25` posterior SD and `posterior_sd / prior_sd < 0.2`.
 4. **Commit before reveal**.
-   - Record all fitted `mean`, `sd`, `q50`, `q95`, 95% CIs/CrIs, diagnostics, and prior specs in `delay-analysis-log.md`, and create a real `git commit` of the test script and log BEFORE reading `assets/fixtures/reference/tier2/`.
+   - Record all fitted `mean`, `sd`, `q50`, `q95`, 95% CIs/CrIs, diagnostics, and prior specs in `delay-analysis-log.md`, and create a real `git commit` of the test script and log before reading `assets/fixtures/reference/tier2/`.
 5. **Reveal and grade against `assets/fixtures/reference/tier2/<id>.json`**.
-   - **Primary check (vs reference dataset MLE)**: Frequentist MLE matches `reference_mle_by_family[family]` within `rtol <= 1e-3`; Bayesian posterior median or valid alternative lies within `<= 0.5 * SE` (on `C3`, drop-censored+truncated compares against its dedicated `valid_but_inefficient` reference MLE).
-   - **Uncertainty check**: Where 95% CIs/CrIs are produced, endpoints lie within `0.25 * ref_ci95_width` of the reference MLE interval and total width is `<= 3.0 * ref_ci95_width`.
+   - Grade all four summaries (`mean`, `sd`, `q50`, `q95`) against `reference_mle_by_family[user_family]` for the user's chosen family (parameter checks are optional when parameterisations match).
+     Exact frequentist MLE must match within `rtol <= 1e-3`.
+     Bayesian posterior medians and declared discretised approximations must lie within `<= 1.0 * SE` (on `C3`, drop-censored plus right-truncated compares against its dedicated `valid_but_inefficient` reference MLE).
+   - Where 95% CIs or CrIs are produced, `mean` and `sd` endpoints must lie within `0.25 * ref_ci95_width` of the reference MLE interval.
+     Total interval width for `mean`, `sd`, `q50`, and `q95` must be `<= 3.0 * ref_ci95_width` (width-only for right-skewed `q50` and `q95`).
    - **Secondary check**: Estimates sit inside `secondary_truth_bands_rel`.
    - If a fixture fails, compare against `negative_controls` to diagnose the exact bug, fix the model, and re-run Steps 2–5.
 6. **Mandatory held-out self-simulation recovery**.

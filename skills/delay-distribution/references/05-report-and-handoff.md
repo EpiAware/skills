@@ -19,8 +19,8 @@ Load [charniga-checklist.md](charniga-checklist.md) and [downstream-handoff.md](
 1. **Report core estimates and full quantile grid (Charniga Table 2)**.
    - Report central tendency (mean and median) and spread (SD and variance or dispersion) with 90% or 95% confidence or credible intervals, stating interval definitions explicitly.
    - Report the full quantile grid (`2.5%, 5%, 25%, 50%, 75%, 95%, 97.5%, 99%`) with uncertainty intervals.
-   - Report fitted parameters for ALL candidate families together with explicit density definitions (e.g. Gamma shape and scale AND rate; LogNormal `meanlog` and `sdlog`).
-   - Where right truncation applies, report BOTH truncation-adjusted and truncation-unadjusted estimates side by side.
+   - Report fitted parameters for all candidate families together with explicit density definitions (Gamma shape, scale, and rate, plus LogNormal `meanlog` and `sdlog`).
+   - Where right truncation applies, report both truncation-adjusted and truncation-unadjusted estimates side by side.
 2. **Report study context and limitations**.
    - State sample size $N$, censoring/truncation counts, demographic or exposure breakdown, epidemic curve or growth-rate context, and active control measures.
    - Document unmodelled biases noted in Stage 01 (e.g. susceptible depletion, coprimary pairs, disjoint exposure windows, MNAR reporting, small-$N$ prior sensitivity).

@@ -120,10 +120,15 @@
     }
   ],
   "primary_check": {
-    "bayesian_median_max_se": 0.5,
+    "approx_estimator_max_se": 1,
+    "bayesian_median_max_se": 1,
     "ci95_endpoint_max_frac_of_ref_width": 0.25,
+    "ci95_endpoint_summaries": ["mean", "sd"],
     "ci95_max_width_ratio": 3,
-    "mle_rtol": 0.001
+    "ci95_width_only_summaries": ["q50", "q95"],
+    "mle_rtol": 0.001,
+    "scope": "user_chosen_family_only",
+    "summaries_checked": ["mean", "sd", "q50", "q95"]
   },
   "reference_mle_by_family": {
     "Gamma": {

@@ -33,6 +33,7 @@ using Integrals: QuadGKJL
 using JSON: JSON
 using Printf: @printf, @sprintf
 using Random: MersenneTwister
+using SHA: sha256
 using Statistics: mean, quantile, std
 
 const FIXTURE_IDS = (
@@ -737,10 +738,15 @@ function _neg_ctrl_entry(
     )
 end
 
-const _PRIMARY_CHECK_SPEC = Dict{String, Float64}(
+const _PRIMARY_CHECK_SPEC = Dict{String, Any}(
+    "summaries_checked" => ["mean", "sd", "q50", "q95"],
+    "scope" => "user_chosen_family_only",
     "mle_rtol" => 1.0e-3,
-    "bayesian_median_max_se" => 0.5,
+    "bayesian_median_max_se" => 1.0,
+    "approx_estimator_max_se" => 1.0,
+    "ci95_endpoint_summaries" => ["mean", "sd"],
     "ci95_endpoint_max_frac_of_ref_width" => 0.25,
+    "ci95_width_only_summaries" => ["q50", "q95"],
     "ci95_max_width_ratio" => 3.0,
 )
 
@@ -856,7 +862,7 @@ function generate_delay_fixtures(
     end
 
     # C2: Mixed unequal / calendar-misaligned / overlapping windows
-    let id = "C2_dic_mixed_windows", seed = 202
+    let id = "C2_dic_mixed_windows", seed = 210
         d_true, rows = _sim_c2(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1494,13 +1500,17 @@ function verify_analytical_vs_quadgk()::Float64
     return max_err
 end
 
-function audit_fixture_contracts(fixtures_root::AbstractString)::Vector{String}
+function audit_fixture_contracts(
+        fixtures_root::AbstractString;
+        skill_dir::Union{Nothing, AbstractString} = nothing,
+    )::Vector{String}
     errors = String[]
     manifest = JSON.parse(read(joinpath(fixtures_root, "data", "manifest.json"), String))
     length(manifest["fixtures"]) == 6 || push!(errors, "Expected 6 fixtures in manifest")
     occursin("raw unclipped", lowercase(String(manifest["s_upper_rule"]))) ||
         push!(errors, "Manifest missing raw unclipped s_upper rule")
 
+    truth_tokens = String[]
     for id in FIXTURE_IDS
         t1 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier1", "$id.json"), String))
         t2 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier2", "$id.json"), String))
@@ -1528,12 +1538,70 @@ function audit_fixture_contracts(fixtures_root::AbstractString)::Vector{String}
             end
         end
 
+        # Verify ref MLE ± k*SE sits strictly inside secondary truth bands
+        true_fam = String(t2["true_dgp"]["family"])
+        ref = fams[true_fam]
+        tr = t2["true_dgp"]["summary"]
+        bands = t2["secondary_truth_bands_rel"]
+        k_se = Float64(t2["primary_check"]["bayesian_median_max_se"])
+        for k in ("mean", "sd", "q50", "q95")
+            ref_v = Float64(ref[k])
+            se_v = Float64(ref["se"][k])
+            tr_v = Float64(tr[k])
+            worst = max(abs(ref_v + k_se * se_v - tr_v), abs(ref_v - k_se * se_v - tr_v)) / abs(tr_v)
+            worst <= Float64(bands[k]) || push!(
+                errors,
+                "$id ref MLE ± $(k_se)*SE exceeds secondary truth band on $k ($worst > $(bands[k]))",
+            )
+            tok = @sprintf("%.3f", tr_v)
+            if !endswith(tok, ".000") && !endswith(tok, ".500")
+                push!(truth_tokens, tok)
+            end
+        end
+
         ncs = t2["negative_controls"]
         isempty(ncs) && push!(errors, "$id missing negative_controls")
         for nc in ncs
             z = max(abs(Float64(nc["z_mean_vs_ref_mle"])), abs(Float64(nc["z_sd_vs_ref_mle"])))
             z >= 2.0 || push!(errors, "$id negative control $(nc["label"]) z=$z < 2.0")
         end
+    end
+
+    # Automated truth-leak scan outside reference/tier2/
+    if skill_dir !== nothing
+        scan_files = String[
+            joinpath(skill_dir, "SKILL.md"),
+            joinpath(fixtures_root, "README.md"),
+            joinpath(fixtures_root, "data", "manifest.json"),
+        ]
+        refs_dir = joinpath(skill_dir, "references")
+        if isdir(refs_dir)
+            for f in sort(readdir(refs_dir))
+                endswith(f, ".md") && push!(scan_files, joinpath(refs_dir, f))
+            end
+        end
+        t1_dir = joinpath(fixtures_root, "reference", "tier1")
+        if isdir(t1_dir)
+            for f in sort(readdir(t1_dir))
+                endswith(f, ".json") && push!(scan_files, joinpath(t1_dir, f))
+            end
+        end
+        for sf in scan_files
+            isfile(sf) || continue
+            txt = read(sf, String)
+            for tok in unique(truth_tokens)
+                if occursin(Regex("(?<![0-9])$tok(?![0-9])"), txt)
+                    push!(errors, "Potential truth summary leak '$tok' in $sf")
+                end
+            end
+        end
+
+        # Verify SKILL.md embeds the exact SHA-256 digest of assets/fixtures/SHA256SUMS
+        sums_path = joinpath(fixtures_root, "SHA256SUMS")
+        sums_digest = bytes2hex(sha256(read(sums_path)))
+        skill_txt = read(joinpath(skill_dir, "SKILL.md"), String)
+        occursin(sums_digest, skill_txt) ||
+            push!(errors, "SKILL.md missing current SHA256SUMS digest ($sums_digest)")
     end
 
     c3 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier2", "C3_rcens_dic.json"), String))

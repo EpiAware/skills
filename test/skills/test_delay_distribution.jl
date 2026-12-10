@@ -36,7 +36,7 @@
 
     @testset "AnalyticalSolver vs QuadGKJL parity and Tier 1/2 contracts" begin
         @test DDF.verify_analytical_vs_quadgk() <= 1.0e-10
-        contract_errors = DDF.audit_fixture_contracts(fixtures_dir)
+        contract_errors = DDF.audit_fixture_contracts(fixtures_dir; skill_dir = skill_dir)
         @test isempty(contract_errors)
     end
 end

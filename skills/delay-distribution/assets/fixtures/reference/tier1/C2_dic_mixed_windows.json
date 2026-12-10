@@ -27,11 +27,11 @@
   },
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": 72.6136876039,
-    "delta_ll_a_minus_c": 37.4483329766,
-    "ll_a": -1328.46789435,
-    "ll_b": -1401.08158195,
-    "ll_c": -1365.91622732
+    "delta_ll_a_minus_b": 46.3440095389,
+    "delta_ll_a_minus_c": 26.5572585762,
+    "ll_a": -1323.7913196,
+    "ll_b": -1370.13532914,
+    "ll_c": -1350.34857818
   },
   "eval_points": {
     "theta_a": {

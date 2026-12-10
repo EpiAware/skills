@@ -12,7 +12,8 @@ Read [bias-decision-tree.md](bias-decision-tree.md) when classifying censoring, 
 
 ## Entry Gate
 
-- Confirm the user's scientific question, target delay (e.g. incubation period, serial interval, onset-to-hospitalisation, onset-to-report), and preferred language or toolchain (do not suggest tools unless asked; load [epiaware-tools.md](epiaware-tools.md) only if requested).
+- Confirm the user's scientific question, target delay (incubation period, serial interval, onset-to-hospitalisation, or onset-to-report), and preferred language or toolchain.
+  Do not suggest tools unless asked, and load [epiaware-tools.md](epiaware-tools.md) only if requested.
 
 ## Steps
 

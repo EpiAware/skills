@@ -8,7 +8,7 @@ Always model the forward delay distribution directly when primary and secondary 
 ```mermaid
 flowchart TD
     A["Linelist delay data"] --> B{"Exact continuous timestamps?"}
-    B -- "No (dates or windows; w >= 1)" --> C["Always adjust for double interval censoring (DIC)"]
+    B -- "No (dates or windows, w >= 1)" --> C["Always adjust for double interval censoring (DIC)"]
     B -- "Yes (w -> 0)" --> D["Continuous survival or truncation likelihood"]
     C --> E{"How were cases ascertained?"}
     D --> E
@@ -25,11 +25,15 @@ flowchart TD
 
 ## Key Rules from Charniga Table 1
 
-- **Single dates are doubly interval-censored**: Even when both events are reported on single calendar days ($w_P = w_S = 1$), exact times within each day are unknown; never substitute single censoring or `+0.5` midpoint rules.
-- **Closure date, not analysis date**: Decide whether right truncation or right censoring applies from when data collection closed relative to the upper tail of the delay, never from the calendar year in which you run the analysis.
-- **Right censoring versus right truncation**:
-  - Primary-ascertained cohorts retain cases whose secondary event has not occurred by cutoff $T$; include them via survival probability `ccdf(primary_censored(dist, pe), T - P_L)` and do NOT divide observed records by `cdf(pc, T - P_L)`.
-  - Secondary-ascertained surveillance omits cases with $t_2 > T$; condition observed records on $t_2 \le T$ by dividing by `cdf(pc, T - P_L)` after clipping partial final bins at `min(s_upper, T)`.
+- Even when both events are reported on single calendar days ($w_P = w_S = 1$), exact times within each day are unknown.
+  Never substitute single censoring or `+0.5` midpoint rules.
+- Decide whether right truncation or right censoring applies from when data collection closed relative to the upper tail of the delay.
+  Never decide truncation from the calendar year of analysis.
+- Distinguish right censoring from right truncation by ascertainment direction.
+  - Primary-ascertained cohorts retain cases whose secondary event has not occurred by cutoff $T$.
+    Include them via `ccdf(primary_censored(dist, pe), T - P_L)` and do not divide observed records by `cdf(pc, T - P_L)`.
+  - Secondary-ascertained surveillance omits cases with $t_2 > T$.
+    Condition observed records on $t_2 \le T$ by dividing by `cdf(pc, T - P_L)` after clipping partial final bins at `min(s_upper, T)`.
 - **Never double-adjust**: Under exponential epidemic growth ($r > 0$), forward conditioning on primary time $t_1$ with right truncation already removes dynamical bias (up to a negligible within-day tilt when $w_P = 1$).
-  Applying BOTH forward right truncation AND backward dynamical weighting $e^{-r x}$ over-adjusts and severely overestimates the mean delay (`+40%` on `C4`).
+  Applying both forward right truncation and backward dynamical weighting $e^{-r x}$ over-adjusts and severely overestimates the mean delay (`+40%` on `C4`).
 - **Continuous-time models**: If your application records exact continuous times ($w_P, w_S \to 0$), reduce the DIC likelihood to continuous density, survival, or right-truncated density without binning.
