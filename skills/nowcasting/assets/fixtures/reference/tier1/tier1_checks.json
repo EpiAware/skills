@@ -1,0 +1,178 @@
+{
+  "note": "All Tier 1 checks use off-truth specifications; zero fixture truth is leaked.",
+  "tier1a_completeness": {
+    "conditioned_chain_ladder_toy": {
+      "atol": 1.0e-6,
+      "buggy_raw_colsum_pmf": [
+        0.55,
+        0.2833333333333333,
+        0.125,
+        0.041666666666666664
+      ],
+      "description": "5x4 deterministic reporting triangle (rows t=1..5, cols d=0..3, null for t+d>5).",
+      "exact_conditioned_pmf": [
+        0.3966832504145937,
+        0.29320066334991707,
+        0.1990049751243781,
+        0.11111111111111116
+      ],
+      "rows_t1_to_t5": [
+        [
+          40,
+          30,
+          20,
+          10
+        ],
+        [
+          50,
+          35,
+          25,
+          15
+        ],
+        [
+          60,
+          45,
+          30,
+          null
+        ],
+        [
+          80,
+          60,
+          null,
+          null
+        ],
+        [
+          100,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    "reference_time_varying_off_truth": {
+      "T": 20,
+      "atol": 1.0e-6,
+      "completeness_last_8_days": [
+        0.8757251235907467,
+        0.8122592629298757,
+        0.7280318844809306,
+        0.6209005535079707,
+        0.49073966409678244,
+        0.34116084494123533,
+        0.18288874564490287,
+        0.044010975053424745
+      ],
+      "description": "Primary-indexed Gamma(1.5, 1.5 + 0.1*(t-1)) DIC truncated to D=14 over T=20.",
+      "max_delay_D": 14
+    },
+    "report_dow_hazard_off_truth": {
+      "T": 21,
+      "atol": 1.0e-6,
+      "beta_d0_to_D": [
+        -2.3552891369279885,
+        -1.0873943988378354,
+        -0.8345261441178047,
+        -0.7270313022499147,
+        -0.6629084800567224,
+        -0.6173581037849001,
+        -0.5798567507918622,
+        -0.5438909406935681,
+        -0.5035275245094475,
+        -0.45120435208410553,
+        -0.37480798017958944,
+        -0.2514167442264904,
+        -0.02863405386145566,
+        0.4626995491141451,
+        10.0
+      ],
+      "completeness_last_7_days_mon_to_sun": [
+        0.8533810690023149,
+        0.7747544399599579,
+        0.6600369822390532,
+        0.49989671809471875,
+        0.299307829223973,
+        0.14032998600485658,
+        0.03372240775477159
+      ],
+      "description": "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
+      "eta_weekend": -1.0,
+      "max_delay_D": 14
+    },
+    "stationary_off_truth": {
+      "atol": 1.0e-6,
+      "completeness_by_horizon_0_to_D": [
+        0.022383259775475443,
+        0.12598846424906954,
+        0.26983225590825605,
+        0.416122190798836,
+        0.5476111606787297,
+        0.658158240459707,
+        0.7472802850465147,
+        0.8170888662627827,
+        0.8706319330377253,
+        0.9110468975242666,
+        0.9411703685049155,
+        0.9633954872863472,
+        0.9796560245644292,
+        0.9914691631586061,
+        1.0
+      ],
+      "description": "DIC Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
+      "max_delay_D": 14,
+      "pmf_d0_to_D": [
+        0.022383259775475443,
+        0.10360520447359409,
+        0.1438437916591865,
+        0.14628993489057995,
+        0.13148896987989372,
+        0.11054707978097722,
+        0.08912204458680772,
+        0.06980858121626798,
+        0.053543066774942694,
+        0.04041496448654125,
+        0.030123470980648936,
+        0.02222511878143163,
+        0.016260537278082077,
+        0.011813138594176875,
+        0.008530836841393885
+      ]
+    }
+  },
+  "tier1b_observed_triangle_likelihood": {
+    "convention": "Independent cells n_{t,d} over all observed cells t + d <= T (including zeros), mu_{t,d} = lambda * w_d, NB2 variance = mu + mu^2 / phi. Delta log-likelihood is invariant to additive normalising constants.",
+    "dataset": "N1_stationary_overdispersed.csv",
+    "formulation_note": "Cell-wise NB2 delta_ll applies to the cell-wise independent NB2 formulation only; NB-total times multinomial or Dirichlet-multinomial models have a different NB delta_ll, while Poisson delta_ll is identical under both cell-wise and total-times-multinomial formulations.",
+    "n_observed_cells": 525,
+    "nb2_cellwise_delta_ll_a_minus_b": -329.27838744914493,
+    "nb2_cellwise_delta_ll_a_minus_c": 399.8012312804851,
+    "points": [
+      {
+        "delay_family": "Gamma",
+        "lambda_const": 80.0,
+        "name": "theta_a",
+        "phi_cell": 5.0,
+        "scale": 2.5,
+        "shape": 2.0
+      },
+      {
+        "delay_family": "Gamma",
+        "lambda_const": 120.0,
+        "name": "theta_b",
+        "phi_cell": 3.0,
+        "scale": 3.0,
+        "shape": 1.5
+      },
+      {
+        "delay_family": "Gamma",
+        "lambda_const": 60.0,
+        "name": "theta_c",
+        "phi_cell": 8.0,
+        "scale": 1.8,
+        "shape": 2.5
+      }
+    ],
+    "poisson_delta_ll_a_minus_b": 68.65464596503443,
+    "poisson_delta_ll_a_minus_c": 144.97447248651406,
+    "rtol": 0.0001
+  }
+}

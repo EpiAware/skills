@@ -1,0 +1,78 @@
+{
+  "conventions": {
+    "calendar_weekdays": "ISO calendar dates starting Monday 2024-01-01 (weekday 1 = Monday through 7 = Sunday).",
+    "delay_indexing": "0-indexed integer days: delay = report_date - reference_date in 0..max_delay_D (D+1 delay classes; max_delay_D=14 means 15 delay classes d=0..14).",
+    "target_estimand": "Completed count within max_delay_D: N_t = sum_{d=0}^{D} count_{t,d}. Generating delay PMFs are truncated and renormalised on [0, D] so zero mass leaks beyond D.",
+    "triangle_completeness": "All observed cells with reference_date + delay <= cutoff_date are explicitly present (including zero counts); unobserved cells with reference_date + delay > cutoff_date are omitted."
+  },
+  "fixtures": [
+    {
+      "active_evaluation_dates": [
+        "2024-02-04",
+        "2024-02-05",
+        "2024-02-06",
+        "2024-02-07",
+        "2024-02-08",
+        "2024-02-09",
+        "2024-02-10",
+        "2024-02-11"
+      ],
+      "cutoff_date": "2024-02-11",
+      "cutoff_weekday": "Sunday",
+      "file": "N1_stationary_overdispersed.csv",
+      "id": "N1_stationary_overdispersed",
+      "max_delay_D": 14,
+      "n_reference_days": 42,
+      "observable_regime": "Growing epidemic with stationary daily reporting delay and overdispersed count observations.",
+      "start_date": "2024-01-01",
+      "trigger": "mandatory_baseline"
+    },
+    {
+      "active_evaluation_dates": [
+        "2024-02-19",
+        "2024-02-20",
+        "2024-02-21",
+        "2024-02-22",
+        "2024-02-23",
+        "2024-02-24",
+        "2024-02-25"
+      ],
+      "cutoff_date": "2024-02-25",
+      "cutoff_weekday": "Sunday",
+      "file": "N2_report_day_of_week.csv",
+      "id": "N2_report_day_of_week",
+      "max_delay_D": 14,
+      "n_reference_days": 56,
+      "observable_regime": "Smooth incidence with weekend reporting dip keyed on report_date; cutoff falls on Sunday.",
+      "start_date": "2024-01-01",
+      "trigger": "report_date_calendar_effects"
+    },
+    {
+      "active_evaluation_dates": [
+        "2024-02-25",
+        "2024-02-26",
+        "2024-02-27",
+        "2024-02-28",
+        "2024-02-29",
+        "2024-03-01",
+        "2024-03-02",
+        "2024-03-03"
+      ],
+      "cutoff_date": "2024-03-03",
+      "cutoff_weekday": "Sunday",
+      "file": "N3_time_varying_delay.csv",
+      "id": "N3_time_varying_delay",
+      "max_delay_D": 14,
+      "n_reference_days": 63,
+      "observable_regime": "Smooth incidence with reporting slowdown (backlog) developing midway through the 9-week window.",
+      "start_date": "2024-01-01",
+      "trigger": "time_varying_reporting_delay"
+    }
+  ],
+  "schema": [
+    "reference_date",
+    "report_date",
+    "delay",
+    "count"
+  ]
+}
