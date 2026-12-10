@@ -1,0 +1,53 @@
+{
+  "fixture_id": "E2_relative_scores_and_missingness",
+  "tolerances": {
+    "atol": 0.0001,
+    "rtol": 0.0001
+  },
+  "invariants": {
+    "baseline_self_ratio": "baseline vs baseline collective_rel_score == 1.0",
+    "collective_beats_baseline": "model_better collective_rel_score < 1 while buggy pointwise ratios > 1 (Pohle et al. arXiv:2612.07524)",
+    "matched_missingness": "model_partial matched collective_rel_score > 1 (n=20/40) while buggy unmatched ratio < 0.2"
+  },
+  "model_better_all_nat": {
+    "n_matched": 40,
+    "mean_score": 2.914695,
+    "mean_baseline_matched": 9.796455,
+    "collective_rel_score": 0.297525482432,
+    "buggy_arith_mean_of_ratios": 2.11289678221,
+    "buggy_geom_mean_of_ratios": 1.0508273255
+  },
+  "model_better_low_origin_nat": {
+    "n_matched": 20,
+    "mean_score": 0.62403,
+    "mean_baseline_matched": 0.16132,
+    "collective_rel_score": 3.86827423754,
+    "buggy_arith_mean_of_ratios": 3.89012397562,
+    "buggy_geom_mean_of_ratios": 3.79488774152
+  },
+  "model_better_high_origin_nat": {
+    "n_matched": 20,
+    "mean_score": 5.20536,
+    "mean_baseline_matched": 19.43159,
+    "collective_rel_score": 0.267881321086,
+    "buggy_arith_mean_of_ratios": 0.335669588798,
+    "buggy_geom_mean_of_ratios": 0.290980430311
+  },
+  "model_better_all_log1p": {
+    "n_matched": 40,
+    "mean_score": 0.0563671668129,
+    "mean_baseline_matched": 0.100196949969,
+    "collective_rel_score": 0.562563699096,
+    "buggy_arith_mean_of_ratios": 2.19719811712,
+    "buggy_geom_mean_of_ratios": 1.00775691761
+  },
+  "model_partial_matched_nat": {
+    "n_matched": 20,
+    "mean_score": 0.54819,
+    "mean_baseline_matched": 0.16132,
+    "collective_rel_score": 3.3981527399,
+    "buggy_arith_mean_of_ratios": 3.4194779672,
+    "buggy_geom_mean_of_ratios": 3.12997353974
+  },
+  "model_partial_buggy_unmatched_ratio_nat": 0.055957997051
+}

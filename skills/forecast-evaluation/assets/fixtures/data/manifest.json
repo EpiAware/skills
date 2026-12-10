@@ -1,0 +1,40 @@
+{
+  "suite": "forecast-evaluation",
+  "version": "0.1.0",
+  "fixtures": [
+    {
+      "id": "E0",
+      "files": ["E0_unit_kernel.csv"],
+      "tier": "tier1",
+      "description": "Deterministic 4x5 trajectory ensemble; evaluate scoring rules at y_a, y_b, y_c from reference/tier1/E0_unit_kernel.json."
+    },
+    {
+      "id": "E1",
+      "files": ["E1_observations.csv", "E1_forecasts.csv"],
+      "tier": "tier2",
+      "n_tasks": 20,
+      "horizons": 4,
+      "n_samples": 30,
+      "models": ["joint", "indep", "large_tuned"],
+      "scales": ["natural", "log1p"]
+    },
+    {
+      "id": "E2",
+      "files": ["E2_observations.csv", "E2_forecasts.csv"],
+      "tier": "tier2",
+      "n_targets": 40,
+      "quantile_levels": [0.05, 0.25, 0.5, 0.75, 0.95],
+      "baseline": "baseline",
+      "models": ["baseline", "model_better", "model_partial"]
+    },
+    {
+      "id": "E3",
+      "files": ["E3_observations.csv", "E3_vintages.csv", "E3_forecasts.csv"],
+      "tier": "tier2",
+      "n_cells": 64,
+      "n_samples": 40,
+      "models": ["calibrated", "overconfident", "unadjusted", "leaked"],
+      "vintage_rule": "data_vintage_used <= origin_date"
+    }
+  ]
+}
