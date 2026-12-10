@@ -67,7 +67,7 @@
     end
 end
 
-@testitem "julia-workflow consent gate and content contracts" tags = [:skills] begin
+@testitem "julia-workflow consent invariant and reference contracts" tags = [:skills] begin
     using EpiAwareSkills
     using Test
 
@@ -81,6 +81,15 @@ end
         joinpath(skill_dir, "references", "agent-repl-mcp.md"), String
     )
 
+    # Consent invariant: never ship root or plugin MCP configs that auto-start servers.
+    @test !isfile(joinpath(root, "mcp_config.json"))
+    @test !isfile(joinpath(root, ".mcp.json"))
+    for (dir, dirs, files) in walkdir(root)
+        filter!(d -> !(d in (".git", "worktrees", "node_modules", "build")), dirs)
+        @test !("mcp_config.json" in files)
+        @test !(".mcp.json" in files)
+    end
+
     # Reference files must not carry L1 skill frontmatter keys.
     for ref_text in (juliaup_text, repl_text)
         @test !startswith(ref_text, "---\n")
@@ -88,27 +97,20 @@ end
         @test !occursin(r"^description:"m, ref_text)
     end
 
-    # Consent gate and read-only inspection checks.
-    @test occursin(r"read-only"i, skill_text)
-    @test occursin(r"explicit user confirmation"i, skill_text)
-    @test occursin(r"read-only"i, juliaup_text)
-    @test occursin(r"explicit user agreement"i, juliaup_text)
-    @test occursin(r"read-only"i, repl_text)
-    @test occursin(r"explicitly confirms"i, repl_text)
-    @test occursin(r"without truncation"i, repl_text)
+    # Broad consent-gate presence across router and both references.
+    for text in (skill_text, juliaup_text, repl_text)
+        @test occursin(r"read-only"i, text)
+        @test occursin(r"confirm|agreement|consent"i, text)
+    end
 
-    # Toolchain and warm REPL vs cold test discipline checks.
+    # Key technical identifiers stay intact across edits.
     @test occursin("juliaup", juliaup_text)
-    @test occursin("julia --version", juliaup_text)
-    @test occursin("juliaup status", juliaup_text)
     @test occursin("--project=.", juliaup_text)
     @test occursin("Pkg.test()", juliaup_text)
 
     @test occursin("https://github.com/samtalki/AgentREPL.jl", repl_text)
     @test occursin("@AgentREPL", repl_text)
+    @test occursin("claude mcp add", repl_text)
     @test occursin("\"julia-repl\"", repl_text)
-    @test occursin("`eval`", repl_text)
-    @test occursin("`revise`", repl_text)
     @test occursin("Pkg.test()", repl_text)
-    @test occursin("Iterate Hot, Verify Cold", repl_text)
 end

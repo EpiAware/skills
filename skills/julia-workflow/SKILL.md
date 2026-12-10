@@ -14,6 +14,7 @@ Inspect the current machine and workspace with read-only commands before proposi
 Summarise what is already installed and show the exact commands and configuration edits you plan to run.
 Wait for explicit user confirmation before installing `juliaup`, changing Julia channels, adding packages, or editing MCP configuration files.
 If the user declines automated setup, print the manual steps and continue with plain `julia --project=.` commands.
+This repository never ships a root or plugin `mcp_config.json` or `.mcp.json` so MCP servers are never started without user consent.
 
 ## Reference Modules
 

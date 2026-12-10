@@ -2,6 +2,7 @@
 
 A warm Julia MCP session keeps one Julia worker alive across edits so startup and compilation cost is paid once instead of on every `julia -e` call.
 This setup is optional, and plain `julia --project=.` commands remain valid whenever the user prefers not to install an MCP server.
+This repository never ships a root or plugin `mcp_config.json` or `.mcp.json` because clients such as Antigravity start plugin MCP servers automatically.
 
 ## 1. Read-Only Check
 
@@ -14,31 +15,46 @@ Inspect existing state before recommending changes.
 julia --project=@AgentREPL -e 'using Pkg; Pkg.status()' 2>/dev/null || echo "AgentREPL env not installed"
 ```
 
-3. Identify which MCP config file the user's client uses (for example `~/.claude/settings.json` or `.mcp.json` for Claude Code, or `~/.gemini/config/mcp_config.json` for Antigravity).
+3. Identify which MCP config scope the user's client uses (`.mcp.json` for project scope or `~/.claude.json` for user scope in Claude Code, or `~/.gemini/config/mcp_config.json` in Antigravity).
 
 ## 2. Explicit Consent Gate
 
-Before installing `AgentREPL.jl` or editing any MCP config file, show the user the exact installation commands and exact JSON block below without truncation.
+Before installing `https://github.com/samtalki/AgentREPL.jl` or editing any MCP config file, show the user the repository URL, the exact installation commands, and the exact MCP command or JSON block below without truncation.
 Explain clearly that the server runs a local stdio Julia process using roughly 1 GB of resident memory per connected client and executes code on the user's machine.
 Proceed only after the user explicitly confirms.
 If they decline, leave configs untouched and continue with plain `julia --project=.`.
 
 ## 3. Installing `AgentREPL.jl` in `@AgentREPL`
 
-Install `AgentREPL.jl` from GitHub into its own shared environment so `julia --project=@AgentREPL` requires no absolute paths, survives `juliaup` upgrades, and works on macOS and Linux.
+Install `AgentREPL.jl` into its own shared environment so `julia --project=@AgentREPL` requires no absolute paths, survives `juliaup` upgrades, and works on macOS and Linux.
+Prefer pinning a reviewed tag or commit SHA when installing third-party code that executes locally.
 
 ```julia
 using Pkg
 Pkg.activate("AgentREPL"; shared = true)
-Pkg.develop(url = "https://github.com/samtalki/AgentREPL.jl")
+Pkg.add(url = "https://github.com/samtalki/AgentREPL.jl", rev = "<tag-or-sha>")
 Pkg.instantiate()
 Pkg.precompile()
 Pkg.activate()
 ```
 
+If the user explicitly prefers tracking the moving `main` branch instead of a pinned revision, substitute `Pkg.develop(url = "https://github.com/samtalki/AgentREPL.jl")`.
+
 ## 4. Registering the `julia-repl` MCP Server
 
-Add the `julia-repl` entry under `mcpServers` in the user's chosen MCP configuration file only after confirmation, then ask the user to restart or reload their agent client so the new server connects.
+Register the server only after confirmation, then ask the user to restart or reload their agent client so the new server connects.
+
+For Claude Code, prefer the supported CLI command (`--scope user` writes to `~/.claude.json`, or `--scope project` writes to `.mcp.json`).
+
+```bash
+claude mcp add julia-repl --scope user \
+  -e JULIA_REPL_PROJECT=. \
+  -e JULIA_REPL_HIGHLIGHT=false \
+  -e JULIA_REPL_OUTPUT_FORMAT=plain \
+  -- julia --project=@AgentREPL -e 'using AgentREPL; AgentREPL.start_server(project_dir = get(ENV, "JULIA_REPL_PROJECT", "."))'
+```
+
+For project-scoped `.mcp.json` or Antigravity `~/.gemini/config/mcp_config.json`, add the `julia-repl` entry under `mcpServers`.
 
 ```json
 {
@@ -81,8 +97,8 @@ Ask before calling `log_viewer` because it opens a terminal window in the user's
 Use the warm session for fast iteration, then verify in a fresh process before finishing.
 
 1. Edit `.jl` source files and call `revise` (`action="revise"`) before re-running `eval`.
-2. Call `reset` whenever a struct edit or reload leaves session state inconsistent.
-3. Filter `TestItemRunner` suites while iterating in the warm worker so feedback stays fast.
+2. Method edits reload cleanly with `revise`, while struct reloading requires Revise >= 3.16 with the `revise_structs` preference enabled, so call `reset` after struct edits or whenever session state looks inconsistent.
+3. If the project uses `TestItemRunner`, filter suites while iterating in the warm worker so feedback stays fast.
 
 ```julia
 @run_package_tests filter = ti -> contains(ti.filename, "delay")
