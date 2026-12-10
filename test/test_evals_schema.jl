@@ -128,7 +128,11 @@
                 @test alt === nothing
             else
                 @test alt isa AbstractString
-                @test !isempty(strip(alt))
+                alt_str = strip(alt)
+                @test !isempty(alt_str)
+                @test alt_str != skill
+                @test alt_str == "none" ||
+                    isfile(joinpath(root, "skills", alt_str, "SKILL.md"))
             end
 
             k = (skill, part, st)
@@ -195,11 +199,24 @@
         end
         @test Int(metrics["recommended_k"]) >= 3
 
+        required_rubric_dims = (
+            "final_artefacts",
+            "recovery",
+            "checklist_honesty",
+            "trajectory_audit",
+        )
+
         null_check = tasks_doc["null_agent_sanity_check"]
         @test null_check isa AbstractDict
         @test Float64(null_check["expected_total_score"]) == 0.0
         @test null_check["expected_pass"] === false
         @test !isempty(strip(string(null_check["description"])))
+        null_dim_scores = null_check["dimension_scores"]
+        @test null_dim_scores isa AbstractDict
+        for dim in required_rubric_dims
+            @test haskey(null_dim_scores, dim)
+            @test Float64(null_dim_scores[dim]) == 0.0
+        end
 
         # Collect canonical fixture basenames across all committed skills.
         canonical_files = Set{String}()
@@ -222,13 +239,6 @@
         @test tasks isa AbstractVector
         @test length(tasks) >= length(expected_skills)
 
-        required_rubric_dims = (
-            "final_artefacts",
-            "recovery",
-            "checklist_honesty",
-            "trajectory_audit",
-        )
-
         seen_task_ids = Set{String}()
         covered_skills = Set{String}()
 
@@ -244,7 +254,6 @@
                     "expected_artefacts",
                     "rubric",
                     "pass_threshold",
-                    "null_agent_expected",
                 )
                 @test haskey(t, key)
             end
@@ -280,7 +289,14 @@
             @test artefacts isa AbstractVector
             @test !isempty(artefacts)
             for art in artefacts
-                @test is_windows_safe_relpath(string(art))
+                art_str = string(art)
+                @test is_windows_safe_relpath(art_str)
+                if pskill != "julia-workflow"
+                    lower_art = lowercase(art_str)
+                    @test !endswith(lower_art, ".jl")
+                    @test !endswith(lower_art, ".py")
+                    @test !endswith(lower_art, ".r")
+                end
             end
 
             rubric = t["rubric"]
@@ -300,9 +316,7 @@
                 for crit in criteria
                     @test !isempty(strip(string(crit)))
                 end
-                null_s = Float64(entry["null_agent_score"])
-                @test null_s == 0.0
-                null_weighted_total += w * null_s
+                null_weighted_total += w * Float64(null_dim_scores[dim])
             end
             @test isapprox(total_weight, 1.0; atol = 1.0e-9)
 
@@ -310,11 +324,6 @@
             @test 0.5 <= threshold <= 1.0
             @test null_weighted_total == 0.0
             @test null_weighted_total < threshold
-
-            na = t["null_agent_expected"]
-            @test na isa AbstractDict
-            @test Float64(na["total_score"]) == 0.0
-            @test na["pass"] === false
         end
 
         @test expected_skill_set ⊆ covered_skills
