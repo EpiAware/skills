@@ -31,7 +31,7 @@ If the user chooses EpiAware Julia packages to implement this model, load the `e
    - Where the delay sits inside a joint model (such as simultaneous $R_t$ and delay estimation), isolate the exact delay function imported by both Stage 03 tests and the full model.
 3. **Check algorithmic and statistical scaling ($N$, $T$/$D$, $S$)**.
    - Compare $2N$ latent-event augmentation against marginalised or unique-interval-aggregated likelihoods as $N$ grows.
-     Marginalising primary-event times directly avoids sampling latent timestamps per observation ([primarycensored](https://doi.org/10.5281/zenodo.13632838), [docs](https://primarycensored.epiaware.org/)).
+     Marginalising primary-event times directly avoids sampling latent timestamps per observation ([primarycensored](https://doi.org/10.5281/zenodo.13632838), [docs](https://primarycensored.epinowcast.org/)).
      Aggregate identical `(p_lower, p_upper, s_lower, s_upper, is_right_censored, obs_cutoff)` tuples when $N$ is large.
    - **Time horizon and max lag ($T$, $D$)**: Confirm quadrature or discrete-bin grids scale linearly with unique truncation bounds $D_i$ and capped support $D_{\max}$, not $O(N T)$.
    - **Strata ($S$)**: When stratifying across groups or locations, prefer joint hierarchical partial pooling over independent subgroup fits when strata have small sample sizes, and check parameter dimensionality against sparse-stratum counts.

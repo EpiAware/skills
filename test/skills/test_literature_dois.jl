@@ -33,6 +33,7 @@
             "02-specification-and-scaling.md",
         ) => [
             "https://doi.org/10.5281/zenodo.13632838",
+            "https://primarycensored.epinowcast.org/",
         ],
         joinpath("skills", "delay-distribution", "references", "modelling-pitfalls.md") => [
             "https://doi.org/10.1101/2024.01.12.24301247",
@@ -45,11 +46,6 @@
             "https://doi.org/10.1371/journal.pcbi.1008409",
             "https://doi.org/10.1093/aje/kwt133",
             "https://doi.org/10.1093/aje/kwh255",
-            "https://doi.org/10.12688/wellcomeopenres.16006.2",
-            "https://doi.org/10.1371/journal.pcbi.1011653",
-            "https://doi.org/10.1371/journal.pcbi.1012021",
-        ],
-        joinpath("skills", "rt-estimation", "references", "02-specification.md") => [
             "https://doi.org/10.12688/wellcomeopenres.16006.2",
             "https://doi.org/10.1371/journal.pcbi.1011653",
             "https://doi.org/10.1371/journal.pcbi.1012021",
@@ -87,6 +83,7 @@
                 endswith(fname, ".md") || continue
                 text = read(joinpath(dir, fname), String)
                 @test !occursin("github.com/epinowcast/primarycensored-paper", text)
+                @test !occursin("primarycensored.epiaware.org", text)
                 for m in eachmatch(doi_re, text)
                     url = String(rstrip(m.match, ('.', ',', ';', ':')))
                     @test occursin(valid_doi_re, url)
