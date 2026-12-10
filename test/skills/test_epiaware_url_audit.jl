@@ -11,11 +11,11 @@
     Base.include(audit_mod, script_path)
     A = audit_mod.EpiawareUrlAudit
 
-    @testset "extracts all 10 docs URLs (stable and dev) from skills/epiaware-packages" begin
+    @testset "extracts all 10 package roots and tutorial docs URLs from skills/epiaware-packages" begin
         skill_dir = joinpath(root, "skills", "epiaware-packages")
         refs = A.extract_epiaware_docs_urls(skill_dir)
         urls = Set(r.url for r in refs)
-        expected_urls = Set(
+        expected_root_urls = Set(
             [
                 "https://censoreddistributions.epiaware.org/stable/",
                 "https://composeddistributions.epiaware.org/dev/",
@@ -29,7 +29,9 @@
                 "https://epiaware.org/ScoringRules.jl/stable/",
             ],
         )
-        @test urls == expected_urls
+        @test issubset(expected_root_urls, urls)
+        @test length(urls) >= 14
+        @test length(Set(A.llms_txt_url(u) for u in urls)) == 10
         @test all(r -> !occursin('\\', r.file), refs)
         @test all(r -> startswith(r.file, "references/"), refs)
     end
@@ -172,12 +174,13 @@
             retry_delay = 0.0,
             sleep_fn = noop_sleep,
         )
-        @test length(report_ok.docs_results) == 10
+        n_docs = length(Set(r.url for r in A.extract_epiaware_docs_urls(skill_dir)))
+        @test length(report_ok.docs_results) == n_docs
         @test length(report_ok.llms_results) == 10
         @test A.exit_code(report_ok) == 0
         @test A.exit_code(report_ok; require_llms = true) == 1
         md = A.format_report(report_ok)
-        @test occursin("10/10", md)
+        @test occursin("$(n_docs)/$(n_docs)", md)
         @test occursin("1/10", md)
         @test occursin("llms.txt", md)
 
