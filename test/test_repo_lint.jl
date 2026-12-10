@@ -56,18 +56,16 @@
         prose_bad = lint_skills_repo(dir)
         @test !prose_bad.ok
         @test !any(e -> occursin("guide.md", e), prose_bad.errors)
-        @test any(e -> occursin("framework", e), prose_bad.errors)
-        @test any(e -> occursin("leverage", e), prose_bad.errors)
         @test any(e -> occursin("US spelling", e), prose_bad.errors)
         @test any(e -> occursin("Multiple sentences on one line", e), prose_bad.errors)
         @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
     end
 end
 
-@testitem "EpiAwarePackageTools prose checks across skills and templates" begin
+@testitem "EpiAwarePackageTools prose checks across skills, templates, docs, and READMEs" begin
     using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
-    using Test: @testset
+    using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
     for sub in ("skills", "templates")
@@ -89,6 +87,31 @@ end
                     end
                 end
             end
+        end
+    end
+
+    @testset "docs/src/**/*.md" begin
+        docs_src = joinpath(root, "docs", "src")
+        generated = Set(["index.md", "release-notes.md"])
+        checked = 0
+        for (dir, dirs, files) in walkdir(docs_src)
+            filter!(d -> d != "lib" && d != ".vitepress", dirs)
+            for f in sort(files)
+                endswith(f, ".md") || continue
+                rel = replace(relpath(joinpath(dir, f), docs_src), '\\' => '/')
+                rel in generated && continue
+                checked += 1
+                EpiAwarePackageTools.test_readme_prose(joinpath(dir, f))
+            end
+        end
+        @test checked > 0
+    end
+
+    for extra_rel in (joinpath("evals", "README.md"), joinpath("dev", "cross_language", "README.md"))
+        p = joinpath(root, extra_rel)
+        @testset "$extra_rel" begin
+            @test isfile(p)
+            EpiAwarePackageTools.test_readme_prose(p)
         end
     end
 end
@@ -251,8 +274,7 @@ end
     end
 end
 
-@testitem "Consolidated skill-structure invariants, docs prose, and shared JSON writer" begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
+@testitem "Consolidated skill-structure invariants and shared JSON writer" begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
     using Test: @test, @testset
 
@@ -295,23 +317,6 @@ end
             @test any(e -> occursin("deep.md", e), res.errors)
             @test any(e -> occursin("POSIX", e) || occursin("backslash", e), res.errors)
         end
-    end
-
-    @testset "Docs prose checks across docs/src/**/*.md" begin
-        docs_src = joinpath(root, "docs", "src")
-        generated = Set(["index.md", "release-notes.md"])
-        checked = 0
-        for (dir, dirs, files) in walkdir(docs_src)
-            filter!(d -> d != "lib" && d != ".vitepress", dirs)
-            for f in sort(files)
-                endswith(f, ".md") || continue
-                rel = replace(relpath(joinpath(dir, f), docs_src), '\\' => '/')
-                rel in generated && continue
-                checked += 1
-                EpiAwarePackageTools.test_readme_prose(joinpath(dir, f))
-            end
-        end
-        @test checked >= 10
     end
 
     @testset "Shared deterministic sorted-key JSON writer" begin

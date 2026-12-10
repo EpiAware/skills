@@ -17,7 +17,7 @@ using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, vs
 using Statistics: mean
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
 
 const _WIS_ALPHAS = (
     0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
@@ -1093,11 +1093,6 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     )
 end
 
-function _write_json(path::AbstractString, obj)
-    parentmodule(@__MODULE__)._save_json(path, obj)
-    return nothing
-end
-
 function _stationary_conjugate_summary(
         base,
         eventual::AbstractVector{Int},
@@ -1439,11 +1434,11 @@ function generate_nowcasting_fixtures(
             ),
         ],
     )
-    _write_json(joinpath(data_dir, "manifest.json"), manifest)
+    _save_json(joinpath(data_dir, "manifest.json"), manifest)
 
     t1 = _build_tier1_checks(obs1)
     t1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _write_json(joinpath(t1_dir, "tier1_checks.json"), t1)
+    _save_json(joinpath(t1_dir, "tier1_checks.json"), t1)
 
     function write_t2(
             fname, id, seed, T, active, ev, td, lam, F_true, base, refs, bugs, rules, meta
@@ -1466,7 +1461,7 @@ function generate_nowcasting_fixtures(
             "negative_controls" => bugs,
             "tier2_pass_criteria" => rules,
         )
-        _write_json(joinpath(t2_dir, fname), payload)
+        _save_json(joinpath(t2_dir, fname), payload)
         return nothing
     end
 

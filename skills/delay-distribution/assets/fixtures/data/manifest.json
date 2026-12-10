@@ -22,7 +22,7 @@
       "ascertainment": "complete",
       "file": "data/C2_dic_mixed_windows.csv",
       "id": "C2_dic_mixed_windows",
-      "n_overlapping_windows": 202,
+      "n_overlapping_windows": 182,
       "n_records": 700,
       "primary_event_distribution": "uniform",
       "primary_window": "variable_0.5_to_7.0",
@@ -91,7 +91,7 @@
       "ascertainment": "complete",
       "file": "data/F5_serial_interval_signed.csv",
       "id": "F5_serial_interval_signed",
-      "n_negative_observed_delays": 108,
+      "n_negative_observed_delays": 128,
       "n_records": 800,
       "primary_event_distribution": "uniform",
       "primary_window": "regular_1.0",
@@ -105,6 +105,5 @@
     }
   ],
   "generator": "CensoredDistributions.jl v0.2.22",
-  "s_upper_rule": "CSV files always store the raw unclipped reporting bin upper bound s_upper. For right-truncated fixtures (ascertainment == 'secondary'), users must clip the secondary interval upper bound to min(s_upper, obs_cutoff) before computing bin probability.",
-  "schema_version": "1.0"
+  "s_upper_rule": "CSV files always store the raw unclipped reporting bin upper bound s_upper. For right-truncated fixtures (ascertainment == 'secondary'), users must clip the secondary interval upper bound to min(s_upper, obs_cutoff) before computing bin probability."
 }

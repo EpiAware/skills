@@ -1,5 +1,4 @@
 @testitem "Cross-language (R, Stan, Julia) fixture verification suite" tags = [:cross_language] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -71,8 +70,6 @@
         link_errors = String[]
         EpiAwareSkills._check_markdown_links(readme_path, link_errors)
         @test isempty(link_errors)
-
-        EpiAwarePackageTools.test_readme_prose(readme_path)
 
         txt = read(readme_path, String)
         @test occursin("run_matrix.jl", txt)

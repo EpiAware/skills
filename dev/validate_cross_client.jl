@@ -1,5 +1,6 @@
 # Cross-client manifest, structure, L1 budget, and per-skill isolation validator.
-# Offline checks run inside `Pkg.test()`; live CLI checks run via `--with-cli`.
+# Delegates skill/marketplace structure and L1 budgets to EpiAwareSkills, adding
+# Antigravity manifest checks and optional live CLI isolation checks (--with-cli).
 #
 # Usage:
 #   julia --project=. dev/validate_cross_client.jl
@@ -9,10 +10,8 @@ module CrossClientValidate
 
     using EpiAwareSkills: EpiAwareSkills
 
-    const MAX_SKILL_NAME_CHARS = 64
-    const MAX_SPEC_DESC_CHARS = 1024
-    const MAX_L1_FRONTMATTER_CHARS = 650
-    const MAX_ROUTER_LINES = 50
+    const MAX_L1_FRONTMATTER_CHARS = EpiAwareSkills._MAX_L1_CHARS
+    const MAX_ROUTER_LINES = EpiAwareSkills._MAX_ROUTER_LINES
 
     const _SKIP_DIRS = (".git", "worktrees", "node_modules", "build")
 
@@ -65,17 +64,6 @@ module CrossClientValidate
         val isa AbstractString || return nothing
         s = strip(String(val))
         return isempty(s) ? nothing : String(s)
-    end
-
-    function _discover_skill_dirs(root::AbstractString)::Vector{String}
-        skills_dir = joinpath(root, "skills")
-        isdir(skills_dir) || return String[]
-        found = String[]
-        for entry in sort(readdir(skills_dir))
-            startswith(entry, ".") && continue
-            isdir(joinpath(skills_dir, entry)) && push!(found, entry)
-        end
-        return found
     end
 
     function validate_antigravity_manifests(root::AbstractString)::Vector{String}
@@ -141,195 +129,6 @@ module CrossClientValidate
         end
 
         return errors
-    end
-
-    function validate_claude_marketplace(root::AbstractString)::Vector{String}
-        errors = String[]
-
-        if isfile(joinpath(root, ".claude-plugin", "plugin.json"))
-            push!(
-                errors,
-                "Root .claude-plugin/plugin.json conflicts with strict: false marketplace entries",
-            )
-        end
-
-        mp = _parse_json_file(root, ".claude-plugin/marketplace.json", errors)
-        mp === nothing && return errors
-        if !(mp isa AbstractDict)
-            push!(errors, ".claude-plugin/marketplace.json must be a JSON object")
-            return errors
-        end
-
-        mp_name = _nonempty_string(mp, "name")
-        if mp_name === nothing || !occursin(r"^[a-z0-9-]+$", mp_name)
-            push!(errors, ".claude-plugin/marketplace.json missing valid kebab-case 'name'")
-        end
-        owner = get(mp, "owner", nothing)
-        if !(owner isa AbstractDict) || _nonempty_string(owner, "name") === nothing
-            push!(errors, ".claude-plugin/marketplace.json missing owner.name")
-        end
-
-        plugins = get(mp, "plugins", nothing)
-        if !(plugins isa AbstractVector) || isempty(plugins)
-            push!(errors, ".claude-plugin/marketplace.json must declare a non-empty 'plugins' array")
-            return errors
-        end
-
-        by_name = Dict{String, Any}()
-        for (idx, entry) in enumerate(plugins)
-            if !(entry isa AbstractDict)
-                push!(errors, "Marketplace plugin #$idx must be a JSON object")
-                continue
-            end
-            name = _nonempty_string(entry, "name")
-            if name === nothing
-                push!(errors, "Marketplace plugin #$idx missing non-empty 'name'")
-                continue
-            end
-            if haskey(by_name, name)
-                push!(errors, "Duplicate plugin '$name' in .claude-plugin/marketplace.json")
-            else
-                by_name[name] = entry
-            end
-            if _nonempty_string(entry, "description") === nothing
-                push!(errors, "Marketplace plugin '$name' missing non-empty 'description'")
-            end
-            if _nonempty_string(entry, "source") != "./"
-                push!(errors, "Marketplace plugin '$name' must set source = \"./\"")
-            end
-            if get(entry, "strict", true) !== false
-                push!(errors, "Marketplace plugin '$name' must set strict = false")
-            end
-            skill_paths = get(entry, "skills", nothing)
-            if !(skill_paths isa AbstractVector) || isempty(skill_paths)
-                push!(errors, "Marketplace plugin '$name' must declare a non-empty 'skills' array")
-            else
-                for sp in skill_paths
-                    s = string(sp)
-                    if !startswith(s, "./skills/")
-                        push!(errors, "Marketplace plugin '$name' skill path must start with './skills/': $s")
-                        continue
-                    end
-                    resolved = _resolve_posix_rel(root, s[3:end])
-                    if !_is_inside(resolved, root) || !isfile(joinpath(resolved, "SKILL.md"))
-                        push!(errors, "Marketplace plugin '$name' points to missing skill: $s")
-                    end
-                end
-            end
-        end
-
-        discovered = _discover_skill_dirs(root)
-        for skill in discovered
-            expected = ["./skills/$skill"]
-            if !haskey(by_name, skill)
-                push!(errors, "Missing per-skill plugin '$skill' in .claude-plugin/marketplace.json")
-            else
-                sp = get(by_name[skill], "skills", Any[])
-                if !(sp isa AbstractVector) || collect(string.(sp)) != expected
-                    push!(
-                        errors,
-                        "Per-skill plugin '$skill' must declare skills = [\"./skills/$skill\"]",
-                    )
-                end
-            end
-        end
-
-        if !isempty(discovered)
-            if !haskey(by_name, "epiaware-skills")
-                push!(errors, "Missing bundle plugin 'epiaware-skills' in .claude-plugin/marketplace.json")
-            else
-                b_sp = get(by_name["epiaware-skills"], "skills", Any[])
-                b_set = b_sp isa AbstractVector ? Set(string.(b_sp)) : Set{String}()
-                for skill in discovered
-                    expected_path = "./skills/$skill"
-                    if !(expected_path in b_set)
-                        push!(
-                            errors,
-                            "Bundle plugin 'epiaware-skills' missing '$expected_path'",
-                        )
-                    end
-                end
-            end
-        end
-
-        return errors
-    end
-
-    function validate_agentskills_structure(
-            root::AbstractString;
-            max_router_lines::Int = MAX_ROUTER_LINES,
-            max_l1_chars::Int = MAX_L1_FRONTMATTER_CHARS,
-        )
-        errors = String[]
-        skills = _discover_skill_dirs(root)
-        per_skill = SkillBudget[]
-        total_l1_chars = 0
-
-        for skill in skills
-            sdir = joinpath(root, "skills", skill)
-            skill_md = joinpath(sdir, "SKILL.md")
-            if !isfile(skill_md)
-                push!(errors, "Missing SKILL.md in skills/$skill")
-                continue
-            end
-
-            for (dir, dirs, filenames) in walkdir(sdir)
-                filter!(d -> !(d in _SKIP_DIRS), dirs)
-                for fname in filenames
-                    if fname == "SKILL.md" && normpath(joinpath(dir, fname)) != normpath(skill_md)
-                        rel = replace(relpath(joinpath(dir, fname), sdir), '\\' => '/')
-                        push!(errors, "Nested SKILL.md forbidden: skills/$skill/$rel")
-                    end
-                end
-            end
-
-            text = read(skill_md, String)
-            nlines = length(split(text, '\n'))
-            if nlines > max_router_lines
-                push!(
-                    errors,
-                    "Router skills/$skill/SKILL.md exceeds $max_router_lines lines ($nlines)",
-                )
-            end
-
-            fm = EpiAwareSkills._parse_frontmatter(text)
-            if fm === nothing
-                push!(errors, "Missing YAML frontmatter in skills/$skill/SKILL.md")
-                continue
-            end
-
-            name = get(fm, "name", "")
-            desc = get(fm, "description", "")
-            if name != skill
-                push!(errors, "Frontmatter name '$name' does not match directory '$skill'")
-            end
-            if isempty(name) || length(name) > MAX_SKILL_NAME_CHARS || !occursin(r"^[a-z0-9-]+$", name)
-                push!(errors, "Invalid skill name '$name' in skills/$skill/SKILL.md")
-            end
-            if isempty(desc) || length(desc) > MAX_SPEC_DESC_CHARS
-                push!(
-                    errors,
-                    "Invalid description length ($(length(desc))) in skills/$skill/SKILL.md",
-                )
-            end
-            l1_chars = length(name) + length(desc)
-            total_l1_chars += l1_chars
-            if l1_chars > max_l1_chars
-                push!(
-                    errors,
-                    "L1 frontmatter budget exceeded in skills/$skill/SKILL.md ($l1_chars > $max_l1_chars chars)",
-                )
-            end
-            push!(per_skill, (name = skill, lines = nlines, l1_chars = l1_chars))
-        end
-
-        return (
-            ok = isempty(errors),
-            errors = errors,
-            skills = skills,
-            total_l1_chars = total_l1_chars,
-            per_skill = per_skill,
-        )
     end
 
     function _default_cmd_runner(cmd::Cmd, cwd::AbstractString)::CmdResult
@@ -451,27 +250,46 @@ module CrossClientValidate
     function validate_cross_client(
             root::AbstractString = _default_root();
             with_cli::Bool = false,
-            run_repo_lint::Bool = false,
+            run_repo_lint::Bool = true,
             runner = _default_cmd_runner,
             claude_bin::Union{Nothing, AbstractString} = Sys.which("claude"),
             skills_bin::Union{Nothing, AbstractString} = Sys.which("skills"),
         )
         errors = String[]
         append!(errors, validate_antigravity_manifests(root))
-        append!(errors, validate_claude_marketplace(root))
-        struct_res = validate_agentskills_structure(root)
-        append!(errors, struct_res.errors)
+
+        skills = String[]
+        per_skill = SkillBudget[]
+        total_l1_chars = 0
 
         if run_repo_lint
             lint_res = EpiAwareSkills.lint_skills_repo(root)
             append!(errors, lint_res.errors)
+            skills = lint_res.checked_skills
+            total_l1_chars = lint_res.l1_footprint.total_chars
+            for s in sort(collect(keys(lint_res.l1_footprint.per_skill)))
+                info = lint_res.l1_footprint.per_skill[s]
+                push!(per_skill, (name = s, lines = info.lines, l1_chars = info.chars))
+            end
         end
+
+        sync_res = EpiAwareSkills.sync_skill_manifests(root; check = true)
+        if isempty(skills)
+            skills = sync_res.skills
+        end
+        if !sync_res.ok && !any(e -> occursin("marketplace.json", e), errors)
+            push!(
+                errors,
+                "Stale or non-canonical .claude-plugin/marketplace.json; run EpiAwareSkills.sync_skill_manifests() to regenerate",
+            )
+        end
+
         if with_cli
             append!(
                 errors,
                 validate_cli_tools(
                     root,
-                    struct_res.skills;
+                    skills;
                     runner = runner,
                     claude_bin = claude_bin,
                     skills_bin = skills_bin,
@@ -482,9 +300,9 @@ module CrossClientValidate
         return (
             ok = isempty(errors),
             errors = errors,
-            skills = struct_res.skills,
-            total_l1_chars = struct_res.total_l1_chars,
-            per_skill = struct_res.per_skill,
+            skills = skills,
+            total_l1_chars = total_l1_chars,
+            per_skill = per_skill,
         )
     end
 

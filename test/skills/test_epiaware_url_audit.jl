@@ -1,5 +1,4 @@
 @testitem "epiaware-packages URL and llms.txt audit (offline)" tags = [:skills] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @test_throws, @testset
 
@@ -273,6 +272,5 @@
         @test occursin("dev/audit_epiaware_urls.jl", dev_text)
         @test occursin("epiaware-packages-url-audit.yml", dev_text)
         @test occursin("llms.txt", dev_text)
-        EpiAwarePackageTools.test_readme_prose(dev_doc)
     end
 end

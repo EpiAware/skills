@@ -9,22 +9,18 @@
     include(script_path)
     using .CrossClientValidate: CrossClientValidate
 
-    @testset "Repository offline cross-client contract" begin
+    @testset "Repository offline Antigravity and manifest sync contract" begin
+        @test isempty(CrossClientValidate.validate_antigravity_manifests(root))
         res = CrossClientValidate.validate_cross_client(
             root; with_cli = false, run_repo_lint = false
         )
         @test res.ok
         @test isempty(res.errors)
         @test length(res.skills) >= 7
-        @test res.total_l1_chars > 0
-        @test all(
-            s -> s.lines <= CrossClientValidate.MAX_ROUTER_LINES &&
-                s.l1_chars <= CrossClientValidate.MAX_L1_FRONTMATTER_CHARS,
-            res.per_skill,
-        )
     end
 
     function _write_minimal_repo(dir::AbstractString)
+        write(joinpath(dir, "Project.toml"), "name = \"Demo\"\nversion = \"0.1.0\"\n")
         mkpath(joinpath(dir, "docs", "src", "assets"))
         write(joinpath(dir, "docs", "src", "assets", "logo.svg"), "<svg/>\n")
         write(
@@ -51,6 +47,7 @@
             ---
             name: alpha
             description: Concise test skill for cross-client validation.
+            license: MIT
             ---
 
             # Alpha
@@ -58,33 +55,7 @@
             Single-level router body.
             """,
         )
-        mkpath(joinpath(dir, ".claude-plugin"))
-        write(
-            joinpath(dir, ".claude-plugin", "marketplace.json"),
-            """
-            {
-              "name": "demo-skills",
-              "version": "0.1.0",
-              "owner": {"name": "Demo"},
-              "plugins": [
-                {
-                  "name": "epiaware-skills",
-                  "description": "Bundle",
-                  "source": "./",
-                  "strict": false,
-                  "skills": ["./skills/alpha"]
-                },
-                {
-                  "name": "alpha",
-                  "description": "Single skill",
-                  "source": "./",
-                  "strict": false,
-                  "skills": ["./skills/alpha"]
-                }
-              ]
-            }
-            """,
-        )
+        EpiAwareSkills.sync_skill_manifests(dir)
         return nothing
     end
 
@@ -106,57 +77,18 @@
         end
     end
 
-    @testset "Claude marketplace schema and isolation checks" begin
+    @testset "Delegated lint_skills_repo and sync_skill_manifests checks" begin
         mktempdir() do dir
             _write_minimal_repo(dir)
-            @test isempty(CrossClientValidate.validate_claude_marketplace(dir))
-
-            mkpath(joinpath(dir, "skills", "beta"))
-            write(
-                joinpath(dir, "skills", "beta", "SKILL.md"),
-                "---\nname: beta\ndescription: Beta skill.\n---\n\n# Beta\n",
+            ok_res = CrossClientValidate.validate_cross_client(
+                dir; with_cli = false, run_repo_lint = true
             )
-            write(joinpath(dir, ".claude-plugin", "plugin.json"), "{}\n")
-            write(
-                joinpath(dir, ".claude-plugin", "marketplace.json"),
-                """
-                {
-                  "name": "demo-skills",
-                  "owner": {"name": "Demo"},
-                  "plugins": [
-                    {
-                      "name": "alpha",
-                      "description": "Leaks beta",
-                      "source": "./",
-                      "strict": true,
-                      "skills": ["./skills/alpha", "./skills/beta"]
-                    },
-                    {
-                      "name": "alpha",
-                      "description": "Duplicate name",
-                      "source": "./",
-                      "strict": false,
-                      "skills": ["./skills/alpha"]
-                    }
-                  ]
-                }
-                """,
-            )
-            errs = CrossClientValidate.validate_claude_marketplace(dir)
-            @test any(e -> occursin(".claude-plugin/plugin.json", e), errs)
-            @test any(e -> occursin("Duplicate plugin", e), errs)
-            @test any(e -> occursin("strict = false", e), errs)
-            @test any(e -> occursin("must declare skills = [\"./skills/alpha\"]", e), errs)
-            @test any(e -> occursin("Missing per-skill plugin 'beta'", e), errs)
-        end
-    end
-
-    @testset "agentskills.io discovery and L1 budget checks" begin
-        mktempdir() do dir
-            _write_minimal_repo(dir)
-            ok_res = CrossClientValidate.validate_agentskills_structure(dir)
             @test ok_res.ok
+            @test ok_res.skills == ["alpha"]
+            @test ok_res.total_l1_chars > 0
+            @test length(ok_res.per_skill) == 1
 
+            # Mutate marketplace and exceed router/L1 limits to verify delegation.
             mkpath(joinpath(dir, "skills", "alpha", "nested"))
             write(joinpath(dir, "skills", "alpha", "nested", "SKILL.md"), "# Nested\n")
             long_desc = repeat("word ", 140)
@@ -165,11 +97,20 @@
                 joinpath(dir, "skills", "alpha", "SKILL.md"),
                 "---\nname: alpha\ndescription: $long_desc\n---\n\n$extra_lines",
             )
-            bad_res = CrossClientValidate.validate_agentskills_structure(dir)
+            write(joinpath(dir, ".claude-plugin", "plugin.json"), "{}\n")
+            write(joinpath(dir, ".claude-plugin", "marketplace.json"), "{}\n")
+            bad_res = CrossClientValidate.validate_cross_client(
+                dir; with_cli = false, run_repo_lint = true
+            )
             @test !bad_res.ok
+            @test any(e -> occursin(".claude-plugin/plugin.json", e), bad_res.errors)
             @test any(e -> occursin("Nested SKILL.md", e), bad_res.errors)
-            @test any(e -> occursin("L1 frontmatter", e), bad_res.errors)
-            @test any(e -> occursin("exceeds $(CrossClientValidate.MAX_ROUTER_LINES) lines", e), bad_res.errors)
+            @test any(e -> occursin("Level 1 frontmatter", e), bad_res.errors)
+            @test any(
+                e -> occursin("exceeds $(CrossClientValidate.MAX_ROUTER_LINES) lines", e),
+                bad_res.errors,
+            )
+            @test any(e -> occursin("marketplace.json", e), bad_res.errors)
         end
     end
 

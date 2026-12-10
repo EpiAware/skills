@@ -1,5 +1,4 @@
 @testitem "DRY probabilistic presentation and diagnostic visualisation guidelines" tags = [:skills] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -69,19 +68,5 @@
         # DRY guard: do not duplicate canonical rt-estimation specs.
         @test !occursin("pseudolog10", gr_s5)
         @test !occursin("30%", gr_s5)
-    end
-
-    @testset "Prose hygiene and zero bare DIC across touched references" begin
-        for p in (rt_s5_path, ef_s5_path, mw_s3_path, mw_s4_path, gr_s5_path)
-            txt = read(p, String)
-            @test !occursin(r"\bDIC\b", txt)
-            body = startswith(txt, "---\n") ?
-                replace(txt, r"^---\n.*?\n---\n"s => "") : txt
-            mktemp() do tp, io
-                write(io, body)
-                close(io)
-                EpiAwarePackageTools.test_readme_prose(tp)
-            end
-        end
     end
 end

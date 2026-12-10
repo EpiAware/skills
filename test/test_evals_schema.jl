@@ -1,5 +1,4 @@
 @testitem "Evals schema, stratification, unseen isolation, and prose hygiene" tags = [:evals] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -343,8 +342,6 @@
         link_errors = String[]
         EpiAwareSkills._check_markdown_links(readme_path, link_errors)
         @test isempty(link_errors)
-
-        EpiAwarePackageTools.test_readme_prose(readme_path)
 
         readme_text = read(readme_path, String)
         @test occursin("triggers.json", readme_text)

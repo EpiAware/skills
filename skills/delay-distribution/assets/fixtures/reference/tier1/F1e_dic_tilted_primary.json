@@ -34,16 +34,16 @@
   },
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": 30.8020605164,
-    "delta_ll_a_minus_c": 19.4461744621,
-    "ll_a": -1555.79913062,
-    "ll_b": -1586.60119113,
-    "ll_c": -1575.24530508
+    "delta_ll_a_minus_b": 27.7657159363,
+    "delta_ll_a_minus_c": 12.5493038887,
+    "ll_a": -1577.87245393,
+    "ll_b": -1605.63816986,
+    "ll_c": -1590.42175782
   },
   "eval_points": {
     "theta_a": {
       "family": "Gamma",
-      "grad_loglik": [52.6542771762, 54.4985872634],
+      "grad_loglik": [58.3115852451, 70.2722310647],
       "grad_param_names": ["shape", "scale"],
       "params": {
         "rate": 0.555555555556,
@@ -53,7 +53,7 @@
     },
     "theta_b": {
       "family": "Gamma",
-      "grad_loglik": [-88.3140548755, -225.446851753],
+      "grad_loglik": [-82.2021584679, -200.404917095],
       "grad_param_names": ["shape", "scale"],
       "params": {
         "rate": 0.714285714286,
@@ -63,7 +63,7 @@
     },
     "theta_c": {
       "family": "Gamma",
-      "grad_loglik": [-89.6352067109, -106.422702664],
+      "grad_loglik": [-83.7449808525, -95.920032076],
       "grad_param_names": ["shape", "scale"],
       "params": {
         "rate": 0.454545454545,

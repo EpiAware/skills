@@ -1,5 +1,4 @@
 @testitem "community authoring rubric, walkthroughs, and v1.0 governance docs" tags = [:skills] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -16,10 +15,9 @@
         "nowcast-to-evaluation.md",
     )
 
-    @testset "all authoring and walkthrough docs exist and pass prose checks" begin
+    @testset "all authoring and walkthrough docs exist" begin
         for path in (authoring_doc, wt_delay_rt, wt_nowcast_eval)
             @test isfile(path)
-            EpiAwarePackageTools.test_readme_prose(path)
         end
     end
 
