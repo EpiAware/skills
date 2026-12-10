@@ -16,6 +16,10 @@
 
 using TestItemRunner
 
+# Run :quality checks on Linux only in CI (Aqua, ExplicitImports, JET, Runic,
+# and doctests are OS-independent), while always running them locally.
+_linux_or_local() = !(get(ENV, "CI", "") == "true" && !Sys.islinux())
+
 if "skip_quality" in ARGS
     @run_package_tests filter = ti -> !(:quality in ti.tags) && !(:ad in ti.tags)
 elseif "quality_only" in ARGS
@@ -23,5 +27,6 @@ elseif "quality_only" in ARGS
 elseif "readme_only" in ARGS
     @run_package_tests filter = ti -> :readme in ti.tags
 else
-    @run_package_tests filter = ti -> !(:ad in ti.tags)
+    run_quality = _linux_or_local()
+    @run_package_tests filter = ti -> (run_quality || !(:quality in ti.tags)) && !(:ad in ti.tags)
 end

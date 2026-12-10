@@ -53,7 +53,7 @@
   "tasks": [
     {
       "id": "task-delay-unseen-01",
-      "title": "Unseen secondary-ascertained VHF onset-to-death linelist with DIC, wide recall windows, and right truncation",
+      "title": "Unseen secondary-ascertained VHF onset-to-death linelist with double interval censoring, wide recall windows, and right truncation",
       "primary_skill": "delay-distribution",
       "skills": [
         "delay-distribution"

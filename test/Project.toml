@@ -1,6 +1,5 @@
 [deps]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
-BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
@@ -8,12 +7,10 @@ ExplicitImports = "7d51a73a-1435-4ff3-83d9-f097790105c7"
 Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
-TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 EpiAwareSkills = "543c4f64-c707-4d21-990a-b8bae78839ae"
 
 [compat]
 Aqua = "0.8"
-BenchmarkTools = "1.4"
 Documenter = "1"
 Downloads = "1"
 EpiAwarePackageTools = "0.5"
@@ -21,7 +18,6 @@ ExplicitImports = "1.6"
 Pkg = "1"
 Test = "1"
 TestItemRunner = "1.3"
-TestItems = "1"
 
 [sources]
 EpiAwareSkills = {path = ".."}

@@ -7,26 +7,10 @@
     skill_md = joinpath(skill_dir, "SKILL.md")
     refs_dir = joinpath(skill_dir, "references")
 
-    @test isfile(skill_md)
-    @test isdir(refs_dir)
-    @test length(readlines(skill_md)) <= 50
-
     content = read(skill_md, String)
-    fm_match = match(r"\A---\n(.*?)\n---\n"s, content)
-    @test fm_match !== nothing
-    frontmatter = fm_match.captures[1]
-
-    @test occursin(r"^name:\s*modelling-workflow$"m, frontmatter)
-    @test occursin(r"^license:\s*MIT$"m, frontmatter)
-    @test occursin(r"Do not use"i, frontmatter)
-    @test !occursin(r"^disable-model-invocation:"m, frontmatter)
-    @test !occursin(r"^user-invocable:"m, frontmatter)
-    @test length(frontmatter) <= 750
-
-    desc_match = match(r"^description:\s*(.*?)(?=^[a-z0-9_-]+:|\z)"ms, frontmatter)
-    @test desc_match !== nothing
-    desc_clean = replace(strip(String(desc_match.captures[1])), r"\s+" => " ")
-    @test length(desc_clean) <= 650
+    fm = EpiAwareSkills._parse_frontmatter(content)
+    @test fm !== nothing
+    @test occursin(r"Do not use"i, get(fm, "description", ""))
 
     expected_stages = (
         "references/01-question-and-dags.md",
@@ -40,15 +24,6 @@
             "references/skill-routing-and-handoffs.md",
         ],
     )
-
-    linked_refs = Set{String}()
-    for m in eachmatch(r"\]\((references/[^)]+)\)", content)
-        rel = String(m.captures[1])
-        push!(linked_refs, rel)
-        @test isfile(joinpath(skill_dir, rel))
-        @test count(==('/'), rel) == 1
-    end
-    @test linked_refs == expected_refs
 
     actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
     @test actual_refs == expected_refs

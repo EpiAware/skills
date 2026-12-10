@@ -1,4 +1,4 @@
-@testitem "Cross-language (R, Stan, Julia) fixture verification suite" tags = [:cross_language] begin
+@testitem "Cross-language (R, Stan, Julia) fixture verification suite" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 

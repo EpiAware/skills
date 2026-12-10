@@ -210,17 +210,20 @@ false` entries deterministic.
 - `NamedTuple`: `(ok::Bool, changed::Bool, path::String, skills::Vector{String})`.
 
 # Examples
-```julia
-mktempdir() do dir
-    write(joinpath(dir, "Project.toml"), "name = \\"Demo\\"\\nversion = \\"0.1.0\\"\\n")
-    mkpath(joinpath(dir, "skills", "demo"))
-    write(
-        joinpath(dir, "skills", "demo", "SKILL.md"),
-        "---\\nname: demo\\ndescription: Demo skill.\\n---\\n\\n# Demo\\n",
-    )
-    res = sync_skill_manifests(dir)
-    res.ok && res.skills == ["demo"]
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           write(joinpath(dir, "Project.toml"), "name = \\"Demo\\"\\nversion = \\"0.1.0\\"\\n")
+           mkpath(joinpath(dir, "skills", "demo"))
+           write(
+               joinpath(dir, "skills", "demo", "SKILL.md"),
+               "---\\nname: demo\\ndescription: Demo skill.\\n---\\n\\n# Demo\\n",
+           )
+           res = sync_skill_manifests(dir)
+           res.ok && res.skills == ["demo"]
+       end
+true
 ```
 """
 function sync_skill_manifests(
@@ -460,11 +463,15 @@ Run [`sync_skill_manifests`](@ref) afterwards to regenerate
 - `NamedTuple`: `(skill::String, kind::Symbol, created::Vector{String})`.
 
 # Examples
-```julia
-mktempdir() do dir
-    res = scaffold_skill("demo-domain"; root = dir)
-    res.skill == "demo-domain" && isfile(joinpath(dir, "skills", "demo-domain", "SKILL.md"))
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           res = scaffold_skill("demo-domain"; root = dir)
+           res.skill == "demo-domain" &&
+               isfile(joinpath(dir, "skills", "demo-domain", "SKILL.md"))
+       end
+true
 ```
 """
 function scaffold_skill(

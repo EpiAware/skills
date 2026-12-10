@@ -1,42 +1,14 @@
-@testitem "forecast-evaluation skill lint and fixture parity" setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "forecast-evaluation skill lint and fixture parity" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
     root = pkgdir(EpiAwareSkills)
     skill_dir = joinpath(root, "skills", "forecast-evaluation")
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
-    @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
 
-    # Router line count budget (<= 50 lines) and pinned SHA256SUMS digest.
-    router_text = read(joinpath(skill_dir, "SKILL.md"), String)
-    router_lines = split(chomp(router_text), '\n')
-    @test length(router_lines) <= 50
-    sums_digest = bytes2hex(EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS"))))
-    @test occursin(sums_digest, router_text)
-
-    # Regenerate fixtures into a temp directory and assert parity.
-    mktempdir() do tmp
-        EpiAwareSkills.ForecastEvaluationFixtures.generate(tmp)
-        for sub in ("data", joinpath("reference", "tier1"), joinpath("reference", "tier2"))
-            gen_sub = joinpath(tmp, sub)
-            ref_sub = joinpath(fixtures_dir, sub)
-            gen_files = sort(readdir(gen_sub))
-            ref_files = sort(readdir(ref_sub))
-            @test gen_files == ref_files
-            for fname in gen_files
-                gen_path = joinpath(gen_sub, fname)
-                ref_path = joinpath(ref_sub, fname)
-                if endswith(fname, ".json")
-                    @test _json_approx_equal(
-                        EpiAwareSkills.JSON.parse(read(gen_path, String)),
-                        EpiAwareSkills.JSON.parse(read(ref_path, String)),
-                    )
-                else
-                    @test read(gen_path) == read(ref_path)
-                end
-            end
-        end
-    end
+    SkillTestHelpers.assert_fixture_parity(
+        EpiAwareSkills.ForecastEvaluationFixtures, fixtures_dir
+    )
 
     # Assert key statistical and anti-reward-hacking invariants from committed JSONs.
     t1 = EpiAwareSkills.JSON.parse(
@@ -125,19 +97,5 @@
         string(round(mat["calibrated"]["crps_edf"]; sigdigits = 4)),
         string(round(mat["overconfident"]["czado_pit_outer_mass"]; sigdigits = 4)),
     ]
-    visible_files = String[
-        joinpath(skill_dir, "SKILL.md"),
-        joinpath(fixtures_dir, "README.md"),
-        joinpath(fixtures_dir, "data", "manifest.json"),
-    ]
-    refs_dir = joinpath(skill_dir, "references")
-    for fname in readdir(refs_dir)
-        endswith(fname, ".md") && push!(visible_files, joinpath(refs_dir, fname))
-    end
-    for fpath in visible_files
-        txt = read(fpath, String)
-        for probe in leak_probes
-            @test !occursin(probe, txt)
-        end
-    end
+    SkillTestHelpers.assert_no_truth_leaks(skill_dir, leak_probes)
 end

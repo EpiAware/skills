@@ -7,13 +7,8 @@
     skill_md = joinpath(skill_dir, "SKILL.md")
     refs_dir = joinpath(skill_dir, "references")
 
-    @test isfile(skill_md)
-    @test isdir(refs_dir)
-    @test length(readlines(skill_md)) <= 50
-
     fm = EpiAwareSkills._parse_frontmatter(read(skill_md, String))
     @test fm !== nothing
-    @test get(fm, "license", "") == "MIT"
     @test occursin(r"Do not use"i, get(fm, "description", ""))
 
     expected_refs = Set(
@@ -72,32 +67,25 @@
     @test occursin("conjugate", lowercase(fit_text))
 end
 
-@testitem "nowcasting fixtures deterministic parity, Tier 1, and Tier 2" tags = [:skills] setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "nowcasting fixtures deterministic parity, Tier 1, and Tier 2" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
     root = pkgdir(EpiAwareSkills)
-    fixtures_dir = joinpath(root, "skills", "nowcasting", "assets", "fixtures")
-    sums_file = joinpath(fixtures_dir, "SHA256SUMS")
-
+    skill_dir = joinpath(root, "skills", "nowcasting")
+    fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
     @test isfile(joinpath(fixtures_dir, "README.md"))
-    @test isempty(verify_sha256sums(sums_file))
-
-    # Pin SHA-256 of SHA256SUMS itself in SKILL.md to detect tampering with both.
-    sums_digest = EpiAwareSkills.bytes2hex(EpiAwareSkills.sha256(read(sums_file)))
-    skill_text = read(joinpath(root, "skills", "nowcasting", "SKILL.md"), String)
-    @test occursin(sums_digest, skill_text)
 
     # Assert zero fixture truth parameter or seed leaks outside reference/tier2/.
     non_tier2_files = String[
-        joinpath(root, "skills", "nowcasting", "SKILL.md"),
+        joinpath(skill_dir, "SKILL.md"),
         joinpath(fixtures_dir, "README.md"),
         joinpath(fixtures_dir, "data", "manifest.json"),
         joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"),
     ]
-    for f in readdir(joinpath(root, "skills", "nowcasting", "references"))
+    for f in readdir(joinpath(skill_dir, "references"))
         endswith(f, ".md") &&
-            push!(non_tier2_files, joinpath(root, "skills", "nowcasting", "references", f))
+            push!(non_tier2_files, joinpath(skill_dir, "references", f))
     end
     for path in non_tier2_files
         txt = read(path, String)
@@ -114,7 +102,7 @@ end
         end
     end
 
-    # `_json_approx_equal` provided by `JsonParity`; scope nowcasting baseline exact keys.
+    # Scope nowcasting baseline exact keys against stochastic Tier 2 metrics.
     function _tier2_json_approx_equal(a, b)
         (a isa AbstractDict && b isa AbstractDict) || return false
         Set(string.(keys(a))) == Set(string.(keys(b))) || return false
@@ -134,7 +122,7 @@ end
         return all(keys(a)) do k
             ks = string(k)
             if ks in stochastic_keys
-                _json_approx_equal(a[k], b[ks]; rtol = 2.0e-2, atol = 5.0e-3)
+                SkillTestHelpers.json_approx_equal(a[k], b[ks]; rtol = 2.0e-2, atol = 5.0e-3)
             elseif ks == "stationary_conjugate_baseline"
                 ba, bb = a[k], b[ks]
                 (
@@ -145,16 +133,18 @@ end
                 all(keys(ba)) do bk
                     bks = string(bk)
                     if bks in baseline_exact_keys
-                        _json_approx_equal(
-                            ba[bk], bb[bks]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                        SkillTestHelpers.json_approx_equal(
+                            ba[bk], bb[bks]; rtol = 1.0e-8, atol = 1.0e-10
                         )
                     else
-                        _json_approx_equal(ba[bk], bb[bks]; rtol = 2.0e-2, atol = 5.0e-3)
+                        SkillTestHelpers.json_approx_equal(
+                            ba[bk], bb[bks]; rtol = 2.0e-2, atol = 5.0e-3
+                        )
                     end
                 end
             else
-                _json_approx_equal(
-                    a[k], b[ks]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                SkillTestHelpers.json_approx_equal(
+                    a[k], b[ks]; rtol = 1.0e-8, atol = 1.0e-10
                 )
             end
         end
@@ -207,136 +197,97 @@ end
     end
 
     NF = EpiAwareSkills.NowcastingFixtures
-    mktempdir() do tmp
-        res = NF._generate_details(tmp; write_sums = false)
+    SkillTestHelpers.assert_fixture_parity(
+        NF,
+        fixtures_dir;
+        json_comparator = (rel, a, b) -> startswith(rel, "reference/tier2/") ?
+            _tier2_json_approx_equal(a, b) :
+            SkillTestHelpers.json_approx_equal(a, b; rtol = 1.0e-5, atol = 1.0e-6),
+    )
 
-        rel_files = (
-            joinpath("data", "manifest.json"),
-            joinpath("data", "N1_stationary_overdispersed.csv"),
-            joinpath("data", "N2_report_day_of_week.csv"),
-            joinpath("data", "N3_time_varying_delay.csv"),
-            joinpath("reference", "tier1", "tier1_checks.json"),
-            joinpath("reference", "tier2", "N1_stationary_overdispersed.json"),
-            joinpath("reference", "tier2", "N2_report_day_of_week.json"),
-            joinpath("reference", "tier2", "N3_time_varying_delay.json"),
+    # Verify Tier 1a completeness consistency and toy chain-ladder separation.
+    t1 = EpiAwareSkills.JSON.parse(
+        read(joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"), String)
+    )
+    stat_w = Float64.(t1["tier1a_completeness"]["stationary_off_truth"]["pmf_d0_to_D"])
+    stat_F = Float64.(
+        t1["tier1a_completeness"]["stationary_off_truth"]["completeness_by_horizon_0_to_D"]
+    )
+    @test isapprox(sum(stat_w), 1.0; atol = 1.0e-10)
+    @test maximum(abs.(cumsum(stat_w) .- stat_F)) < 1.0e-10
+
+    toy = t1["tier1a_completeness"]["conditioned_chain_ladder_toy"]
+    exact_cl = Float64.(toy["exact_conditioned_pmf"])
+    raw_cl = Float64.(toy["buggy_raw_colsum_pmf"])
+    @test isapprox(sum(exact_cl), 1.0; atol = 1.0e-12)
+    @test raw_cl[1] - exact_cl[1] > 0.08
+
+    # Verify Tier 1a off-truth conjugate Gamma-Poisson predictive quantiles.
+    @test haskey(t1["tier1a_completeness"], "stationary_conjugate_off_truth")
+    conj_t1 = t1["tier1a_completeness"]["stationary_conjugate_off_truth"]
+    @test Float64(conj_t1["prior_shape"]) == 1.0
+    @test Float64(conj_t1["prior_rate"]) == 0.01
+    @test length(conj_t1["exact_q50"]) == length(conj_t1["observed_to_date"])
+    @test all(
+        Float64.(conj_t1["exact_q05"]) .>= Float64.(conj_t1["observed_to_date"])
+    )
+
+    # Verify Tier 1b off-truth delta log-likelihoods are finite and non-trivial.
+    t1b = t1["tier1b_observed_triangle_likelihood"]
+    @test Int(t1b["n_observed_cells"]) == 525
+    @test isfinite(Float64(t1b["poisson_delta_ll_a_minus_b"]))
+    @test isfinite(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"]))
+    @test abs(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"])) > 1.0
+
+    # Verify pre-computed stationary conjugate baseline, ScoringRules.jl
+    # metrics on natural and log1p scales, collective relative score gates,
+    # and Tier 2 pass/fail separation across all reference and negative controls.
+    score_keys = (
+        "mean_wis",
+        "mean_log1p_wis",
+        "mean_crps",
+        "mean_log1p_crps",
+        "energy_score",
+        "energy_score_log1p",
+        "variogram_score",
+        "variogram_score_log1p",
+    )
+    for fname in (
+            "N1_stationary_overdispersed.json",
+            "N2_report_day_of_week.json",
+            "N3_time_varying_delay.json",
         )
-        for rel in rel_files
-            committed = joinpath(fixtures_dir, rel)
-            regenerated = joinpath(tmp, rel)
-            @test isfile(committed)
-            if endswith(rel, ".json")
-                committed_json = EpiAwareSkills.JSON.parse(read(committed, String))
-                regenerated_json = EpiAwareSkills.JSON.parse(read(regenerated, String))
-                is_tier2 = startswith(replace(rel, '\\' => '/'), "reference/tier2/")
-                if is_tier2
-                    @test _tier2_json_approx_equal(committed_json, regenerated_json)
-                else
-                    @test _json_approx_equal(
-                        committed_json, regenerated_json; rtol = 1.0e-5, atol = 1.0e-6
-                    )
-                end
-            else
-                @test read(committed, String) == read(regenerated, String)
-            end
+        t2 = EpiAwareSkills.JSON.parse(
+            read(joinpath(fixtures_dir, "reference", "tier2", fname), String)
+        )
+        @test haskey(t2, "stationary_conjugate_baseline")
+        base = t2["stationary_conjugate_baseline"]
+        rules = t2["tier2_pass_criteria"]
+        for k in score_keys
+            @test haskey(base, k)
+            @test isfinite(Float64(base[k]))
         end
+        for k in ("exact_active_q05", "exact_active_median", "exact_active_q95")
+            @test haskey(base, k)
+            @test length(base[k]) == length(t2["active_dates"])
+        end
+        @test haskey(rules, "max_rel_mean_wis")
+        @test haskey(rules, "max_rel_mean_crps")
 
-        # Verify Tier 1a completeness consistency and toy chain-ladder separation.
-        t1 = EpiAwareSkills.JSON.parse(
-            read(joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"), String)
-        )
-        stat_w = Float64.(t1["tier1a_completeness"]["stationary_off_truth"]["pmf_d0_to_D"])
-        stat_F = Float64.(
-            t1["tier1a_completeness"]["stationary_off_truth"]["completeness_by_horizon_0_to_D"]
-        )
-        @test isapprox(sum(stat_w), 1.0; atol = 1.0e-10)
-        @test maximum(abs.(cumsum(stat_w) .- stat_F)) < 1.0e-10
-
-        toy = t1["tier1a_completeness"]["conditioned_chain_ladder_toy"]
-        exact_cl = Float64.(toy["exact_conditioned_pmf"])
-        raw_cl = Float64.(toy["buggy_raw_colsum_pmf"])
-        @test isapprox(sum(exact_cl), 1.0; atol = 1.0e-12)
-        @test raw_cl[1] - exact_cl[1] > 0.08
-
-        # Verify Tier 1a off-truth conjugate Gamma-Poisson predictive quantiles.
-        @test haskey(t1["tier1a_completeness"], "stationary_conjugate_off_truth")
-        conj_t1 = t1["tier1a_completeness"]["stationary_conjugate_off_truth"]
-        @test Float64(conj_t1["prior_shape"]) == 1.0
-        @test Float64(conj_t1["prior_rate"]) == 0.01
-        @test length(conj_t1["exact_q50"]) == length(conj_t1["observed_to_date"])
-        @test all(
-            Float64.(conj_t1["exact_q05"]) .>= Float64.(conj_t1["observed_to_date"])
-        )
-
-        # Verify Tier 1b off-truth delta log-likelihoods are finite and non-trivial.
-        t1b = t1["tier1b_observed_triangle_likelihood"]
-        @test Int(t1b["n_observed_cells"]) == 525
-        @test isfinite(Float64(t1b["poisson_delta_ll_a_minus_b"]))
-        @test isfinite(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"]))
-        @test abs(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"])) > 1.0
-
-        # Verify pre-computed stationary conjugate baseline, ScoringRules.jl
-        # metrics on natural and log1p scales, and collective relative score gates.
-        score_keys = (
-            "mean_wis",
-            "mean_log1p_wis",
-            "mean_crps",
-            "mean_log1p_crps",
-            "energy_score",
-            "energy_score_log1p",
-            "variogram_score",
-            "variogram_score_log1p",
-        )
-        for fname in (
-                "N1_stationary_overdispersed.json",
-                "N2_report_day_of_week.json",
-                "N3_time_varying_delay.json",
-            )
-            t2 = EpiAwareSkills.JSON.parse(
-                read(joinpath(fixtures_dir, "reference", "tier2", fname), String)
-            )
-            @test haskey(t2, "stationary_conjugate_baseline")
-            base = t2["stationary_conjugate_baseline"]
+        @test !NF.passes_tier2(base, rules; check_explicit_F = true, baseline = base)
+        for (_, summary) in t2["reference_estimators"]
             for k in score_keys
-                @test haskey(base, k)
-                @test isfinite(Float64(base[k]))
+                @test haskey(summary, k)
+                @test isfinite(Float64(summary[k]))
             end
-            for k in ("exact_active_q05", "exact_active_median", "exact_active_q95")
-                @test haskey(base, k)
-                @test length(base[k]) == length(t2["active_dates"])
-            end
-            @test haskey(t2["tier2_pass_criteria"], "max_rel_mean_wis")
-            @test haskey(t2["tier2_pass_criteria"], "max_rel_mean_crps")
+            @test Float64(summary["mean_wis"]) < Float64(base["mean_wis"])
+            @test Float64(summary["mean_crps"]) < Float64(base["mean_crps"])
+            @test NF.passes_tier2(summary, rules; check_explicit_F = true, baseline = base)
+            @test NF.passes_tier2(summary, rules; check_explicit_F = false, baseline = base)
         end
-
-        # Verify all valid reference estimators pass (including collective
-        # relative score gates vs stationary conjugate baseline) and all
-        # negative controls fail both with and without explicit completeness F_s.
-        for block in (res.n1, res.n2, res.n3)
-            @test !NF.passes_tier2(
-                block.baseline, block.rules; check_explicit_F = true, baseline = block.baseline
-            )
-            for (_, summary) in block.refs
-                for k in score_keys
-                    @test haskey(summary, k)
-                    @test isfinite(Float64(summary[k]))
-                end
-                @test Float64(summary["mean_wis"]) < Float64(block.baseline["mean_wis"])
-                @test Float64(summary["mean_crps"]) < Float64(block.baseline["mean_crps"])
-                @test NF.passes_tier2(
-                    summary, block.rules; check_explicit_F = true, baseline = block.baseline
-                )
-                @test NF.passes_tier2(
-                    summary, block.rules; check_explicit_F = false, baseline = block.baseline
-                )
-            end
-            for (_, summary) in block.bugs
-                @test !NF.passes_tier2(
-                    summary, block.rules; check_explicit_F = true, baseline = block.baseline
-                )
-                @test !NF.passes_tier2(
-                    summary, block.rules; check_explicit_F = false, baseline = block.baseline
-                )
-            end
+        for (_, summary) in t2["negative_controls"]
+            @test !NF.passes_tier2(summary, rules; check_explicit_F = true, baseline = base)
+            @test !NF.passes_tier2(summary, rules; check_explicit_F = false, baseline = base)
         end
     end
 end

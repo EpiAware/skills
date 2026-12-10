@@ -1,4 +1,4 @@
-@testitem "Skills repository lint and SHA256 helpers" tags = [:lint] begin
+@testitem "Skills repository lint and SHA256 helpers" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, verify_sha256sums,
         write_sha256sums
     using Test: @test
@@ -63,34 +63,13 @@
     end
 
     mktempdir() do dir
-        write(joinpath(dir, "plugin.json"), "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n")
-        mkpath(joinpath(dir, ".agents"))
-        write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
-        mkpath(joinpath(dir, ".claude-plugin"))
-        write(
-            joinpath(dir, ".claude-plugin", "marketplace.json"),
-            "{\"name\":\"demo\",\"version\":\"0.1.0\",\"plugins\":[]}\n",
-        )
+        SkillTestHelpers.make_minimal_repo(dir; skill_name = "demo", sync_manifests = true)
         sdir = joinpath(dir, "skills", "demo")
         fdir = joinpath(sdir, "assets", "fixtures")
         mkpath(joinpath(fdir, "data"))
         write(joinpath(fdir, "data", "obs.csv"), "id,x\n1,2.0\n")
         sums = write_sha256sums(fdir)
         sums_digest = bytes2hex(EpiAwareSkills.sha256(read(sums)))
-        write(
-            joinpath(sdir, "SKILL.md"),
-            """
-            ---
-            name: demo
-            description: Demo skill with unpinned fixture checksums.
-            license: MIT
-            ---
-
-            # Demo
-
-            Missing pinned checksum digest.
-            """,
-        )
         unpinned = lint_skills_repo(dir)
         @test !unpinned.ok
         @test any(
@@ -100,7 +79,7 @@
     end
 end
 
-@testitem "EpiAwarePackageTools prose checks across skills, templates, docs, and READMEs" begin
+@testitem "EpiAwarePackageTools prose checks across skills, templates, docs, and READMEs" tags = [:lint] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
@@ -154,7 +133,7 @@ end
     end
 end
 
-@testitem "Standardised fixture generator submodule entry points" begin
+@testitem "Standardised fixture generator submodule entry points" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -175,7 +154,7 @@ end
     @test !occursin("FastGaussQuadrature =", cal_project)
 end
 
-@testitem "Manifest version sync with Project.toml" begin
+@testitem "Manifest version sync with Project.toml" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: lint_skills_repo
     using Test: @test
 
@@ -193,12 +172,13 @@ end
             }
             """,
         )
-        write(joinpath(dir, "Project.toml"), project_toml)
-        write(joinpath(dir, "plugin.json"), plugin_json)
-        mkpath(joinpath(dir, ".agents"))
-        write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
-        mkpath(joinpath(dir, ".claude-plugin"))
-        write(joinpath(dir, ".claude-plugin", "marketplace.json"), marketplace_json)
+        SkillTestHelpers.make_minimal_repo(
+            dir;
+            project_toml = project_toml,
+            plugin_json = plugin_json,
+            agents_skills_json = "{\"entries\":[]}\n",
+            marketplace_json = marketplace_json,
+        )
         return nothing
     end
 
@@ -300,21 +280,16 @@ end
     end
 end
 
-@testitem "Consolidated skill-structure invariants and shared JSON writer" begin
+@testitem "Consolidated skill-structure invariants and shared JSON writer" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
     using Test: @test, @testset
 
-    root = pkgdir(EpiAwareSkills)
-
     @testset "Portable frontmatter allowlist and one-level-deep reference links" begin
         mktempdir() do dir
-            write(joinpath(dir, "plugin.json"), "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n")
-            mkpath(joinpath(dir, ".agents"))
-            write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
-            mkpath(joinpath(dir, ".claude-plugin"))
-            write(
-                joinpath(dir, ".claude-plugin", "marketplace.json"),
-                "{\"name\":\"demo\",\"plugins\":[]}\n",
+            SkillTestHelpers.make_minimal_repo(
+                dir;
+                agents_skills_json = "{\"entries\":[]}\n",
+                marketplace_json = "{\"name\":\"demo\",\"plugins\":[]}\n",
             )
             sdir = joinpath(dir, "skills", "demo")
             mkpath(joinpath(sdir, "references", "sub"))
@@ -415,7 +390,7 @@ end
     @test checked[] > 0
 end
 
-@testitem "README lists every shipped skill" tags = [:skills] begin
+@testitem "README lists every shipped skill" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 

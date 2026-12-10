@@ -1,4 +1,4 @@
-@testitem "modular per-skill installation manifests and docs" tags = [:skills] begin
+@testitem "modular per-skill installation manifests and docs" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
