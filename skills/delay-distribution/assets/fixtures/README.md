@@ -39,8 +39,8 @@ Every fixture shares seven plain columns:
 | ID | Group | Regime Trigger | Observable Design |
 | :--- | :--- | :--- | :--- |
 | `C1_dic_daily_short` | Core | Mandatory baseline for all models | Daily $w_P=1, w_S=1$, short skewed positive delay, $N=800$. |
-| `C2_dic_mixed_windows` | Core | Unequal, variable, or overlapping windows | Mixed $w_P \in \{0.5..7\}$, $w_S \in \{0.5..7\}$, arbitrary phases and overlaps, $N=700$. |
-| `C3_rcens_dic` | Core | Primary-ascertained right-censored cohort | Daily windows, $P_L \in 0..11$, cutoff $T=12$, right-censored records present, $N=600$. |
+| `C2_dic_mixed_windows` | Core | Unequal, variable, or overlapping windows | Mixed $w_P \in \{0.5..7\}$, $w_S \in \{0.5..7\}$, arbitrary phases and overlaps, $N=1400$. |
+| `C3_rcens_dic` | Core | Primary-ascertained right-censored cohort | Daily windows, $P_L \in 0..11$, cutoff $T=12$, right-censored records present, $N=2400$. |
 | `C4_outbreak_trunc_partial` | Core | Right-truncated or growing-outbreak analysis | Secondary-ascertained at $T=16$, growth $r=0.22$/day, $w_P=1$, calendar 3-day $w_S=3$ with partial final bin `[15, 18)`, $N=800$. |
 | `F1e_dic_tilted_primary` | Optional | Wide primary windows under rapid growth | Weekly primary $w_P=7$ with exponential tilt $r=0.25$/day, daily $w_S=1$, $N=600$. |
 | `F5_serial_interval_signed` | Optional | Serial intervals allowing negative values | Daily $w_P=1, w_S=1$ with negative observed delays $S_L < P_L$, $N=800$. |

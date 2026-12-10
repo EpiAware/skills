@@ -5,16 +5,16 @@
   },
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": 50.1573754248,
-    "delta_ll_a_minus_c": 28.0254344677,
-    "ll_a": -1310.49521343,
-    "ll_b": -1360.65258885,
-    "ll_c": -1338.52064789
+    "delta_ll_a_minus_b": 86.4438393038,
+    "delta_ll_a_minus_c": 22.6387907199,
+    "ll_a": -2686.09499309,
+    "ll_b": -2772.53883239,
+    "ll_c": -2708.73378381
   },
   "eval_points": {
     "theta_a": {
       "family": "LogNormal",
-      "grad_loglik": [336.181320676,-78.3366309556],
+      "grad_loglik": [723.724095607,47.6094246864],
       "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.1,
@@ -23,7 +23,7 @@
     },
     "theta_b": {
       "family": "LogNormal",
-      "grad_loglik": [-806.783922548,670.458380481],
+      "grad_loglik": [-1418.74228231,1480.90888488],
       "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.7,
@@ -32,7 +32,7 @@
     },
     "theta_c": {
       "family": "LogNormal",
-      "grad_loglik": [93.5077968136,-333.117168113],
+      "grad_loglik": [215.301330444,-559.90732354],
       "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.2,
