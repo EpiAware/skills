@@ -52,3 +52,8 @@ Every fixture shares seven plain columns:
   It contains zero ground truth and may be inspected during Tier 1 verification.
 - `reference/tier2/` holds reference dataset MLEs with asymptotic SEs across families, true DGP summaries, and negative controls.
   Inspect this directory only after committing blind Tier 2 fits.
+
+## Bayesian NUTS Calibration
+
+Maintainers can reproduce Bayesian tolerance checks across all six fixtures using `dev/calibration/delay_distribution.jl` with its isolated `dev/calibration/Project.toml` environment (`Wren.jl` NUTS).
+Across `C1`–`C4`, `F1e`, and `F5`, generic weakly informative priors track the reference MLE within `0.10` SE and match Wald 95% interval widths closely.
