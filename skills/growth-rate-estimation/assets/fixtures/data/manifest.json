@@ -2,20 +2,68 @@
   "conventions": {
     "doubling_time_formula": "ln(2) / r(t) (report r(t) directly when 95% CI spans 0)",
     "gi_indexing": "lag-1-first (g_0 = 0, lags 1..L summing to 1)",
-    "growth_rate_units": "per day (natural log scale)",
+    "growth_rate_units": "per day (natural log scale; latent r_t = log(I_t / I_{t-1}))",
+    "obs_delay_indexing": "lag-0-first (lags 0..D summing to 1)",
     "wallinga_lipsitch_formula": "R = 1 / sum_{l=1..L} g_l * exp(-r * l)"
   },
   "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "file": "data/G1_overdispersed_changing_growth.csv",
+      "gi_pmf_lag1": [
+        0.011425,
+        0.071309,
+        0.159906,
+        0.207416,
+        0.194144,
+        0.146839,
+        0.095668,
+        0.055842,
+        0.029963,
+        0.015042,
+        0.007156,
+        0.003256,
+        0.001427,
+        0.000606
+      ],
       "id": "G1_overdispersed_changing_growth",
+      "obs_delay_pmf_lag0": [0.294331, 0.461839, 0.173196, 0.052113, 0.014587, 0.003934],
       "rows": 70,
       "trigger": "Mandatory baseline for changing growth rate and overdispersion"
     },
     {
       "file": "data/G2_realtime_truncated_growth.csv",
+      "gi_pmf_lag1": [
+        0.011425,
+        0.071309,
+        0.159906,
+        0.207416,
+        0.194144,
+        0.146839,
+        0.095668,
+        0.055842,
+        0.029963,
+        0.015042,
+        0.007156,
+        0.003256,
+        0.001427,
+        0.000606
+      ],
       "id": "G2_realtime_truncated_growth",
+      "obs_delay_pmf_lag0": [0.294331, 0.461839, 0.173196, 0.052113, 0.014587, 0.003934],
+      "reporting_delay_pmf_lag0": [
+        0.008497,
+        0.083743,
+        0.172478,
+        0.198068,
+        0.175042,
+        0.13374,
+        0.093179,
+        0.060919,
+        0.038019,
+        0.022901,
+        0.013415
+      ],
       "rows": 56,
       "trigger": "Real-time right-truncated count stream at observation cutoff"
     },
