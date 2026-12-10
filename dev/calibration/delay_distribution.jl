@@ -93,7 +93,7 @@ function _primary_density(u::Float64, wp::Float64, r_tilt::Float64)::Float64
 end
 
 """
-Primary-censored CDF `F_S(x)` via 32-node Gauss-Legendre quadrature over the
+Primary-censored CDF `F_S(x)` via 16-node Gauss-Legendre quadrature over the
 smooth active sub-interval `[0, min(x, wp)]` (for positive-support delays) or
 `[0, wp]` (for signed-support delays).
 """
