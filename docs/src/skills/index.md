@@ -1,12 +1,13 @@
 # [Skills Overview](@id skills-overview)
 
-`EpiAware/skills` ships eight focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
+`EpiAware/skills` ships nine focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
 Every core modelling skill stays neutral across programming languages, packages, and inference methods.
 
 ## Skill Catalogue
 
 | Skill | Role | Literature grounding | Static fixtures |
 | :--- | :--- | :--- | :--- |
+| `linelist-data-audit` | Audit, clean, and de-identify raw linelists | Abbott et al. (2026), Badker et al. (2021), Charniga et al. (2024) | `L1`–`L3` |
 | `delay-distribution` | Estimate and report linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
 | `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
 | `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
@@ -18,8 +19,9 @@ Every core modelling skill stays neutral across programming languages, packages,
 
 ## End-to-End Handoffs
 
-The five modelling skills connect through explicit file contracts without coupling their implementations.
+The six epidemiological skills connect through explicit file contracts without coupling their implementations.
 
+- `linelist-data-audit` exports UTC-normalised audited linelists, deterministic cleaning ledgers, and provenance metadata upstream of modelling skills.
 - `delay-distribution` exports 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws.
 - `nowcasting` consumes optional prior delay estimates and exports completed-count draws or completeness CDFs.
 - `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.

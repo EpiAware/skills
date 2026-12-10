@@ -8,6 +8,7 @@ Each domain generator lives in its own submodule included by `EpiAwareSkills`.
 
 | Skill | Source file | Generator entry point |
 | :--- | :--- | :--- |
+| `linelist-data-audit` | `src/fixtures/linelist_data_audit.jl` | `EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures` |
 | `delay-distribution` | `src/fixtures/delay_distribution.jl` | `EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures` |
 | `rt-estimation` | `src/fixtures/rt_estimation.jl` | `EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures` |
 | `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures` |
@@ -45,6 +46,8 @@ Use `dev/calibration/rt_estimation.jl` to reproduce multi-seed smoother calibrat
 ## Fixture Generator Submodules
 
 ```@docs
+EpiAwareSkills.LinelistDataAuditFixtures
+EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures
 EpiAwareSkills.DelayDistributionFixtures
 EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures
 EpiAwareSkills.RtEstimationFixtures

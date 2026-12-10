@@ -1,0 +1,20 @@
+{
+  "expected_counts": {
+    "complete_reported_cases": 100,
+    "missing_exposure_cases": 30,
+    "right_truncated_unreported_cases": 20,
+    "total_cases": 150
+  },
+  "expected_metrics": {
+    "complete_case_relative_bias": -0.3567,
+    "mean_delay_all_reported_cases": 4.4923,
+    "mean_delay_complete_cases_only": 2.89,
+    "severe_rate_missing_exposure": 0.8,
+    "severe_rate_observed_exposure": 0.24
+  },
+  "fixture_id": "L3_informative_missingness",
+  "negative_controls": {
+    "lumping_missing_and_truncated_total": 50,
+    "silent_complete_case_drop_removes_rows": 50
+  }
+}

@@ -42,6 +42,7 @@ pages = [
     ],
     "Skills" => [
         "Overview" => "skills/index.md",
+        "Linelist data audit" => "skills/linelist-data-audit.md",
         "Delay distributions" => "skills/delay-distribution.md",
         "Rt estimation" => "skills/rt-estimation.md",
         "Nowcasting" => "skills/nowcasting.md",

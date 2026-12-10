@@ -1,0 +1,21 @@
+{
+  "expected_counts": {
+    "clean_cases_retained_without_flag": 106,
+    "exact_duplicate_rows_removed": 8,
+    "hospital_after_death_cases": 4,
+    "impossible_date_order_cases": 14,
+    "ledger_total_accounted": 138,
+    "onset_after_death_cases": 4,
+    "onset_after_report_cases": 6,
+    "raw_rows": 138,
+    "right_truncated_active_cases": 12,
+    "unique_cases": 120,
+    "vintage_amendment_rows_superseded": 10
+  },
+  "fixture_id": "L1_date_swaps_and_amendments",
+  "negative_controls": {
+    "drop_all_duplicate_case_ids_loses_cases": 18,
+    "keep_earliest_vintage_leaves_missing_onsets": 10,
+    "silent_drop_impossible_dates_unlogged_rows": 14
+  }
+}
