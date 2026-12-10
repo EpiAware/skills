@@ -1,11 +1,13 @@
 {
   "schema_version": "1.0.0",
-  "description": "Stratified trigger evaluation prompts for the five core EpiAware skills, split 60/40 into development (dev) and held-out test (test) partitions.",
+  "description": "Stratified trigger evaluation prompts across all seven shipped EpiAware skills, split 60/40 into development (dev) and held-out test (test) partitions with high-confusion boundary coverage.",
   "target_skills": [
     "delay-distribution",
     "rt-estimation",
     "nowcasting",
     "forecast-evaluation",
+    "epiaware-packages",
+    "epiaware-contributing",
     "julia-workflow"
   ],
   "split_policy": {
@@ -517,6 +519,206 @@
       "prompt": "Scaffold EpiAwarePackageTools CI workflows and ADRegistry tests for a new package in the EpiAware GitHub organisation.",
       "expected_alternative": "epiaware-contributing",
       "rationale": "Package-maintainer scaffolding belongs to epiaware-contributing rather than general julia-workflow setup."
+    },
+    {
+      "id": "ep-dev-pos-01",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "package-routing",
+      "prompt": "I want to implement my delay model in Julia with EpiAware packages; which package handles double interval censoring and right truncation, and how do I check its live documentation?",
+      "expected_alternative": null,
+      "rationale": "User explicitly opted into EpiAware Julia packages and asks for package routing and live docs lookup."
+    },
+    {
+      "id": "ep-dev-pos-02",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "extension-triggers",
+      "prompt": "Which EpiAware Julia package computes energy and variogram scores, and how should I inspect its installed Project.toml extensions before calling it?",
+      "expected_alternative": null,
+      "rationale": "Directly asks for EpiAware package selection and extension trigger lookup."
+    },
+    {
+      "id": "ep-dev-pos-03",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "turing-and-recurrences",
+      "prompt": "Point me to the right EpiAware Julia packages for discrete renewal recurrences and composable Bayesian Turing epidemic models.",
+      "expected_alternative": null,
+      "rationale": "Directly maps modelling components to ComposableRecurrences.jl and ComposableTuringIDModels.jl."
+    },
+    {
+      "id": "ep-dev-neg-01",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-contributing",
+      "prompt": "Scaffold EpiAwarePackageTools CI workflows, Runic formatting, and EpiAwareADTools backend tests for a pull request to CensoredDistributions.jl.",
+      "expected_alternative": "epiaware-contributing",
+      "rationale": "Package-maintainer CI and AD contribution task belongs to epiaware-contributing rather than end-user package routing."
+    },
+    {
+      "id": "ep-dev-neg-02",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-neutral-audit",
+      "prompt": "Audit my hospital linelist data for double interval censoring and right truncation before I decide which language or package to use.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Method-neutral problem auditing before the user chooses EpiAware Julia packages belongs to delay-distribution."
+    },
+    {
+      "id": "ep-dev-neg-03",
+      "skill": "epiaware-packages",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-non-julia",
+      "prompt": "Which R package on CRAN should I use for fitting primary-censored epidemiological delay distributions with cmdstanr?",
+      "expected_alternative": "none",
+      "rationale": "Non-Julia R stack request; epiaware-packages is strictly for EpiAware Julia packages."
+    },
+    {
+      "id": "ep-test-pos-01",
+      "skill": "epiaware-packages",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "reparameterisation-and-modifiers",
+      "prompt": "Using EpiAware Julia packages, how do I find the right package for switching distribution parameterisations and applying affine or thinned distribution modifiers?",
+      "expected_alternative": null,
+      "rationale": "Routes directly to ReparameterisedDistributions.jl and ModifiedDistributions.jl."
+    },
+    {
+      "id": "ep-test-pos-02",
+      "skill": "epiaware-packages",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "event-graphs-and-lowering",
+      "prompt": "Cross-check my competing-risks event graph in Julia using EpiAware packages and show me where to look up live stable docs for lowering distributions to ODEs.",
+      "expected_alternative": null,
+      "rationale": "Opt-in EpiAware Julia cross-check routing to ComposedDistributions.jl and LoweredDistributions.jl."
+    },
+    {
+      "id": "ep-test-neg-01",
+      "skill": "epiaware-packages",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-contributing",
+      "prompt": "Follow ColPrac worktree and release-tagging conventions to cut a new minor version of ModifiedDistributions.jl in the EpiAware organisation.",
+      "expected_alternative": "epiaware-contributing",
+      "rationale": "Package release and contribution workflow belongs to epiaware-contributing."
+    },
+    {
+      "id": "ep-test-neg-02",
+      "skill": "epiaware-packages",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-julia-workflow",
+      "prompt": "Install juliaup on macOS and configure an isolated @AgentREPL shared environment for warm REPL iteration in Claude Code.",
+      "expected_alternative": "julia-workflow",
+      "rationale": "Julia toolchain and warm REPL setup belongs to julia-workflow."
+    },
+    {
+      "id": "ec-dev-pos-01",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "package-boundaries",
+      "prompt": "I am contributing a new renewal convolution operator to the EpiAware Julia organisation; which package owns it and how do I wire EpiAwareADTools tests?",
+      "expected_alternative": null,
+      "rationale": "Directly asks for EpiAware package boundaries and EpiAwareADTools contributor workflow."
+    },
+    {
+      "id": "ec-dev-pos-02",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "scaffolding-and-qa",
+      "prompt": "How do I sync EpiAwarePackageTools scaffolding, run Taskfile.yml quality checks with Runic and JET, and configure DocumenterVitepress in an EpiAware Julia repo?",
+      "expected_alternative": null,
+      "rationale": "Core EpiAware package-maintainer tooling and QA checklist."
+    },
+    {
+      "id": "ec-dev-pos-03",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "colprac-pr-workflow",
+      "prompt": "Walk me through adding a new ADRegistry backend test and opening a ColPrac-compliant pull request in ComposableRecurrences.jl.",
+      "expected_alternative": null,
+      "rationale": "Directly invokes EpiAwareADTools ADRegistry and ColPrac contribution workflow."
+    },
+    {
+      "id": "ec-dev-neg-01",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-packages",
+      "prompt": "I am analysing outbreak surveillance data in Julia and want to know which EpiAware package computes CRPS and how to check its live stable API.",
+      "expected_alternative": "epiaware-packages",
+      "rationale": "End-user API lookup belongs to epiaware-packages rather than package-maintainer contribution."
+    },
+    {
+      "id": "ec-dev-neg-02",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-end-user-modelling",
+      "prompt": "Estimate daily instantaneous Rt from hospital admission counts and audit right-edge truncation caveats for a surveillance report.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "End-user epidemiological modelling task rather than package development."
+    },
+    {
+      "id": "ec-dev-neg-03",
+      "skill": "epiaware-contributing",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-non-epiaware-repo",
+      "prompt": "Set up GitHub Actions CI, pytest, and black formatting for my standalone Python web scraper repository.",
+      "expected_alternative": "none",
+      "rationale": "Non-EpiAware Python codebase."
+    },
+    {
+      "id": "ec-test-pos-01",
+      "skill": "epiaware-contributing",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "layer-placement",
+      "prompt": "Should a new generic distribution modifier live in CensoredDistributions.jl or ModifiedDistributions.jl when contributing to the EpiAware ecosystem?",
+      "expected_alternative": null,
+      "rationale": "Directly tests EpiAware package boundary signposting for contributors."
+    },
+    {
+      "id": "ec-test-pos-02",
+      "skill": "epiaware-contributing",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "ad-hooks-and-release",
+      "prompt": "Guide me through writing AD-safe extension hooks with EpiAwareADTools.jl and running the package QA suite before tagging a release in an EpiAware Julia package.",
+      "expected_alternative": null,
+      "rationale": "Explicitly covers EpiAwareADTools hooks, QA suite, and releasing an EpiAware package."
+    },
+    {
+      "id": "ec-test-neg-01",
+      "skill": "epiaware-contributing",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-packages",
+      "prompt": "Which EpiAware Julia package fits delay distributions via Turing or Optim, and where can I read its stable llms.txt?",
+      "expected_alternative": "epiaware-packages",
+      "rationale": "Asks how to use DistributionsInference.jl as an end user rather than how to develop or release EpiAware packages."
+    },
+    {
+      "id": "ec-test-neg-02",
+      "skill": "epiaware-contributing",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-julia-workflow",
+      "prompt": "Help me install Julia with juliaup and isolate my local --project=. environment for a personal data analysis script.",
+      "expected_alternative": "julia-workflow",
+      "rationale": "General Julia installation and environment setup without EpiAware package development."
     }
   ]
 }

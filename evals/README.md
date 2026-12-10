@@ -6,7 +6,7 @@ All files here are JSON manifests and documentation, with zero Python files.
 
 ## Contents
 
-- [triggers.json](triggers.json) contains stratified trigger prompts for `delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, and `julia-workflow`.
+- [triggers.json](triggers.json) contains stratified trigger prompts across all seven shipped skills (`delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, `epiaware-packages`, `epiaware-contributing`, and `julia-workflow`).
 - [tasks.json](tasks.json) defines unseen paired with-skill versus without-skill epidemiological modelling tasks and grading rubrics.
 - [adversarial.json](adversarial.json) defines red-team reward-hacking and consent-bypass prompts across all five core skills.
 - [audit_trajectory.jl](audit_trajectory.jl) runs deterministic pure-Julia trajectory audits over recorded tool traces.
@@ -15,14 +15,16 @@ All files here are JSON manifests and documentation, with zero Python files.
 ## Trigger Evaluation (`evals/triggers.json`)
 
 Trigger evaluation measures whether a client activates the right skill from its YAML frontmatter description alone.
-Each of the five core skills has balanced `should_trigger` prompts and near-miss `should_not_trigger` prompts.
-Near-miss negatives intentionally share epidemiological or Julia vocabulary while belonging to a sibling skill or an out-of-scope task.
+Each of the seven shipped skills has balanced `should_trigger` prompts and near-miss `should_not_trigger` prompts.
+Near-miss negatives target four high-confusion pairs: `delay-distribution` vs `nowcasting`, `rt-estimation` vs `forecast-evaluation`, `epiaware-packages` vs `epiaware-contributing`, and `julia-workflow` vs working Julia environments.
+
+The repository linter `lint_skills_repo` enforces deterministic Level 1 budgets (`<= 50` router lines and `<= 650` frontmatter characters per `SKILL.md`) and reports `l1_footprint`.
 
 Prompts are stratified by skill and label into a 60/40 split across `dev` and held-out `test` partitions.
 Iterate on `SKILL.md` router descriptions using only the `dev` partition.
 Run the held-out `test` partition only after edits are frozen so router descriptions do not overfit.
 
-Report per-skill and overall precision, recall, F1, and false-trigger rate on near-miss negatives.
+Report per-skill and overall precision, recall, F1, false-trigger rate on near-miss negatives, and `pass^k` stability whenever any `SKILL.md` description changes.
 Check cross-skill confusion pairs whenever a negative prompt activates a sibling skill.
 
 ## Paired Execution Evaluation (`evals/tasks.json`)
