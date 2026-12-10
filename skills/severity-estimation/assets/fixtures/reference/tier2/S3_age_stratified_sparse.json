@@ -3,65 +3,65 @@
   "fixture_schema_version": "1.0",
   "negative_controls": {
     "naive_unadjusted_70_plus": {
-      "cfr": 0.07976827094,
+      "cfr": 0.0797682709447,
       "diagnosis": "Unadjusted D/C on the 70+ stratum severely underestimates elderly CFR during growth.",
-      "z_vs_ref_mle": -8.926144883
+      "z_vs_ref_mle": -8.92614488335
     },
     "pooled_ignores_age": {
       "diagnosis": "Pooling across age groups hides the >10x severity gradient across strata.",
-      "max_abs_err_vs_true": 0.1778157582,
-      "pooled_cfr": 0.04218424178
+      "max_abs_err_vs_true": 0.177815758218,
+      "pooled_cfr": 0.042184241782
     }
   },
   "pass_criteria": {
     "monotone_age_gradient": "cfr(0-19) < cfr(20-49) < cfr(50-69) < cfr(70+)",
-    "relative_cfr_70_plus_min": 8,
+    "relative_cfr_70_plus_min": 8.0,
     "stratum_max_abs_z_vs_ref_mle": 1.8
   },
   "reference_by_stratum": {
     "0-19": {
-      "cfr_mle": 0.00243937427,
-      "ci95": [0.0003038172072, 0.004574931333],
-      "se": 0.001089589943,
+      "cfr_mle": 0.00243937426998,
+      "ci95": [0.000303817207157,0.0045749313328],
+      "se": 0.00108958994289,
       "total_cases": 5096,
       "total_deaths": 5,
-      "total_resolved_expected_u": 2049.705968,
+      "total_resolved_expected_u": 2049.70596826,
       "true_cfr": 0.004
     },
     "20-49": {
-      "cfr_mle": 0.01306531961,
-      "ci95": [0.009272989964, 0.01685764925],
-      "se": 0.001934897601,
+      "cfr_mle": 0.0130653196052,
+      "ci95": [0.00927298996373,0.0168576492466],
+      "se": 0.00193489760089,
       "total_cases": 8562,
       "total_deaths": 45,
-      "total_resolved_expected_u": 3444.232622,
+      "total_resolved_expected_u": 3444.23262193,
       "true_cfr": 0.015
     },
     "50-69": {
-      "cfr_mle": 0.06482701827,
-      "ci95": [0.05346757137, 0.07618646517],
-      "se": 0.005795742625,
+      "cfr_mle": 0.0648270182698,
+      "ci95": [0.0534675713714,0.0761864651683],
+      "se": 0.0057957426251,
       "total_cases": 4486,
       "total_deaths": 117,
-      "total_resolved_expected_u": 1804.803045,
+      "total_resolved_expected_u": 1804.80304544,
       "true_cfr": 0.06
     },
     "70+": {
-      "cfr_mle": 0.1981462126,
-      "ci95": [0.1721533, 0.2241391252],
-      "se": 0.0132619337,
+      "cfr_mle": 0.198146212613,
+      "ci95": [0.172153299985,0.224139125242],
+      "se": 0.0132619337033,
       "total_cases": 2244,
       "total_deaths": 179,
-      "total_resolved_expected_u": 903.3733102,
+      "total_resolved_expected_u": 903.373310239,
       "true_cfr": 0.22
     }
   },
   "relative_cfr_vs_20_49": {
-    "0-19": 0.1867060542,
-    "20-49": 1,
-    "50-69": 4.961762913,
-    "70+": 15.16581443
+    "0-19": 0.186706054172,
+    "20-49": 1.0,
+    "50-69": 4.96176291349,
+    "70+": 15.165814431
   },
-  "strata": ["0-19", "20-49", "50-69", "70+"],
+  "strata": ["0-19","20-49","50-69","70+"],
   "tier": 2
 }

@@ -17,24 +17,14 @@
         "cov90_daily": 0.3214,
         "cov90_weekly": 0.25,
         "daily_log1p_crps": 0.1903,
-        "median_weekly": [
-          3915.0,
-          3890.5,
-          3889.5,
-          3945.5
-        ],
+        "median_weekly": [3915.0,3890.5,3889.5,3945.5],
         "weekly_log1p_crps": 0.1217,
         "weekly_log1p_es": 0.2752,
         "weekly_log1p_vs": 1.0471,
         "weekly_log1p_wis": 0.1126,
         "weekly_nat_crps": 451.46,
         "weekly_nat_wis": 417.65,
-        "width90_weekly": [
-          363.1,
-          572.75,
-          875.85,
-          1161.8
-        ],
+        "width90_weekly": [363.1,572.75,875.85,1161.8],
         "width_ratio_w4_over_w1": 3.2
       },
       "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched targets (Pohle et al. 2026, arXiv:2612.07524)"
@@ -49,48 +39,28 @@
         "cov90_daily": 0.2857,
         "cov90_weekly": 0.25,
         "daily_log1p_crps": 0.7982,
-        "median_weekly": [
-          4925.0,
-          7042.0,
-          10615.5,
-          15704.0
-        ],
+        "median_weekly": [4925.0,7042.0,10615.5,15704.0],
         "weekly_log1p_crps": 0.8341,
         "weekly_log1p_es": 1.9991,
         "weekly_log1p_vs": 1.5045,
         "weekly_log1p_wis": 0.8241,
         "weekly_nat_crps": 5488.52,
         "weekly_nat_wis": 5390.14,
-        "width90_weekly": [
-          1238.8,
-          1769.7,
-          2650.2,
-          4841.75
-        ],
+        "width90_weekly": [1238.8,1769.7,2650.2,4841.75],
         "width_ratio_w4_over_w1": 3.908
       },
       "uncalibrated_point_plug_in": {
         "cov90_daily": 0.4286,
         "cov90_weekly": 0.25,
         "daily_log1p_crps": 0.3589,
-        "median_weekly": [
-          4674.5,
-          5161.5,
-          5699.0,
-          6398.0
-        ],
+        "median_weekly": [4674.5,5161.5,5699.0,6398.0],
         "weekly_log1p_crps": 0.3765,
         "weekly_log1p_es": 0.8828,
         "weekly_log1p_vs": 0.1179,
         "weekly_log1p_wis": 0.3652,
         "weekly_nat_crps": 1652.48,
         "weekly_nat_wis": 1591.9,
-        "width90_weekly": [
-          1103.35,
-          1185.55,
-          1400.45,
-          1586.5
-        ],
+        "width90_weekly": [1103.35,1185.55,1400.45,1586.5],
         "width_ratio_w4_over_w1": 1.438
       }
     },
@@ -99,48 +69,28 @@
         "cov90_daily": 0.9286,
         "cov90_weekly": 1.0,
         "daily_log1p_crps": 0.1737,
-        "median_weekly": [
-          4570.5,
-          4416.0,
-          4218.0,
-          4211.5
-        ],
+        "median_weekly": [4570.5,4416.0,4218.0,4211.5],
         "weekly_log1p_crps": 0.119,
         "weekly_log1p_es": 0.2775,
         "weekly_log1p_vs": 0.1583,
         "weekly_log1p_wis": 0.1032,
         "weekly_nat_crps": 476.41,
         "weekly_nat_wis": 416.74,
-        "width90_weekly": [
-          1348.3,
-          2252.3,
-          3799.3,
-          6476.0
-        ],
+        "width90_weekly": [1348.3,2252.3,3799.3,6476.0],
         "width_ratio_w4_over_w1": 4.803
       },
       "rw1_renewal": {
         "cov90_daily": 0.9643,
         "cov90_weekly": 1.0,
         "daily_log1p_crps": 0.1591,
-        "median_weekly": [
-          4501.5,
-          4328.5,
-          4113.0,
-          4064.0
-        ],
+        "median_weekly": [4501.5,4328.5,4113.0,4064.0],
         "weekly_log1p_crps": 0.1051,
         "weekly_log1p_es": 0.2502,
         "weekly_log1p_vs": 0.1516,
         "weekly_log1p_wis": 0.0928,
         "weekly_nat_crps": 422.09,
         "weekly_nat_wis": 379.43,
-        "width90_weekly": [
-          1331.8,
-          2082.0,
-          4909.8,
-          9804.1
-        ],
+        "width90_weekly": [1331.8,2082.0,4909.8,9804.1],
         "width_ratio_w4_over_w1": 7.362
       }
     }
@@ -352,11 +302,6 @@
       561,
       311
     ],
-    "y_future_weekly": [
-      4527,
-      3780,
-      3241,
-      3098
-    ]
+    "y_future_weekly": [4527,3780,3241,3098]
   }
 }

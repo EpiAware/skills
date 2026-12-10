@@ -208,7 +208,7 @@ end
 
     NF = EpiAwareSkills.NowcastingFixtures
     mktempdir() do tmp
-        res = NF.generate_nowcasting_fixtures(tmp; write_sums = false)
+        res = NF._generate_details(tmp; write_sums = false)
 
         rel_files = (
             joinpath("data", "manifest.json"),

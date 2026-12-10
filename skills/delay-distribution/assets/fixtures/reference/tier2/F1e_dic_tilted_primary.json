@@ -1,35 +1,25 @@
 {
   "fixture_id": "F1e_dic_tilted_primary",
   "fixture_schema_version": "1.0",
-  "negative_controls": [
-    {
-      "label": "uniform_primary_ignores_tilt",
-      "mean": 5.45942045424,
-      "q50": 5.00082832071,
-      "q95": 10.6524257587,
-      "sd": 2.76367566428,
-      "z_mean_vs_ref_mle": 6.8629622185,
-      "z_sd_vs_ref_mle": -0.36498004328
-    }
-  ],
+  "negative_controls": [{"label":"uniform_primary_ignores_tilt","mean":5.45942045424,"q50":5.00082832071,"q95":10.6524257587,"sd":2.76367566428,"z_mean_vs_ref_mle":6.8629622185,"z_sd_vs_ref_mle":-0.36498004328}],
   "primary_check": {
-    "approx_estimator_max_se": 1,
-    "bayesian_median_max_se": 1,
+    "approx_estimator_max_se": 1.0,
+    "bayesian_median_max_se": 1.0,
     "ci95_endpoint_max_frac_of_ref_width": 0.25,
-    "ci95_endpoint_summaries": ["mean", "sd"],
-    "ci95_max_width_ratio": 3,
-    "ci95_width_only_summaries": ["q50", "q95"],
+    "ci95_endpoint_summaries": ["mean","sd"],
+    "ci95_max_width_ratio": 3.0,
+    "ci95_width_only_summaries": ["q50","q95"],
     "mle_rtol": 0.001,
     "scope": "user_chosen_family_only",
-    "summaries_checked": ["mean", "sd", "q50", "q95"]
+    "summaries_checked": ["mean","sd","q50","q95"]
   },
   "reference_mle_by_family": {
     "Gamma": {
       "ci95": {
-        "mean": [4.24995400004, 4.78730649199],
-        "q50": [3.67133860434, 4.22725919203],
-        "q95": [9.20675289838, 10.62391112],
-        "sd": [2.53787429043, 3.09281725752]
+        "mean": [4.24995400004,4.78730649199],
+        "q50": [3.67133860434,4.22725919203],
+        "q95": [9.20675289838,10.62391112],
+        "sd": [2.53787429043,3.09281725752]
       },
       "ci95_width": {
         "mean": 0.537352491947,
@@ -57,10 +47,10 @@
     },
     "LogNormal": {
       "ci95": {
-        "mean": [4.30330020714, 4.84697809607],
-        "q50": [3.59261958131, 4.10368469368],
-        "q95": [9.24801714557, 11.006854429],
-        "sd": [2.5547369438, 3.32944788525]
+        "mean": [4.30330020714,4.84697809607],
+        "q50": [3.59261958131,4.10368469368],
+        "q95": [9.24801714557,11.006854429],
+        "sd": [2.5547369438,3.32944788525]
       },
       "ci95_width": {
         "mean": 0.543677888936,
@@ -87,10 +77,10 @@
     },
     "Weibull": {
       "ci95": {
-        "mean": [4.2209993178, 4.7643972419],
-        "q50": [3.69176815717, 4.29854982211],
-        "q95": [9.25444093712, 10.5482512734],
-        "sd": [2.61352633583, 3.09472803138]
+        "mean": [4.2209993178,4.7643972419],
+        "q50": [3.69176815717,4.29854982211],
+        "q95": [9.25444093712,10.5482512734],
+        "sd": [2.61352633583,3.09472803138]
       },
       "ci95_width": {
         "mean": 0.543397924098,
@@ -130,7 +120,7 @@
     "params": {
       "rate": 0.666666666667,
       "scale": 1.5,
-      "shape": 3
+      "shape": 3.0
     },
     "summary": {
       "mean": 4.5,

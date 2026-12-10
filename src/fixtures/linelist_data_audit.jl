@@ -12,7 +12,8 @@ dirty-linelist fixtures (`L1`–`L3`) under
 """
 module LinelistDataAuditFixtures
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: save_json, write_csv
 using Printf: @sprintf
 using Random: MersenneTwister
 using Statistics: mean
@@ -34,16 +35,6 @@ end
 
 function _round4(x::Float64)::Float64
     return round(x; digits = 4)
-end
-
-function _write_csv(path::AbstractString, header::String, rows::Vector{String})
-    open(path, "w") do io
-        println(io, header)
-        for row in rows
-            println(io, row)
-        end
-    end
-    return path
 end
 
 function _build_l1(rng::MersenneTwister)
@@ -462,62 +453,60 @@ function _build_tier1()::Dict{String, Any}
 end
 
 """
-    generate_linelist_data_audit_fixtures(
-        out_dir::AbstractString = joinpath(
-            dirname(dirname(@__DIR__)),
-            "skills",
-            "linelist-data-audit",
-            "assets",
-            "fixtures",
-        )
-    ) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic dirty-linelist CSV fixtures (`L1`–`L3`), observable
 `manifest.json`, off-truth Tier 1 checks, held-out Tier 2 audit expectations,
-and `SHA256SUMS` checksum manifest under `out_dir`.
+and `SHA256SUMS` checksum manifest under `dir`.
 
 # Arguments
-- `out_dir::AbstractString`: Output fixture directory. Defaults to
-  `skills/linelist-data-audit/assets/fixtures/`.
-- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
-  release seed rotation.
+- `dir::AbstractString`: Output fixture directory (typically
+  `skills/linelist-data-audit/assets/fixtures/`).
+- `seed_salt::Integer = 0`: Optional integer offset added to the scenario seed
+  for release seed rotation.
 
 # Returns
-- `String`: Path to the generated `SHA256SUMS` file.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    sums = EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures(dir)
-    isfile(sums)
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.LinelistDataAuditFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_linelist_data_audit_fixtures(
-        out_dir::AbstractString = joinpath(
-            dirname(dirname(@__DIR__)),
-            "skills",
-            "linelist-data-audit",
-            "assets",
-            "fixtures",
-        );
-        seed_salt::Int = 0,
-    )::String
-    data_dir = joinpath(out_dir, "data")
-    t1_dir = joinpath(out_dir, "reference", "tier1")
-    t2_dir = joinpath(out_dir, "reference", "tier2")
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    data_dir = joinpath(dir, "data")
+    t1_dir = joinpath(dir, "reference", "tier1")
+    t2_dir = joinpath(dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    rng = MersenneTwister(_COMMITTED_SEED + seed_salt)
+    rng = MersenneTwister(_COMMITTED_SEED + Int(seed_salt))
     l1 = _build_l1(rng)
     l2 = _build_l2(rng)
     l3 = _build_l3(rng)
 
-    _write_csv(joinpath(data_dir, "L1_date_swaps_and_amendments.csv"), l1.header, l1.rows)
-    _write_csv(joinpath(data_dir, "L2_heaping_and_mixed_precision.csv"), l2.header, l2.rows)
-    _write_csv(joinpath(data_dir, "L3_informative_missingness.csv"), l3.header, l3.rows)
+    written = String[]
+    for (fname, blk) in (
+            ("L1_date_swaps_and_amendments.csv", l1),
+            ("L2_heaping_and_mixed_precision.csv", l2),
+            ("L3_informative_missingness.csv", l3),
+        )
+        push!(
+            written,
+            write_csv(
+                joinpath(data_dir, fname),
+                String.(split(blk.header, ',')),
+                [split(r, ',') for r in blk.rows],
+            ),
+        )
+    end
 
     manifest = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -554,13 +543,14 @@ function generate_linelist_data_audit_fixtures(
     l1.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     l2.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     l3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _save_json(joinpath(data_dir, "manifest.json"), manifest)
-    _save_json(joinpath(t1_dir, "tier1_checks.json"), t1)
-    _save_json(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2)
-    _save_json(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2)
-    _save_json(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2)
+    push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
+    push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
+    push!(written, save_json(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2))
+    push!(written, save_json(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2))
+    push!(written, save_json(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2))
 
-    return write_sha256sums(out_dir)
+    push!(written, write_sha256sums(dir))
+    return written
 end
 
 end

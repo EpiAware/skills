@@ -6,10 +6,9 @@ skill canonical reporting-triangle fixtures (`N1`–`N3`).
 """
 module NowcastingFixtures
 
-using CensoredDistributions: double_interval_censored
 using ComposableRecurrences: Convolution, Derived, Increments, Normalised,
     Primary, Recurrence, Survival, TimeVarying, contributions
-using Distributions: Gamma, NegativeBinomial, Poisson, Uniform, logpdf, pdf,
+using Distributions: Gamma, NegativeBinomial, Poisson, logpdf,
     quantile, rate, shape
 using ForwardDiff: ForwardDiff
 using Optim: Optim, Brent, LBFGS, optimize
@@ -17,7 +16,8 @@ using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, vs
 using Statistics: mean
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: censored_pmf, nb2, save_json, write_csv
 
 const _WIS_ALPHAS = (
     0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
@@ -40,25 +40,6 @@ function _weekday_name(day_idx::Int)::String
         "Friday", "Saturday", "Sunday",
     )
     return names[mod1(day_idx, 7)]
-end
-
-function _nb_dist(mu::Real, phi::Real)
-    T = promote_type(typeof(mu), typeof(phi), Float64)
-    mu_safe = max(T(mu), T(1.0e-9))
-    phi_safe = max(T(phi), T(1.0e-4))
-    p = phi_safe / (phi_safe + mu_safe)
-    return NegativeBinomial(phi_safe, p)
-end
-
-function _dic_pmf(dist, D::Int)
-    c = double_interval_censored(
-        dist;
-        primary_event = Uniform(0.0, 1.0),
-        upper = Float64(D + 1),
-        interval = 1.0,
-    )
-    w = [pdf(c, l + 0.5) for l in 0:D]
-    return w ./ sum(w)
 end
 
 _inverse_logit(b::Real, e::Real) = 1.0 / (1.0 + exp(-(b + e)))
@@ -90,7 +71,7 @@ function _simulate_triangle_nb(
     nrows, ncols = size(expected)
     cells = zeros(Int, nrows, ncols)
     for j in 1:ncols, i in 1:nrows
-        cells[i, j] = rand(rng, _nb_dist(expected[i, j], phi_cell))
+        cells[i, j] = rand(rng, nb2(expected[i, j], phi_cell))
     end
     return cells
 end
@@ -328,7 +309,7 @@ function _fit_chain_ladder_nb(
                 phi = exp(lp)
                 val = 0.01 * (lp - 2.0)^2
                 for (mu, y) in all_pts
-                    val -= logpdf(_nb_dist(mu, phi), y)
+                    val -= logpdf(nb2(mu, phi), y)
                 end
                 return val
             end,
@@ -348,7 +329,7 @@ function _fit_chain_ladder_nb(
                     phi = exp(lp)
                     val = 0.01 * (lp - 2.0)^2
                     for (mu, y) in pts
-                        val -= logpdf(_nb_dist(mu, phi), y)
+                        val -= logpdf(nb2(mu, phi), y)
                     end
                     return val
                 end,
@@ -368,7 +349,7 @@ function _fit_chain_ladder_nb(
             draws[:, t] .= Float64(to_date[t])
         else
             pred_miss = sum(@view(pt_now[(h + 2):(D + 1), t]))
-            d_nb = _nb_dist(pred_miss, phis[h + 1])
+            d_nb = nb2(pred_miss, phis[h + 1])
             for k in 1:n_draws
                 draws[k, t] = to_date[t] + rand(rng, d_nb)
             end
@@ -402,7 +383,7 @@ function _fit_unconditioned_raw_delay(
             draws[:, t] .= Float64(to_date[t])
         else
             pred_miss = sum(@view(pt[(h + 2):(D + 1), t]))
-            d_nb = _nb_dist(pred_miss, 10.0)
+            d_nb = nb2(pred_miss, 10.0)
             for k in 1:n_draws
                 draws[k, t] = to_date[t] + rand(rng, d_nb)
             end
@@ -470,7 +451,7 @@ function _sample_nb_joint_draws(
                 lam_k = lam_hat[t] * exp(se_log_lam[t] * randn(rng))
                 rem = 0
                 for d in (h + 1):D
-                    rem += rand(rng, _nb_dist(lam_k * P_hat[d + 1, t], phi_hat))
+                    rem += rand(rng, nb2(lam_k * P_hat[d + 1, t], phi_hat))
                 end
                 draws[k, t] = to_date[t] + rem
             end
@@ -504,13 +485,13 @@ function _fit_joint_nb_stationary(
                 phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam)
             return 1.0e12
         end
-        w = _dic_pmf(Gamma(shape_d, scale_d), D)
+        w = censored_pmf(Gamma(shape_d, scale_d), D)
         nll = 0.0
         for t in 1:T
             lam_t = exp(log_lam[t])
             max_d = min(D, T - t)
             for d in 0:max_d
-                nll -= logpdf(_nb_dist(lam_t * w[d + 1], phi), obs[d + 1, t])
+                nll -= logpdf(nb2(lam_t * w[d + 1], phi), obs[d + 1, t])
             end
         end
         for t in 3:T
@@ -528,7 +509,7 @@ function _fit_joint_nb_stationary(
     )
     xhat = Optim.minimizer(res)
     lam_hat = exp.(xhat[1:T])
-    w_hat = _dic_pmf(Gamma(exp(xhat[T + 1]), exp(xhat[T + 2])), D)
+    w_hat = censored_pmf(Gamma(exp(xhat[T + 1]), exp(xhat[T + 2])), D)
     P_hat = repeat(w_hat, 1, T)
     phi_hat = exp(xhat[T + 3])
     draws = _sample_nb_joint_draws(lam_hat, P_hat, phi_hat, to_date, n_draws, rng)
@@ -549,7 +530,7 @@ function _fit_joint_nb_dow(
     sigma_rw2 = 0.06
 
     function build_P(shape_d::Float64, scale_d::Float64, eta6::AbstractVector{Float64})
-        beta = _pmf_to_logit_hazard(_dic_pmf(Gamma(shape_d, scale_d), D))
+        beta = _pmf_to_logit_hazard(censored_pmf(Gamma(shape_d, scale_d), D))
         eta_full = zeros(Float64, T + D)
         for s in 1:(T + D)
             dow = mod1(s, 7)
@@ -576,7 +557,7 @@ function _fit_joint_nb_dow(
             lam_t = exp(log_lam[t])
             max_d = min(D, T - t)
             for d in 0:max_d
-                nll -= logpdf(_nb_dist(lam_t * P[d + 1, t], phi), obs[d + 1, t])
+                nll -= logpdf(nb2(lam_t * P[d + 1, t], phi), obs[d + 1, t])
             end
         end
         for t in 3:T
@@ -624,7 +605,7 @@ function _fit_joint_nb_timevarying(
         )::Matrix{Float64}
         wk_mat = zeros(Float64, D + 1, n_weeks)
         for w in 1:n_weeks
-            wk_mat[:, w] .= _dic_pmf(Gamma(shape_d, exp(log_scale_wk[w])), D)
+            wk_mat[:, w] .= censored_pmf(Gamma(shape_d, exp(log_scale_wk[w])), D)
         end
         return wk_mat
     end
@@ -646,7 +627,7 @@ function _fit_joint_nb_timevarying(
             lam_t = exp(log_lam[t])
             max_d = min(D, T - t)
             for d in 0:max_d
-                nll -= logpdf(_nb_dist(lam_t * wk_pmfs[d + 1, wk], phi), obs[d + 1, t])
+                nll -= logpdf(nb2(lam_t * wk_pmfs[d + 1, wk], phi), obs[d + 1, t])
             end
         end
         for t in 3:T
@@ -743,7 +724,7 @@ function _fit_gam_nb(
             lam_t = exp(log_lam[t])
             max_d = min(D, T - t)
             for d in 0:max_d
-                nll -= logpdf(_nb_dist(lam_t * P[d + 1, t], phi), sub[d + 1, t])
+                nll -= logpdf(nb2(lam_t * P[d + 1, t], phi), sub[d + 1, t])
             end
         end
         for t in 3:T
@@ -915,31 +896,30 @@ function passes_tier2(
     return mono && wis_ok && cov_ok && w_ok && bias_ok && imp_ok && df_ok && rel_ok
 end
 
-function _write_triangle_csv(path::AbstractString, obs::AbstractMatrix{Int})
+function _write_triangle_csv(path::AbstractString, obs::AbstractMatrix{Int})::String
     D = size(obs, 1) - 1
     T = size(obs, 2)
-    open(path, "w") do io
-        println(io, "reference_date,report_date,delay,count")
-        for t in 1:T
-            ref_d = _iso_date(t)
-            max_d = min(D, T - t)
-            for d in 0:max_d
-                rep_d = _iso_date(t + d)
-                println(io, "$(ref_d),$(rep_d),$(d),$(obs[d + 1, t])")
-            end
+    rows = Vector{Any}[]
+    for t in 1:T
+        ref_d = _iso_date(t)
+        max_d = min(D, T - t)
+        for d in 0:max_d
+            rep_d = _iso_date(t + d)
+            push!(rows, Any[ref_d, rep_d, d, obs[d + 1, t]])
         end
     end
-    return nothing
+    mat = permutedims(reduce(hcat, rows))
+    return write_csv(path, ["reference_date", "report_date", "delay", "count"], mat)
 end
 
 function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     D = 14
     T1 = size(obs_n1, 2)
 
-    w_a = _dic_pmf(Gamma(2.0, 2.5), D)
+    w_a = censored_pmf(Gamma(2.0, 2.5), D)
     F_a_by_h = reverse(Convolution(w_a)'(ones(D + 1)))
 
-    beta_b = _pmf_to_logit_hazard(_dic_pmf(Gamma(1.5, 2.0), D))
+    beta_b = _pmf_to_logit_hazard(censored_pmf(Gamma(1.5, 2.0), D))
     T_b = 21
     eta_b = Float64[mod1(s, 7) >= 6 ? -1.0 : 0.0 for s in 1:(T_b + D)]
     op_b = _hazard_delay_operator(beta_b, eta_b)
@@ -947,7 +927,7 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
 
     T_c = 20
     scale_c = Float64[1.5 + 0.1 * (t - 1) for t in 1:(T_c + D)]
-    W_c = reduce(hcat, [_dic_pmf(Gamma(1.5, scale_c[t]), D) for t in 1:(T_c + D)])
+    W_c = reduce(hcat, [censored_pmf(Gamma(1.5, scale_c[t]), D) for t in 1:(T_c + D)])
     op_c = Convolution(TimeVarying(W_c, Primary()))
     F_c = op_c'(ones(T_c))
 
@@ -981,7 +961,7 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     n_obs_cells = sum(min(D, T1 - t) + 1 for t in 1:T1)
     function _triangle_pois_ll(theta::AbstractVector)
         lam, sh, sc = theta[1], theta[2], theta[3]
-        w = _dic_pmf(Gamma(sh, sc), D)
+        w = censored_pmf(Gamma(sh, sc), D)
         lp = zero(eltype(theta))
         for t in 1:T1
             max_d = min(D, T1 - t)
@@ -993,12 +973,12 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     end
     function _triangle_nb_ll(theta::AbstractVector)
         lam, sh, sc, phi = theta[1], theta[2], theta[3], theta[4]
-        w = _dic_pmf(Gamma(sh, sc), D)
+        w = censored_pmf(Gamma(sh, sc), D)
         lnb = zero(eltype(theta))
         for t in 1:T1
             max_d = min(D, T1 - t)
             for d in 0:max_d
-                lnb += logpdf(_nb_dist(lam * w[d + 1], phi), obs_n1[d + 1, t])
+                lnb += logpdf(nb2(lam * w[d + 1], phi), obs_n1[d + 1, t])
             end
         end
         return lnb
@@ -1130,7 +1110,7 @@ function _oracle_draws(
             for k in 1:n_draws
                 rem = 0
                 for d in (h + 1):D
-                    rem += rand(rng, _nb_dist(lam[t] * P_true[d + 1, t], phi))
+                    rem += rand(rng, nb2(lam[t] * P_true[d + 1, t], phi))
                 end
                 draws[k, t] = to_date[t] + rem
             end
@@ -1139,47 +1119,20 @@ function _oracle_draws(
     return draws
 end
 
-"""
-    generate_nowcasting_fixtures(fixtures_dir::AbstractString; write_sums = true, n_draws = 2000)
-
-Generate the deterministic static `nowcasting` reporting-triangle fixtures
-(`N1`–`N3`) using `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and
-`ScoringRules.jl` into `fixtures_dir/data/` and `fixtures_dir/reference/`, and
-optionally refresh `fixtures_dir/SHA256SUMS`.
-
-# Arguments
-- `fixtures_dir::AbstractString`: Target fixtures directory (typically
-  `skills/nowcasting/assets/fixtures`).
-- `write_sums::Bool = true`: Whether to write `SHA256SUMS` after generating the
-  fixture files.
-- `n_draws::Int = 2000`: Number of posterior/predictive draws used for
-  reference benchmark calibration.
-- `seed_salt::Int = 0`: Optional integer offset added to scenario and sampler
-  seeds for release seed rotation.
-
-# Returns
-- `NamedTuple`: Calibration summaries for `n1`, `n2`, `n3`, and `tier1`.
-
-# Examples
-```julia
-mktempdir() do dir
-    EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures(dir; n_draws = 200)
-    isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
-end
-```
-"""
-function generate_nowcasting_fixtures(
+function _generate_details(
         fixtures_dir::AbstractString;
         write_sums::Bool = true,
         n_draws::Int = 2000,
-        seed_salt::Int = 0,
+        seed_salt::Integer = 0,
     )
+    seed_salt = Int(seed_salt)
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
     t2_dir = joinpath(fixtures_dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(t1_dir)
     mkpath(t2_dir)
+    written = String[]
 
     D = 14
     gi = [0.05, 0.2, 0.3, 0.25, 0.12, 0.08]
@@ -1188,7 +1141,7 @@ function generate_nowcasting_fixtures(
     T1 = 42
     R1 = Float64[t <= 32 ? 1.5 : 1.32 for t in 1:T1]
     lam1 = 0.22 .* Recurrence(gi)(R1; history = fill(12.0, length(gi)))
-    w1 = _dic_pmf(Gamma(1.05, 4.0), D)
+    w1 = censored_pmf(Gamma(1.05, 4.0), D)
     delay1 = Convolution(w1)
     exp1 = contributions(delay1, lam1; indexing = Primary(), stop = T1 + D)
     P1_true = repeat(w1, 1, T1)
@@ -1252,7 +1205,7 @@ function generate_nowcasting_fixtures(
     # --- N2: Report-date day-of-week effect, Sunday cutoff (seed 6007) ---
     T2 = 56
     lam2 = Float64[200.0 + 50.0 * sin(2 * pi * t / 56.0) for t in 1:T2]
-    beta2 = _pmf_to_logit_hazard(_dic_pmf(Gamma(1.05, 3.0), D))
+    beta2 = _pmf_to_logit_hazard(censored_pmf(Gamma(1.05, 3.0), D))
     eta2 = Float64[mod1(s, 7) >= 6 ? -1.4 : 0.0 for s in 1:(T2 + D)]
     delay2 = _hazard_delay_operator(beta2, eta2)
     exp2 = contributions(delay2, lam2; indexing = Primary(), stop = T2 + D)
@@ -1318,7 +1271,7 @@ function generate_nowcasting_fixtures(
     # --- N3: Time-varying reporting delay slowdown / backlog (seed 11005) ---
     T3 = 63
     lam3 = Float64[220.0 + 40.0 * cos(2 * pi * t / 63.0) for t in 1:T3]
-    beta3 = _pmf_to_logit_hazard(_dic_pmf(Gamma(1.05, 1.0), D))
+    beta3 = _pmf_to_logit_hazard(censored_pmf(Gamma(1.05, 1.0), D))
     eta3 = Float64[-2.0 / (1.0 + exp(-(s - 35.0) / 3.0)) for s in 1:(T3 + D)]
     delay3 = _hazard_delay_operator(beta3, eta3)
     exp3 = contributions(delay3, lam3; indexing = Primary(), stop = T3 + D)
@@ -1382,9 +1335,9 @@ function generate_nowcasting_fixtures(
     )
 
     # Write CSVs (data/ contains observable triangles only).
-    _write_triangle_csv(joinpath(data_dir, "N1_stationary_overdispersed.csv"), obs1)
-    _write_triangle_csv(joinpath(data_dir, "N2_report_day_of_week.csv"), obs2)
-    _write_triangle_csv(joinpath(data_dir, "N3_time_varying_delay.csv"), obs3)
+    push!(written, _write_triangle_csv(joinpath(data_dir, "N1_stationary_overdispersed.csv"), obs1))
+    push!(written, _write_triangle_csv(joinpath(data_dir, "N2_report_day_of_week.csv"), obs2))
+    push!(written, _write_triangle_csv(joinpath(data_dir, "N3_time_varying_delay.csv"), obs3))
 
     manifest = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1434,11 +1387,11 @@ function generate_nowcasting_fixtures(
             ),
         ],
     )
-    _save_json(joinpath(data_dir, "manifest.json"), manifest)
+    push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
 
     t1 = _build_tier1_checks(obs1)
     t1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _save_json(joinpath(t1_dir, "tier1_checks.json"), t1)
+    push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
 
     function write_t2(
             fname, id, seed, T, active, ev, td, lam, F_true, base, refs, bugs, rules, meta
@@ -1461,7 +1414,7 @@ function generate_nowcasting_fixtures(
             "negative_controls" => bugs,
             "tier2_pass_criteria" => rules,
         )
-        _save_json(joinpath(t2_dir, fname), payload)
+        push!(written, save_json(joinpath(t2_dir, fname), payload))
         return nothing
     end
 
@@ -1492,14 +1445,56 @@ function generate_nowcasting_fixtures(
     )
 
     if write_sums
-        parentmodule(@__MODULE__).write_sha256sums(fixtures_dir)
+        push!(written, write_sha256sums(fixtures_dir))
     end
     return (
         n1 = (refs = n1_refs, bugs = n1_bugs, rules = rules1, baseline = n1_base),
         n2 = (refs = n2_refs, bugs = n2_bugs, rules = rules2, baseline = n2_base),
         n3 = (refs = n3_refs, bugs = n3_bugs, rules = rules3, baseline = n3_base),
         tier1 = t1,
+        files = written,
     )
+end
+
+"""
+    generate(fixtures_dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
+
+Generate the deterministic static `nowcasting` reporting-triangle fixtures
+(`N1`–`N3`) using `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and
+`ScoringRules.jl` into `fixtures_dir/data/` and `fixtures_dir/reference/`, and
+refresh `fixtures_dir/SHA256SUMS`.
+
+# Arguments
+- `fixtures_dir::AbstractString`: Target fixtures directory (typically
+  `skills/nowcasting/assets/fixtures`).
+- `seed_salt::Integer = 0`: Optional integer offset added to scenario and
+  sampler seeds for release seed rotation.
+
+# Returns
+- `Vector{String}`: Written paths including `SHA256SUMS` as the final entry.
+
+# Examples
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.NowcastingFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS") &&
+               isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+       end
+true
+```
+"""
+function generate(
+        fixtures_dir::AbstractString;
+        seed_salt::Integer = 0,
+    )::Vector{String}
+    return _generate_details(
+        fixtures_dir;
+        write_sums = true,
+        n_draws = 2000,
+        seed_salt = seed_salt,
+    ).files
 end
 
 end # module NowcastingFixtures

@@ -220,7 +220,7 @@ end
         end
 
         mktempdir() do tmp
-            EpiAwareSkills.GrowthRateEstimationFixtures.generate_growth_rate_fixtures(tmp)
+            EpiAwareSkills.GrowthRateEstimationFixtures.generate(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
             committed_paths = filter(!=("README.md"), _manifest_paths(sums_file))

@@ -1,12 +1,12 @@
 {
   "contains_truth": false,
-  "cumulative_u_T": 17976.32055,
+  "cumulative_u_T": 17976.3205519,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": -48.73238624,
-    "delta_ll_a_minus_c": 828.7324461,
-    "ll_a": -266.7924642,
-    "ll_b": -218.060078,
-    "ll_c": -1095.52491
+    "delta_ll_a_minus_b": -48.7323862378,
+    "delta_ll_a_minus_c": 828.732446132,
+    "ll_a": -266.792464195,
+    "ll_b": -218.060077957,
+    "ll_c": -1095.52491033
   },
   "eval_points": {
     "theta_a": {
@@ -22,11 +22,11 @@
   "fixture_id": "S1_growing_outbreak_aggregate",
   "fixture_schema_version": "1.0",
   "likelihood_convention": "Daily Poisson deaths D_t ~ Poisson(p * u_t) where u_t = sum_{d=0}^{min(t-1,D)} f_d * C_{t-d} (Nishiura et al. 2009).",
-  "sample_days": [1, 15, 30, 45],
+  "sample_days": [1,15,30,45],
   "tier": 1,
   "tolerances": {
     "delta_ll_rtol": 0.0001,
-    "u_t_rtol": 1e-06
+    "u_t_rtol": 1.0e-6
   },
-  "u_t_sample": [0.001675496931, 32.21728628, 289.7231171, 2366.235868]
+  "u_t_sample": [0.00167549693123,32.2172862803,289.723117106,2366.23586844]
 }

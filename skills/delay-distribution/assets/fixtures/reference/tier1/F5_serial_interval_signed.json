@@ -21,23 +21,23 @@
       0.00488873168107
     ],
     "s_grid": [
-      -6,
-      -5,
-      -4,
-      -3,
-      -2,
-      -1,
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10
+      -6.0,
+      -5.0,
+      -4.0,
+      -3.0,
+      -2.0,
+      -1.0,
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0
     ]
   },
   "contains_truth": false,
@@ -51,8 +51,8 @@
   "eval_points": {
     "theta_a": {
       "family": "Normal",
-      "grad_loglik": [49.9679106159, -42.7675792433],
-      "grad_param_names": ["mean", "sd"],
+      "grad_loglik": [49.9679106159,-42.7675792433],
+      "grad_param_names": ["mean","sd"],
       "params": {
         "mean": 1.8,
         "sd": 3.2
@@ -60,8 +60,8 @@
     },
     "theta_b": {
       "family": "Normal",
-      "grad_loglik": [-114.740394015, 162.436014048],
-      "grad_param_names": ["mean", "sd"],
+      "grad_loglik": [-114.740394015,162.436014048],
+      "grad_param_names": ["mean","sd"],
       "params": {
         "mean": 3.3,
         "sd": 2.4
@@ -69,11 +69,11 @@
     },
     "theta_c": {
       "family": "Normal",
-      "grad_loglik": [86.4662259218, 388.612852626],
-      "grad_param_names": ["mean", "sd"],
+      "grad_loglik": [86.4662259218,388.612852626],
+      "grad_param_names": ["mean","sd"],
       "params": {
-        "mean": 2,
-        "sd": 2
+        "mean": 2.0,
+        "sd": 2.0
       }
     }
   },

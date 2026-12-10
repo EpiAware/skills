@@ -120,7 +120,7 @@
     @testset "SHA256SUMS pin, integrity, and deterministic regeneration parity" begin
         @test isdefined(EpiAwareSkills, :EpidemicForecastingFixtures)
         mod = EpiAwareSkills.EpidemicForecastingFixtures
-        @test isdefined(mod, :generate_epidemic_forecasting_fixtures)
+        @test isdefined(mod, :generate)
 
         sums_path = joinpath(fixtures_dir, "SHA256SUMS")
         @test isfile(sums_path)
@@ -132,7 +132,7 @@
 
         mktempdir() do tmp
             cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
-            mod.generate_epidemic_forecasting_fixtures(tmp)
+            mod.generate(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
             for (dir, _, files) in walkdir(fixtures_dir)
@@ -298,8 +298,9 @@
                     rb, seed_hist, gi_k, w_k; completeness_obs = comp_k, T_obs = s.T_obs
                 )
                 phi_use = inv_nb ? (1.0 / phi_a) : phi_a
-                la = sum(mod._nb2_logpdf(sim.y_obs[t], fa.mu_obs[t], phi_use) for t in 1:s.T_obs)
-                lb = sum(mod._nb2_logpdf(sim.y_obs[t], fb.mu_obs[t], phi_use) for t in 1:s.T_obs)
+                nb2 = EpiAwareSkills.FixtureUtils.nb2
+                la = sum(mod.logpdf(nb2(fa.mu_obs[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
+                lb = sum(mod.logpdf(nb2(fb.mu_obs[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
                 return la - lb
             end
 

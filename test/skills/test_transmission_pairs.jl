@@ -8,13 +8,13 @@
 
     @test isdefined(EpiAwareSkills, :TransmissionPairsFixtures)
     TPF = EpiAwareSkills.TransmissionPairsFixtures
-    @test isdefined(TPF, :generate_transmission_pairs_fixtures)
+    @test isdefined(TPF, :generate)
 
     @testset "Deterministic fixture regeneration parity and SHA256SUMS" begin
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
         mktempdir() do tmp
             cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
-            TPF.generate_transmission_pairs_fixtures(tmp)
+            TPF.generate(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
             # Compare every generated CSV byte-for-byte and JSON structurally.

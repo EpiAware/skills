@@ -30,4 +30,4 @@ Read only one reference file at a time.
 
 If the user asks only to verify existing severity code (Stage 3) or audit reporting (Stage 5), record the Stage 1 and 2 prerequisites (estimand, denominator, censoring regime, delay source, and triggered fixtures) in `severity-analysis-log.md` first.
 Never inspect `assets/fixtures/reference/tier2/` before committing blind Stage 3 fits to `severity-analysis-log.md`.
-Before Stage 3, verify `shasum -a 256 assets/fixtures/SHA256SUMS` matches `c6fa619606afb64508ebc3eb2fac4be61092c6e575dc998fc7de01b3eaccd0f6` and run `shasum -a 256 -c SHA256SUMS` inside `skills/severity-estimation/assets/fixtures/`.
+Before Stage 3, verify `shasum -a 256 assets/fixtures/SHA256SUMS` matches `6a432927ce0ac2b2ba813ade8a8d1e7778711de79211f6d54993fade3d8263ec` and run `shasum -a 256 -c SHA256SUMS` inside `skills/severity-estimation/assets/fixtures/`.

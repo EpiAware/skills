@@ -32,12 +32,13 @@ using Distributions:
 using ForwardDiff: ForwardDiff
 using JSON: JSON
 using Optim: Optim, NelderMead, optimize
-using Printf: @printf, @sprintf
+using Printf: @sprintf
 using Random: MersenneTwister
 using SHA: sha256
 using Statistics: mean, quantile, std
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: save_json, write_csv
 
 const FIXTURE_IDS = (
     "C1_dic_daily_short",
@@ -362,18 +363,23 @@ function _negctrl_double_adjusted_nll(
     return nll
 end
 
-function _write_csv(path::AbstractString, rows::AbstractVector{DelayRow})::String
-    mkpath(dirname(path))
-    open(path, "w") do io
-        println(io, "id,p_lower,p_upper,s_lower,s_upper,is_right_censored,obs_cutoff")
-        for (i, r) in enumerate(rows)
-            sl_s = isnan(r.s_l) ? "" : @sprintf("%.6f", r.s_l)
-            su_s = isnan(r.s_u) ? "" : @sprintf("%.6f", r.s_u)
-            cu_s = isnan(r.cutoff) ? "" : @sprintf("%.6f", r.cutoff)
-            @printf(io, "%d,%.6f,%.6f,%s,%s,%d,%s\n", i, r.p_l, r.p_u, sl_s, su_s, r.is_rc, cu_s)
-        end
-    end
-    return String(path)
+function _write_delay_csv(path::AbstractString, rows::AbstractVector{DelayRow})::String
+    formatted = [
+        (
+            i,
+            @sprintf("%.6f", r.p_l),
+            @sprintf("%.6f", r.p_u),
+            isnan(r.s_l) ? "" : @sprintf("%.6f", r.s_l),
+            isnan(r.s_u) ? "" : @sprintf("%.6f", r.s_u),
+            r.is_rc,
+            isnan(r.cutoff) ? "" : @sprintf("%.6f", r.cutoff),
+        ) for (i, r) in enumerate(rows)
+    ]
+    return write_csv(
+        path,
+        ["id", "p_lower", "p_upper", "s_lower", "s_upper", "is_right_censored", "obs_cutoff"],
+        formatted,
+    )
 end
 
 # ---------------------------------------------------------------------------
@@ -642,50 +648,48 @@ const _PRIMARY_CHECK_SPEC = Dict{String, Any}(
 # ---------------------------------------------------------------------------
 
 """
-    generate_delay_fixtures(fixtures_root::AbstractString; write_checksums = true) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `delay-distribution` fixtures (`C1`–`C4`,
-`F1e`, `F5`) using `CensoredDistributions.jl` into `fixtures_root/data/` and
-`fixtures_root/reference/`, and optionally refresh `fixtures_root/SHA256SUMS`.
+`F1e`, `F5`) using `CensoredDistributions.jl` into `dir/data/` and
+`dir/reference/`, and refresh `dir/SHA256SUMS`.
 
 # Arguments
-- `fixtures_root::AbstractString`: Target fixtures directory (typically
+- `dir::AbstractString`: Target fixtures directory (typically
   `skills/delay-distribution/assets/fixtures`).
-- `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
-  generating the fixture files.
-- `seed_salt::Int = 0`: Optional integer offset added to each scenario seed for
-  release seed rotation.
+- `seed_salt::Integer = 0`: Optional integer offset added to each scenario seed
+  for release seed rotation.
 
 # Returns
-- `String`: Path to `fixtures_root`.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures(dir)
-    isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.DelayDistributionFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_delay_fixtures(
-        fixtures_root::AbstractString;
-        write_checksums::Bool = true,
-        seed_salt::Int = 0,
-    )::String
-    data_dir = joinpath(fixtures_root, "data")
-    t1_dir = joinpath(fixtures_root, "reference", "tier1")
-    t2_dir = joinpath(fixtures_root, "reference", "tier2")
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    data_dir = joinpath(dir, "data")
+    t1_dir = joinpath(dir, "reference", "tier1")
+    t2_dir = joinpath(dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(t1_dir)
     mkpath(t2_dir)
 
+    seed_salt = Int(seed_salt)
     manifest_entries = Dict{String, Any}[]
 
     # C1: Daily symmetric DIC (short skewed)
     let id = "C1_dic_daily_short", seed = 201 + seed_salt
         d_true, rows = _sim_c1(seed)
         cells = _aggregate_rows(rows)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         push!(
             manifest_entries,
             Dict{String, Any}(
@@ -718,7 +722,7 @@ function generate_delay_fixtures(
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:8.0],
             ),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; start_mean = 1.3, start_sd = 1.2)
         bands = Dict{String, Float64}("mean" => 0.12, "sd" => 0.2, "q50" => 0.12, "q95" => 0.18)
@@ -736,7 +740,7 @@ function generate_delay_fixtures(
         d_m05 = fit_mle(LogNormal, obs_s .+ 0.5)
         d_cl = fit_mle(LogNormal, Float64[s == 0.0 ? 0.5 : s for s in obs_s])
         d_dr = fit_mle(LogNormal, Float64[s for s in obs_s if s > 0.0])
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -765,7 +769,7 @@ function generate_delay_fixtures(
     let id = "C2_dic_mixed_windows", seed = 211 + seed_salt
         d_true, rows = _sim_c2(seed)
         cells = _aggregate_rows(rows)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         n_overlap = count(r -> r.s_l < r.p_u, rows)
         push!(
             manifest_entries,
@@ -834,7 +838,7 @@ function generate_delay_fixtures(
             convention_note = "Exact continuous-time DIC F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
             canonical_at_a = Dict{String, Any}("records" => canon_recs),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; start_mean = 4.6, start_sd = 2.5)
         bands = Dict{String, Float64}("mean" => 0.09, "sd" => 0.16, "q50" => 0.1, "q95" => 0.14)
@@ -850,7 +854,7 @@ function generate_delay_fixtures(
         )
         x_mid = Float64[max(0.25, 0.5 * (r.s_l + r.s_u) - 0.5 * (r.p_l + r.p_u)) for r in rows]
         d_mid = fit_mle(LogNormal, x_mid)
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -877,7 +881,7 @@ function generate_delay_fixtures(
     let id = "C3_rcens_dic", seed = 209 + seed_salt
         d_true, rows = _sim_c3(seed)
         cells = _aggregate_rows(rows)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         n_rc = count(r -> r.is_rc == 1, rows)
         push!(
             manifest_entries,
@@ -914,7 +918,7 @@ function generate_delay_fixtures(
                 "survival_ccdf" => Float64[ccdf(pc_a, f) for f in fups],
             ),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; start_mean = 6.0, start_sd = 3.8)
         fams_drop_trunc = _fit_positive_families(
@@ -942,7 +946,7 @@ function generate_delay_fixtures(
                 θ0,
             )[1],
         )
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -976,7 +980,7 @@ function generate_delay_fixtures(
     let id = "C4_outbreak_trunc_partial", seed = 205 + seed_salt
         d_true, rows = _sim_c4(seed)
         cells = _aggregate_rows(rows)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         n_partial = count(r -> r.s_u > r.cutoff, rows)
         push!(
             manifest_entries,
@@ -1029,7 +1033,7 @@ function generate_delay_fixtures(
             "ll_b" => _cells_loglik(d_b, cells; r_tilt = 0.22, is_truncated = true),
             "ll_c" => _cells_loglik(d_c, cells; r_tilt = 0.22, is_truncated = true),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams_unif = _fit_positive_families(
             cells;
@@ -1084,7 +1088,7 @@ function generate_delay_fixtures(
             LogNormal,
             _fit_nm(θ -> _negctrl_double_adjusted_nll(LogNormal, θ, rows, 0.22), θ0)[1],
         )
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1139,7 +1143,7 @@ function generate_delay_fixtures(
     let id = "F1e_dic_tilted_primary", seed = 206 + seed_salt
         d_true, rows = _sim_f1e(seed)
         cells = _aggregate_rows(rows)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         push!(
             manifest_entries,
             Dict{String, Any}(
@@ -1175,7 +1179,7 @@ function generate_delay_fixtures(
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:12.0],
             ),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; r_tilt = 0.25, start_mean = 4.5, start_sd = 2.6)
         bands = Dict{String, Float64}("mean" => 0.1, "sd" => 0.18, "q50" => 0.12, "q95" => 0.14)
@@ -1186,7 +1190,7 @@ function generate_delay_fixtures(
             Gamma,
             _fit_nm(θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; r_tilt = 0.0), θ0)[1],
         )
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1213,7 +1217,7 @@ function generate_delay_fixtures(
     let id = "F5_serial_interval_signed", seed = 207 + seed_salt
         d_true, rows = _sim_f5(seed)
         cells = _aggregate_rows(rows; signed_support = true)
-        _write_csv(joinpath(data_dir, "$id.csv"), rows)
+        _write_delay_csv(joinpath(data_dir, "$id.csv"), rows)
         n_neg = count(r -> r.s_l < r.p_l, rows)
         push!(
             manifest_entries,
@@ -1249,7 +1253,7 @@ function generate_delay_fixtures(
                 "pmf" => Float64[pdf(da_obs, s) for s in s_grid],
             ),
         )
-        _save_json(joinpath(t1_dir, "$id.json"), t1)
+        save_json(joinpath(t1_dir, "$id.json"), t1)
 
         nll_n(θ) = -_cells_loglik(_make_dist(Normal, θ), cells)
         fam_n = Dict{String, Any}("Normal" => _fit_reference_mle(Normal, nll_n, Float64[2.5, log(2.8)]))
@@ -1269,7 +1273,7 @@ function generate_delay_fixtures(
         x_cl = max.(0.0, obs_s)
         d_drop = Normal(mean(x_drop), std(x_drop))
         d_cl = Normal(mean(x_cl), std(x_cl))
-        _save_json(
+        save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
                 "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1294,7 +1298,7 @@ function generate_delay_fixtures(
     end
 
     # Observable manifest (zero ground truth)
-    _save_json(
+    save_json(
         joinpath(data_dir, "manifest.json"),
         Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1314,48 +1318,15 @@ function generate_delay_fixtures(
         ),
     )
 
-    if write_checksums
-        parentmodule(@__MODULE__).write_sha256sums(fixtures_root)
-    end
-    return String(fixtures_root)
-end
-
-function _collect_generated_files(fixtures_root::AbstractString)::Vector{String}
-    rels = String[]
-    for sub in ("data", "reference")
-        base = joinpath(fixtures_root, sub)
-        isdir(base) || continue
-        for (root, _, files) in walkdir(base)
-            for f in files
-                push!(rels, replace(relpath(joinpath(root, f), fixtures_root), '\\' => '/'))
-            end
+    written = String[]
+    for (root_d, _, files) in walkdir(dir)
+        for fname in sort(files)
+            fname == "SHA256SUMS" && continue
+            push!(written, joinpath(root_d, fname))
         end
     end
-    sort!(rels)
-    return rels
-end
-
-function verify_delay_fixtures(fixtures_root::AbstractString)::Bool
-    tmp = mktempdir()
-    try
-        generate_delay_fixtures(tmp; write_checksums = false)
-        expected_files = _collect_generated_files(tmp)
-        actual_files = _collect_generated_files(fixtures_root)
-        expected_files == actual_files || error(
-            "Fixture file list mismatch: expected=$expected_files, actual=$actual_files",
-        )
-        for rel in expected_files
-            p_exp = joinpath(tmp, rel)
-            p_act = joinpath(fixtures_root, rel)
-            isfile(p_act) || error("Missing fixture file: $rel")
-            read(p_exp) == read(p_act) || error("Fixture file drift detected in $rel")
-        end
-    finally
-        rm(tmp; recursive = true, force = true)
-    end
-    errs = parentmodule(@__MODULE__).verify_sha256sums(joinpath(fixtures_root, "SHA256SUMS"))
-    isempty(errs) || error("SHA256SUMS check failed: $(join(errs, "; "))")
-    return true
+    push!(written, write_sha256sums(dir))
+    return written
 end
 
 function audit_fixture_contracts(

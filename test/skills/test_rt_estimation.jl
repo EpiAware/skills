@@ -36,7 +36,7 @@
 
         mktempdir() do tmp
             cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
-            EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures(tmp)
+            EpiAwareSkills.RtEstimationFixtures.generate(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
             for (dir, _, files) in walkdir(fixtures_dir)
@@ -177,11 +177,12 @@
             dll_ref = Float64(t1["delta_loglik"]["a_minus_b"])
 
             eval_dll = (gi_k, w_k, comp_k; inv_nb = false) -> begin
-                fa = mod._forward_from_history(ra, seed_hist, gi_k, w_k; completeness = comp_k)
-                fb = mod._forward_from_history(rb, seed_hist, gi_k, w_k; completeness = comp_k)
+                FU = EpiAwareSkills.FixtureUtils
+                fa = FU.renewal_forward(ra, seed_hist, gi_k, w_k; completeness = comp_k)
+                fb = FU.renewal_forward(rb, seed_hist, gi_k, w_k; completeness = comp_k)
                 phi_use = inv_nb ? (1.0 / phi_a) : phi_a
-                la = sum(mod._nb2_logpdf(sim.y[t], fa.mu_t[t], phi_use) for t in 1:s.T)
-                lb = sum(mod._nb2_logpdf(sim.y[t], fb.mu_t[t], phi_use) for t in 1:s.T)
+                la = sum(mod.logpdf(FU.nb2(fa.mu_t[t], phi_use), sim.y[t]) for t in 1:s.T)
+                lb = sum(mod.logpdf(FU.nb2(fb.mu_t[t], phi_use), sim.y[t]) for t in 1:s.T)
                 return la - lb
             end
 

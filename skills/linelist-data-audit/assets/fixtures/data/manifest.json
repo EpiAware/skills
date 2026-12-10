@@ -6,25 +6,6 @@
     "vintage_resolution": "Deduplicate exact duplicates first, then keep latest vintage_date"
   },
   "fixture_schema_version": "1.0",
-  "fixtures": [
-    {
-      "file": "data/L1_date_swaps_and_amendments.csv",
-      "id": "L1_date_swaps_and_amendments",
-      "rows": 138,
-      "trigger": "Mandatory baseline for linelist deduplication, vintages, and ordering"
-    },
-    {
-      "file": "data/L2_heaping_and_mixed_precision.csv",
-      "id": "L2_heaping_and_mixed_precision",
-      "rows": 140,
-      "trigger": "Mixed date/timestamp precision, timezones, heaping, or public sharing"
-    },
-    {
-      "file": "data/L3_informative_missingness.csv",
-      "id": "L3_informative_missingness",
-      "rows": 150,
-      "trigger": "Missing event dates alongside an active observation cutoff"
-    }
-  ],
+  "fixtures": [{"file":"data/L1_date_swaps_and_amendments.csv","id":"L1_date_swaps_and_amendments","rows":138,"trigger":"Mandatory baseline for linelist deduplication, vintages, and ordering"},{"file":"data/L2_heaping_and_mixed_precision.csv","id":"L2_heaping_and_mixed_precision","rows":140,"trigger":"Mixed date/timestamp precision, timezones, heaping, or public sharing"},{"file":"data/L3_informative_missingness.csv","id":"L3_informative_missingness","rows":150,"trigger":"Missing event dates alongside an active observation cutoff"}],
   "skill": "linelist-data-audit"
 }

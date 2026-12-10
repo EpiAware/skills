@@ -7,45 +7,16 @@ canonical static fixtures (`S1`–`S3`).
 module SeverityEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using CensoredDistributions: AnalyticalSolver, double_interval_censored
+using ..FixtureUtils: censored_pmf, save_json
 using ComposableRecurrences: Convolution
-using Distributions: Gamma, Poisson, Uniform, ccdf, logpdf, mean, pdf, std
-using JSON: JSON
+using Distributions: Gamma, Poisson, ccdf, logpdf, mean, std
 using Optim: Optim, LBFGS, optimize
 using Printf: @sprintf
 using Random: MersenneTwister
 
 const _SEED = 2026
 
-function _sorted_json_string(val, indent::Int = 0)::String
-    pad = repeat("  ", indent)
-    pad_next = repeat("  ", indent + 1)
-    if val isa AbstractDict
-        ks = sort(collect(keys(val)); by = string)
-        isempty(ks) && return "{}"
-        parts = String[]
-        for k in ks
-            push!(
-                parts,
-                "$(pad_next)$(JSON.json(string(k))): $(_sorted_json_string(val[k], indent + 1))",
-            )
-        end
-        return "{\n" * join(parts, ",\n") * "\n$(pad)}"
-    elseif val isa AbstractVector
-        isempty(val) && return "[]"
-        if all(x -> !(x isa AbstractDict || x isa AbstractVector), val)
-            return "[" * join((_sorted_json_string(x, 0) for x in val), ", ") * "]"
-        end
-        parts = String["$(pad_next)$(_sorted_json_string(x, indent + 1))" for x in val]
-        return "[\n" * join(parts, ",\n") * "\n$(pad)]"
-    elseif val isa Float64
-        return isfinite(val) ? @sprintf("%.10g", val) : "null"
-    else
-        return JSON.json(val)
-    end
-end
-
-function _write_json(path::AbstractString, obj)
+function _save_versioned_json(path::AbstractString, obj)::String
     payload = if obj isa AbstractDict && !haskey(obj, "fixture_schema_version")
         merged = Dict{String, Any}(string(k) => v for (k, v) in obj)
         merged["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
@@ -53,23 +24,7 @@ function _write_json(path::AbstractString, obj)
     else
         obj
     end
-    open(path, "w") do io
-        write(io, _sorted_json_string(payload, 0))
-        write(io, "\n")
-    end
-    return path
-end
-
-function _dic_gamma_pmf(shape::Float64, scale::Float64, max_lag::Int)::Vector{Float64}
-    d = double_interval_censored(
-        Gamma(shape, scale);
-        primary_event = Uniform(0.0, 1.0),
-        upper = Float64(max_lag + 1),
-        interval = 1.0,
-        method = AnalyticalSolver(),
-    )
-    pmf = Float64[Float64(pdf(d, Float64(lag))) for lag in 0:max_lag]
-    return pmf ./ sum(pmf)
+    return save_json(path, payload)
 end
 
 function _convolve_resolved(cases::Vector{Int}, pmf_lag0::Vector{Float64})::Vector{Float64}
@@ -88,7 +43,7 @@ end
 function _generate_s1(rng::MersenneTwister, data_dir::String, t1_dir::String, t2_dir::String)
     T = 45
     max_lag = 28
-    pmf = _dic_gamma_pmf(4.0, 3.0, max_lag)
+    pmf = Float64.(censored_pmf(Gamma(4.0, 3.0), max_lag; lag_start = 0))
     true_cfr = 0.08
     cases = Int[round(Int, 20.0 * exp(0.14 * (t - 1))) for t in 1:T]
     u = _convolve_resolved(cases, pmf)
@@ -131,7 +86,7 @@ function _generate_s1(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
         ),
         "tolerances" => Dict("delta_ll_rtol" => 1.0e-4, "u_t_rtol" => 1.0e-6),
     )
-    _write_json(joinpath(t1_dir, "S1_growing_outbreak_aggregate.json"), t1)
+    _save_versioned_json(joinpath(t1_dir, "S1_growing_outbreak_aggregate.json"), t1)
 
     # Tier 2: reference delay-adjusted MLE vs naive cumulative D(T)/C(T).
     total_d = sum(deaths)
@@ -167,7 +122,7 @@ function _generate_s1(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
             ),
         ),
     )
-    _write_json(joinpath(t2_dir, "S1_growing_outbreak_aggregate.json"), t2)
+    _save_versioned_json(joinpath(t2_dir, "S1_growing_outbreak_aggregate.json"), t2)
 
     return Dict{String, Any}(
         "id" => "S1_growing_outbreak_aggregate",
@@ -313,7 +268,7 @@ function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
         ),
         "tolerances" => Dict("delta_ll_rtol" => 1.0e-4, "delta_ll_atol" => 1.0e-3),
     )
-    _write_json(joinpath(t1_dir, "S2_competing_risks_linelist.json"), t1)
+    _save_versioned_json(joinpath(t1_dir, "S2_competing_risks_linelist.json"), t1)
 
     # Tier 2: joint mixture-cure MLE + delta-method SE + Aalen-Johansen + negative controls.
     sigmoid(z) = 1.0 / (1.0 + exp(-z))
@@ -371,7 +326,7 @@ function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
             ),
         ),
     )
-    _write_json(joinpath(t2_dir, "S2_competing_risks_linelist.json"), t2)
+    _save_versioned_json(joinpath(t2_dir, "S2_competing_risks_linelist.json"), t2)
 
     return Dict{String, Any}(
         "id" => "S2_competing_risks_linelist",
@@ -389,7 +344,7 @@ end
 function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2_dir::String)
     T = 40
     max_lag = 25
-    pmf = _dic_gamma_pmf(4.0, 2.5, max_lag)
+    pmf = Float64.(censored_pmf(Gamma(4.0, 2.5), max_lag; lag_start = 0))
     strata = ["0-19", "20-49", "50-69", "70+"]
     true_cfrs = [0.004, 0.015, 0.06, 0.22]
     shares = [0.25, 0.42, 0.22, 0.11]
@@ -443,7 +398,7 @@ function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
         "relative_cfr_invariance_note" => "Scaling all observed cases by a constant ascertainment factor alpha leaves relative CFR ratios p_g / p_ref invariant (Reich et al. 2012).",
         "tolerances" => Dict("delta_ll_rtol" => 1.0e-4),
     )
-    _write_json(joinpath(t1_dir, "S3_age_stratified_sparse.json"), t1)
+    _save_versioned_json(joinpath(t1_dir, "S3_age_stratified_sparse.json"), t1)
 
     # Tier 2: stratum delay-adjusted MLEs, relative CFRs vs 20-49, and negative controls.
     ref_by_stratum = Dict{String, Any}()
@@ -500,7 +455,7 @@ function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
             ),
         ),
     )
-    _write_json(joinpath(t2_dir, "S3_age_stratified_sparse.json"), t2)
+    _save_versioned_json(joinpath(t2_dir, "S3_age_stratified_sparse.json"), t2)
 
     return Dict{String, Any}(
         "id" => "S3_age_stratified_sparse",
@@ -518,39 +473,41 @@ function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
 end
 
 """
-    generate_severity_estimation_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Deterministically generate the static canonical CSV/JSON fixtures (`S1`–`S3`),
 Tier 1/Tier 2 reference files, and `SHA256SUMS` manifest for the
-`severity-estimation` skill under `fixtures_dir`.
+`severity-estimation` skill under `dir`.
 
 # Arguments
-- `fixtures_dir::AbstractString`: Target fixture directory (typically `skills/severity-estimation/assets/fixtures`).
-- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for release seed rotation.
+- `dir::AbstractString`: Target fixture directory (typically
+  `skills/severity-estimation/assets/fixtures`).
+- `seed_salt::Integer = 0`: Optional integer offset added to the scenario seed
+  for release seed rotation.
 
 # Returns
-- `String`: Path to the generated `SHA256SUMS` file.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    sums = EpiAwareSkills.SeverityEstimationFixtures.generate_severity_estimation_fixtures(dir)
-    isfile(sums)
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.SeverityEstimationFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_severity_estimation_fixtures(
-        fixtures_dir::AbstractString;
-        seed_salt::Int = 0,
-    )::String
-    data_dir = joinpath(fixtures_dir, "data")
-    t1_dir = joinpath(fixtures_dir, "reference", "tier1")
-    t2_dir = joinpath(fixtures_dir, "reference", "tier2")
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    data_dir = joinpath(dir, "data")
+    t1_dir = joinpath(dir, "reference", "tier1")
+    t2_dir = joinpath(dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    eff_seed = _SEED + seed_salt
+    eff_seed = _SEED + Int(seed_salt)
     rng = MersenneTwister(eff_seed)
     fx1 = _generate_s1(rng, data_dir, t1_dir, t2_dir)
     fx2 = _generate_s2(rng, data_dir, t1_dir, t2_dir)
@@ -558,7 +515,6 @@ function generate_severity_estimation_fixtures(
 
     manifest = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
-        "schema_version" => "1.0",
         "seed" => eff_seed,
         "conventions" => Dict(
             "onset_to_death_pmf_lag0" => "0-indexed discrete delay PMF on lags 0..D summing to 1.0.",
@@ -566,102 +522,16 @@ function generate_severity_estimation_fixtures(
         ),
         "fixtures" => Any[fx1, fx2, fx3],
     )
-    _write_json(joinpath(data_dir, "manifest.json"), manifest)
-    return write_sha256sums(fixtures_dir)
-end
-
-function _json_approx_equal(a, b; rtol::Float64 = 1.0e-8, atol::Float64 = 1.0e-10)::Bool
-    if a isa AbstractDict && b isa AbstractDict
-        Set(string.(keys(a))) == Set(string.(keys(b))) || return false
-        for k in keys(a)
-            _json_approx_equal(a[k], b[string(k)]; rtol = rtol, atol = atol) || return false
+    _save_versioned_json(joinpath(data_dir, "manifest.json"), manifest)
+    written = String[]
+    for (root_d, _, files) in walkdir(dir)
+        for fname in sort(files)
+            fname == "SHA256SUMS" && continue
+            push!(written, joinpath(root_d, fname))
         end
-        return true
-    elseif a isa AbstractVector && b isa AbstractVector
-        length(a) == length(b) || return false
-        return all(_json_approx_equal(x, y; rtol = rtol, atol = atol) for (x, y) in zip(a, b))
-    elseif a isa Bool || b isa Bool
-        return a === b
-    elseif a isa Integer && b isa Integer
-        return a == b
-    elseif a isa Real && b isa Real
-        return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
-    else
-        return a == b
     end
-end
-
-function _s2_tier2_json_approx_equal(a, b)::Bool
-    (a isa AbstractDict && b isa AbstractDict) || return false
-    Set(string.(keys(a))) == Set(string.(keys(b))) || return false
-    lbfgs_keys = ("reference_mle", "negative_controls")
-    for k in keys(a)
-        ks = string(k)
-        ok = if ks in lbfgs_keys
-            _json_approx_equal(a[k], b[ks]; rtol = 1.0e-4, atol = 1.0e-6)
-        else
-            _json_approx_equal(a[k], b[ks]; rtol = 1.0e-8, atol = 1.0e-10)
-        end
-        ok || return false
-    end
-    return true
-end
-
-"""
-    verify_severity_estimation_fixtures(fixtures_dir::AbstractString) -> Bool
-
-Regenerate all `severity-estimation` fixtures into a temporary directory and
-verify CSV byte equality and structural JSON parity against `fixtures_dir`.
-
-# Arguments
-- `fixtures_dir::AbstractString`: Path to the committed `severity-estimation` fixtures directory.
-
-# Returns
-- `Bool`: `true` when every regenerated CSV and JSON file matches `fixtures_dir`.
-
-# Examples
-```julia
-root = pkgdir(EpiAwareSkills)
-dir = joinpath(root, "skills", "severity-estimation", "assets", "fixtures")
-EpiAwareSkills.SeverityEstimationFixtures.verify_severity_estimation_fixtures(dir)
-```
-"""
-function verify_severity_estimation_fixtures(fixtures_dir::AbstractString)::Bool
-    return mktempdir() do tmp
-        generate_severity_estimation_fixtures(tmp)
-        for (dir, _, files) in walkdir(tmp)
-            for f in sort(files)
-                f == "SHA256SUMS" && continue
-                p_new = joinpath(dir, f)
-                rel = relpath(p_new, tmp)
-                p_old = joinpath(fixtures_dir, rel)
-                if !isfile(p_old)
-                    @warn "Missing committed fixture file" rel
-                    return false
-                end
-                if endswith(f, ".json")
-                    a = JSON.parse(read(p_old, String))
-                    b = JSON.parse(read(p_new, String))
-                    rel_posix = replace(rel, '\\' => '/')
-                    ok = if rel_posix == "reference/tier2/S2_competing_risks_linelist.json"
-                        _s2_tier2_json_approx_equal(a, b)
-                    else
-                        _json_approx_equal(a, b)
-                    end
-                    if !ok
-                        @warn "Fixture JSON parity mismatch" rel
-                        return false
-                    end
-                else
-                    if read(p_old) != read(p_new)
-                        @warn "Fixture raw byte mismatch" rel
-                        return false
-                    end
-                end
-            end
-        end
-        return true
-    end
+    push!(written, write_sha256sums(dir))
+    return written
 end
 
 end

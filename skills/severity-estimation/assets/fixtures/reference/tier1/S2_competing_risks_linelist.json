@@ -1,33 +1,33 @@
 {
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": -11.89263043,
+    "delta_ll_a_minus_b": -11.892630428,
     "delta_ll_a_minus_c": -18.43355303,
-    "ll_a": -991.2072615,
-    "ll_b": -979.314631,
-    "ll_c": -972.7737084
+    "ll_a": -991.207261472,
+    "ll_b": -979.314631044,
+    "ll_c": -972.773708442
   },
   "eval_points": {
     "theta_a": {
       "cfr": 0.1,
       "death_scale": 2.5,
-      "death_shape": 3,
-      "rec_scale": 3,
-      "rec_shape": 4
+      "death_shape": 3.0,
+      "rec_scale": 3.0,
+      "rec_shape": 4.0
     },
     "theta_b": {
       "cfr": 0.25,
-      "death_scale": 3,
+      "death_scale": 3.0,
       "death_shape": 2.5,
-      "rec_scale": 4,
+      "rec_scale": 4.0,
       "rec_shape": 3.5
     },
     "theta_c": {
       "cfr": 0.05,
-      "death_scale": 2,
-      "death_shape": 4,
-      "rec_scale": 3,
-      "rec_shape": 5
+      "death_scale": 2.0,
+      "death_shape": 4.0,
+      "rec_scale": 3.0,
+      "rec_shape": 5.0
     }
   },
   "fixture_id": "S2_competing_risks_linelist",

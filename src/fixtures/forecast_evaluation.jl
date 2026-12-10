@@ -6,7 +6,8 @@ canonical fixtures (`E0`–`E3`).
 """
 module ForecastEvaluationFixtures
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: save_json
 using Distributions: Binomial, NegativeBinomial, Normal, quantile
 using LinearAlgebra: norm
 using Printf: @sprintf
@@ -319,7 +320,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             y_c = _fe_score_unit(X_unit, y_unit_c),
         ),
     )
-    _save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
+    save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
 
     # E1: Correlated vs independent trajectories and natural vs log1p scale contrast.
     rng1 = MersenneTwister(20260120 + seed_salt)
@@ -414,7 +415,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
         ),
         models = e1_m,
     )
-    _save_json(
+    save_json(
         joinpath(t2_dir, "E1_correlated_trajectories_and_scale.json"),
         e1_ref,
     )
@@ -515,7 +516,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
         model_partial_buggy_unmatched_ratio_nat = mean(values(e2_scores["model_partial"])) /
             mean(values(e2_scores["baseline"])),
     )
-    _save_json(
+    save_json(
         joinpath(t2_dir, "E2_relative_scores_and_missingness.json"),
         e2_ref,
     )
@@ -619,7 +620,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             unadjusted = _fe_summarise_e3(e3_data["unadjusted"], false),
         ),
     )
-    _save_json(
+    save_json(
         joinpath(t2_dir, "E3_calibration_and_vintage_discipline.json"),
         e3_ref,
     )
@@ -665,42 +666,49 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             ),
         ],
     )
-    _save_json(joinpath(data_dir, "manifest.json"), manifest)
+    save_json(joinpath(data_dir, "manifest.json"), manifest)
 
     return write_sha256sums(fixtures_dir)
 end
 
 """
-    generate_forecast_evaluation_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `forecast-evaluation` fixtures (`E0`–`E3`)
-using `ScoringRules.jl` into `fixtures_dir/data/` and `fixtures_dir/reference/`,
-and update `fixtures_dir/SHA256SUMS`.
+using `ScoringRules.jl` into `dir/data/` and `dir/reference/`, and update
+`dir/SHA256SUMS`.
 
 # Arguments
-- `fixtures_dir::AbstractString`: Target fixtures directory (typically
+- `dir::AbstractString`: Target fixtures directory (typically
   `skills/forecast-evaluation/assets/fixtures`).
-- `seed_salt::Int = 0`: Optional integer offset added to scenario RNG seeds for
-  release seed rotation.
+- `seed_salt::Integer = 0`: Optional integer offset added to scenario RNG seeds
+  for release seed rotation.
 
 # Returns
-- `String`: Path to the generated `SHA256SUMS` file.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    sums = EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures(
-        dir
-    )
-    isempty(verify_sha256sums(sums))
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.ForecastEvaluationFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_forecast_evaluation_fixtures(
-        fixtures_dir::AbstractString;
-        seed_salt::Int = 0,
-    )::String
-    return _generate(fixtures_dir; seed_salt = seed_salt)
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    sums = _generate(dir; seed_salt = Int(seed_salt))
+    written = String[]
+    for (root_d, _, files) in walkdir(dir)
+        for fname in sort(files)
+            fname == "SHA256SUMS" && continue
+            push!(written, joinpath(root_d, fname))
+        end
+    end
+    push!(written, sums)
+    return written
 end
 
 end # module ForecastEvaluationFixtures

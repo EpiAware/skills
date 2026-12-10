@@ -167,9 +167,7 @@ end
         end
 
         mktempdir() do tmp
-            EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures(
-                tmp,
-            )
+            EpiAwareSkills.LinelistDataAuditFixtures.generate(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
             # README is committed documentation; generated tree covers data/ and reference/.

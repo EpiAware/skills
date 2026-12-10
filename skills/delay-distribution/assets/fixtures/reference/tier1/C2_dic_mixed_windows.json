@@ -1,29 +1,7 @@
 {
   "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Optional grad_loglik vectors at theta_a/theta_b/theta_c (ordered by grad_param_names) match within rtol <= 1e-4 when gradients are exposed. Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
   "canonical_checks_at_theta_a": {
-    "records": [
-      {
-        "p_lower": 0,
-        "p_upper": 7,
-        "prob": 0.0843072818388,
-        "s_lower": 3,
-        "s_upper": 4
-      },
-      {
-        "p_lower": 0,
-        "p_upper": 1,
-        "prob": 0.88161501288,
-        "s_lower": 0,
-        "s_upper": 7
-      },
-      {
-        "p_lower": 1,
-        "p_upper": 5,
-        "prob": 0.204166838897,
-        "s_lower": 1.5,
-        "s_upper": 4.5
-      }
-    ]
+    "records": [{"p_lower":0.0,"p_upper":7.0,"prob":0.0843072818388,"s_lower":3.0,"s_upper":4.0},{"p_lower":0.0,"p_upper":1.0,"prob":0.88161501288,"s_lower":0.0,"s_upper":7.0},{"p_lower":1.0,"p_upper":5.0,"prob":0.204166838897,"s_lower":1.5,"s_upper":4.5}]
   },
   "contains_truth": false,
   "dataset_loglik": {
@@ -36,8 +14,8 @@
   "eval_points": {
     "theta_a": {
       "family": "LogNormal",
-      "grad_loglik": [336.181320676, -78.3366309556],
-      "grad_param_names": ["meanlog", "sdlog"],
+      "grad_loglik": [336.181320676,-78.3366309556],
+      "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.1,
         "sdlog": 0.65
@@ -45,8 +23,8 @@
     },
     "theta_b": {
       "family": "LogNormal",
-      "grad_loglik": [-806.783922548, 670.458380481],
-      "grad_param_names": ["meanlog", "sdlog"],
+      "grad_loglik": [-806.783922548,670.458380481],
+      "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.7,
         "sdlog": 0.4
@@ -54,8 +32,8 @@
     },
     "theta_c": {
       "family": "LogNormal",
-      "grad_loglik": [93.5077968136, -333.117168113],
-      "grad_param_names": ["meanlog", "sdlog"],
+      "grad_loglik": [93.5077968136,-333.117168113],
+      "grad_param_names": ["meanlog","sdlog"],
       "params": {
         "meanlog": 1.2,
         "sdlog": 0.85

@@ -14,11 +14,10 @@ canonical fixtures (`G1`–`G3`) under
 """
 module GrowthRateEstimationFixtures
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
-using CensoredDistributions: double_interval_censored
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
 using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
-using Distributions: ContinuousUnivariateDistribution, Gamma, NegativeBinomial,
-    logpdf, pdf
+using Distributions: Gamma, logpdf
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Symmetric, cholesky, diag, dot, eigen
 using Printf: @sprintf
@@ -42,46 +41,12 @@ end
 _round4(x::Float64)::Float64 = round(x; digits = 4)
 _round6(x::Float64)::Float64 = round(x; digits = 6)
 
-function _write_csv(path::AbstractString, header::String, rows::Vector{String})
-    open(path, "w") do io
-        println(io, header)
-        for row in rows
-            println(io, row)
-        end
-    end
-    return path
-end
-
-function _discretise_gi_pmf(
-        dist::ContinuousUnivariateDistribution, max_lag::Int
-    )::Vector{Float64}
-    c = double_interval_censored(dist; upper = Float64(max_lag + 1), interval = 1.0)
-    p = Float64[pdf(c, Float64(l)) for l in 1:max_lag]
-    return p ./ sum(p)
-end
-
-function _discretise_obs_pmf(
-        dist::ContinuousUnivariateDistribution, max_lag::Int
-    )::Vector{Float64}
-    c = double_interval_censored(dist; upper = Float64(max_lag + 1), interval = 1.0)
-    p = Float64[pdf(c, Float64(l)) for l in 0:max_lag]
-    return p ./ sum(p)
-end
-
 function _nb2_sample(rng::MersenneTwister, mu::Float64, phi::Float64)::Int
-    p = phi / (phi + max(mu, 1.0e-8))
-    return rand(rng, NegativeBinomial(phi, p))
+    return Int(rand(rng, nb2(mu, phi)))
 end
 
 function _nb2_loglik(y::Vector{Int}, mu::AbstractVector{<:Real}, phi::Real)
-    T = promote_type(eltype(mu), typeof(phi), Float64)
-    ll = zero(T)
-    for i in eachindex(y, mu)
-        m = max(T(mu[i]), T(1.0e-10))
-        p = phi / (phi + m)
-        ll += logpdf(NegativeBinomial(phi, p), y[i])
-    end
-    return ll
+    return sum(logpdf(nb2(mu[i], phi), y[i]) for i in eachindex(y, mu))
 end
 
 function _poisson_loglik(y::Vector{Int}, mu::Vector{Float64})::Float64
@@ -104,10 +69,9 @@ function _renewal_forward(
     ren = Recurrence(gi)
     r0 = _CR.growth(ren, R[1]).rate
     seed_hist = _CR.exponential_history(I0, r0, h_len)
-    I_t = ren(R; history = seed_hist)
-    mu_t = Convolution(w)(I_t; history = seed_hist) .* completeness
-    r_t = [log(I_t[t] / I_t[t - 1]) for t in 2:length(I_t)]
-    return (; I_t, mu_t, r_t, seed_hist, r0)
+    fwd = renewal_forward(R, seed_hist, gi, w; completeness = completeness)
+    r_t = [log(fwd.I_t[t] / fwd.I_t[t - 1]) for t in 2:length(fwd.I_t)]
+    return (; I_t = fwd.I_t, mu_t = fwd.mu_t, r_t, seed_hist, r0)
 end
 
 function _renewal_forward_and_jac(
@@ -671,70 +635,67 @@ function _build_tier1()::Dict{String, Any}
 end
 
 """
-    generate_growth_rate_fixtures(
-        out_dir::AbstractString = joinpath(
-            dirname(dirname(@__DIR__)),
-            "skills",
-            "growth-rate-estimation",
-            "assets",
-            "fixtures",
-        );
-        seed_salt::Int = 0,
-    ) -> String
+    generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic growth-rate and Wallinga–Lipsitch verification
 fixtures (`G1`–`G3`) using `ComposableRecurrences.jl` and
 `CensoredDistributions.jl`, observable `manifest.json`, off-truth Tier 1 checks,
 held-out Tier 2 benchmarks (NB2 smoother and renewal-derived) and negative
-controls, and `SHA256SUMS` checksum manifest under `out_dir`.
+controls, and `SHA256SUMS` checksum manifest under `dir`.
 
 # Arguments
-- `out_dir::AbstractString`: Output fixture directory. Defaults to
-  `skills/growth-rate-estimation/assets/fixtures/`.
-- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
-  release seed rotation.
+- `dir::AbstractString`: Output fixture directory (typically
+  `skills/growth-rate-estimation/assets/fixtures/`).
+- `seed_salt::Integer = 0`: Optional integer offset added to the scenario seed
+  for release seed rotation.
 
 # Returns
-- `String`: Path to the generated `SHA256SUMS` file.
+- `Vector{String}`: Written fixture paths with `SHA256SUMS` last.
 
 # Examples
-```julia
-mktempdir() do dir
-    sums = EpiAwareSkills.GrowthRateEstimationFixtures.generate_growth_rate_fixtures(dir)
-    isfile(sums)
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           files = EpiAwareSkills.GrowthRateEstimationFixtures.generate(dir)
+           endswith(last(files), "SHA256SUMS")
+       end
+true
 ```
 """
-function generate_growth_rate_fixtures(
-        out_dir::AbstractString = joinpath(
-            dirname(dirname(@__DIR__)),
-            "skills",
-            "growth-rate-estimation",
-            "assets",
-            "fixtures",
-        );
-        seed_salt::Int = 0,
-    )::String
-    data_dir = joinpath(out_dir, "data")
-    t1_dir = joinpath(out_dir, "reference", "tier1")
-    t2_dir = joinpath(out_dir, "reference", "tier2")
+function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
+    data_dir = joinpath(dir, "data")
+    t1_dir = joinpath(dir, "reference", "tier1")
+    t2_dir = joinpath(dir, "reference", "tier2")
     mkpath(data_dir)
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    gi_pmf = _discretise_gi_pmf(Gamma(6.25, 0.8), 14)
-    w_obs_pmf = _discretise_obs_pmf(Gamma(1.5, 0.7), 5)
-    w_rep_pmf = _discretise_obs_pmf(Gamma(3.2, 1.3), 10)
+    gi_pmf = Float64.(censored_pmf(Gamma(6.25, 0.8), 14; lag_start = 1))
+    w_obs_pmf = Float64.(censored_pmf(Gamma(1.5, 0.7), 5; lag_start = 0))
+    w_rep_pmf = Float64.(censored_pmf(Gamma(3.2, 1.3), 10; lag_start = 0))
 
-    rng = MersenneTwister(_COMMITTED_SEED + seed_salt)
+    rng = MersenneTwister(_COMMITTED_SEED + Int(seed_salt))
     g1 = _build_g1(rng, gi_pmf, w_obs_pmf)
     g2 = _build_g2(rng, gi_pmf, w_obs_pmf, w_rep_pmf)
     g3 = _build_g3()
 
-    _write_csv(joinpath(data_dir, "G1_overdispersed_changing_growth.csv"), g1.header, g1.rows)
-    _write_csv(joinpath(data_dir, "G2_realtime_truncated_growth.csv"), g2.header, g2.rows)
-    _write_csv(joinpath(data_dir, "G3_wallinga_lipsitch_conversion.csv"), g3.conv_header, g3.conv_rows)
-    _write_csv(joinpath(data_dir, "G3_gi_pmf.csv"), g3.pmf_header, g3.pmf_rows)
+    written = String[]
+    for (fname, hdr, rws) in (
+            ("G1_overdispersed_changing_growth.csv", g1.header, g1.rows),
+            ("G2_realtime_truncated_growth.csv", g2.header, g2.rows),
+            ("G3_wallinga_lipsitch_conversion.csv", g3.conv_header, g3.conv_rows),
+            ("G3_gi_pmf.csv", g3.pmf_header, g3.pmf_rows),
+        )
+        push!(
+            written,
+            write_csv(
+                joinpath(data_dir, fname),
+                String.(split(hdr, ',')),
+                [split(r, ',') for r in rws],
+            ),
+        )
+    end
 
     manifest = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -778,13 +739,14 @@ function generate_growth_rate_fixtures(
     g1.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     g2.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     g3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _save_json(joinpath(data_dir, "manifest.json"), manifest)
-    _save_json(joinpath(t1_dir, "tier1_checks.json"), t1)
-    _save_json(joinpath(t2_dir, "G1_overdispersed_changing_growth.json"), g1.tier2)
-    _save_json(joinpath(t2_dir, "G2_realtime_truncated_growth.json"), g2.tier2)
-    _save_json(joinpath(t2_dir, "G3_wallinga_lipsitch_conversion.json"), g3.tier2)
+    push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
+    push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
+    push!(written, save_json(joinpath(t2_dir, "G1_overdispersed_changing_growth.json"), g1.tier2))
+    push!(written, save_json(joinpath(t2_dir, "G2_realtime_truncated_growth.json"), g2.tier2))
+    push!(written, save_json(joinpath(t2_dir, "G3_wallinga_lipsitch_conversion.json"), g3.tier2))
 
-    return write_sha256sums(out_dir)
+    push!(written, write_sha256sums(dir))
+    return written
 end
 
 end
