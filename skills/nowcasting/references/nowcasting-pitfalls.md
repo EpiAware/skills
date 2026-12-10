@@ -16,7 +16,7 @@ Ensure that any truncation and renormalisation of the delay distribution matches
 
 ## 3. Report-Date vs Reference-Date Axis Confusion
 
-- **Report-date effects** (weekend lab closures, holiday reporting pauses, Monday backlogs) act along diagonals of constant report date $s = t + d$.
+- **Report-date effects** (weekend lab closures, holiday reporting pauses, Monday backlogs) act along diagonals of constant report date $s = t + d$ ([Günther et al. 2021](https://doi.org/10.1002/bimj.202000112), [Wolffram et al. 2023](https://doi.org/10.1371/journal.pcbi.1011394)).
   Ignoring a weekend reporting dip at a Sunday cutoff produces a phantom epidemic collapse (`N2` negative control).
 - **Reference-date delay drift** (surveillance backlogs or faster pipelines developing over time) acts along rows of reference date $t$ (cohort indexing, conserving total reported cases per cohort).
   Pooling an entire series under a stationary delay during a backlog mistakes slower reporting for declining incidence (`N3` negative control).

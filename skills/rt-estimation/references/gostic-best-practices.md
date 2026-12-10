@@ -1,12 +1,12 @@
 # Best Practices and Common Failure Modes for $R_t$ Estimation
 
-This note distils Gostic et al. (2020, *PLOS Comput Biol* 16(12):e1008409, CC-BY) and the departure taxonomy in `epiforecasts/llm-epi-composition`.
+This note distils Gostic et al. (2020, *PLOS Comput Biol* 16(12):e1008409, [doi:10.1371/journal.pcbi.1008409](https://doi.org/10.1371/journal.pcbi.1008409), CC-BY) and the departure taxonomy in `epiforecasts/llm-epi-composition`.
 
 ## 1. Choosing the Right Estimand
 
-- **Instantaneous reproduction number ($R_t$, Cori / renewal equation)**: ratio of new infections on day $t$ to total infectiousness $\lambda_t = \sum_{l=1}^{L} g_l I_{t-l}$.
+- **Instantaneous reproduction number ($R_t$, [Cori et al. 2013](https://doi.org/10.1093/aje/kwt133))**: ratio of new infections on day $t$ to total infectiousness $\lambda_t = \sum_{l=1}^{L} g_l I_{t-l}$.
   It depends only on past infections and responds immediately to changes in transmission, making it the standard choice for real-time surveillance.
-- **Case reproduction number ($R_c$, Wallinga–Teunis)**: expected secondary infections caused by individuals infected on day $t$.
+- **Case reproduction number ($R_c$, [Wallinga & Teunis 2004](https://doi.org/10.1093/aje/kwh255))**: expected secondary infections caused by individuals infected on day $t$.
   It depends on future incidence after day $t$, so it is biased by right censoring in real time and leads step changes retrospectively.
 - **Exponential growth rate ($r_t$)**: instantaneous logarithmic rate of change of incidence, linked to $R_t$ via the Euler–Lotka equation $R_t^{-1} = \sum_{l=1}^{L} g_l e^{-r_t l}$.
   Never equate $R_t$ with $r_t$ or with naive count ratios $C_t / C_{t-1}$.
@@ -51,3 +51,4 @@ Observed counts (symptom onsets, lab reports, hospitalisations, or deaths) refle
 - **Day-of-week and ascertainment**: weekend reporting dips create 7-day residual periodicity and inflate estimated dispersion if ignored.
   Model cyclical multipliers ($\sum_{k=1}^7 \omega_k = 7$) or aggregate weekly.
   Constant underreporting does not bias $R_t$ in an unconstrained renewal model, whereas time-varying ascertainment $\alpha_t$ directly biases $R_t$.
+- **Pipeline divergence**: differences in delay convolution, right-truncation handling, and smoothing priors explain most divergence across $R_t$ pipelines ([Abbott et al. 2020](https://doi.org/10.12688/wellcomeopenres.16006.2), [Brockhaus et al. 2023](https://doi.org/10.1371/journal.pcbi.1011653), [Lison et al. 2024](https://doi.org/10.1371/journal.pcbi.1012021)).
