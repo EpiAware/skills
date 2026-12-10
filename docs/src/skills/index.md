@@ -18,7 +18,7 @@ Every modelling skill is neutral across programming languages, packages, and inf
 | [`nowcasting`](https://github.com/EpiAware/skills/blob/main/skills/nowcasting/SKILL.md) | Correct right-truncated reporting triangles and reporting-delay shifts | Reporting-triangle methods | `N1`–`N3` |
 | [`epidemic-forecasting`](https://github.com/EpiAware/skills/blob/main/skills/epidemic-forecasting/SKILL.md) | Generate calibrated multi-horizon probabilistic forecast trajectories | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
 | [`forecast-evaluation`](https://github.com/EpiAware/skills/blob/main/skills/forecast-evaluation/SKILL.md) | Visualise and score probabilistic forecasts and nowcasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
-| [`severity-estimation`](https://github.com/EpiAware/skills/blob/main/skills/severity-estimation/SKILL.md) | Estimate delay-adjusted CFR, HFR, and IFR from aggregate or linelist data | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
+| [`severity-estimation`](https://github.com/EpiAware/skills/blob/main/skills/severity-estimation/SKILL.md) | Estimate delay-adjusted case, hospitalisation, and infection fatality ratios from aggregate or linelist data | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
 
 ## Optional Julia and EpiAware Tooling Skills
 

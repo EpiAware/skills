@@ -205,7 +205,9 @@
         @test occursin(".tar.gz", wf)
         @test occursin("gh release", wf)
 
-        docs_path = joinpath(root, "docs", "src", "fixtures", "index.md")
+        docs_path = joinpath(
+            root, "docs", "src", "explanation", "verification-architecture.md"
+        )
         docs = read(docs_path, String)
         @test occursin("fixture_schema_version", docs)
         @test occursin("dev/rotate_seeds.jl", docs)

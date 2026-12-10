@@ -47,7 +47,7 @@ Add one catalogue row linking `skills/<name>/SKILL.md` to `docs/src/skills/index
 
 Deterministic fixture generators live under `src/fixtures/` (with public helpers documented in [Public API](@ref public-api)), and each generator updates `SHA256SUMS` via [`write_sha256sums`](@ref).
 When updating a generator or rotating seeds, re-run the generator (or `dev/rotate_seeds.jl`), update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `task test` before committing.
-Non-CI Bayesian and multi-seed calibration scripts live under `dev/calibration/` (`delay_distribution.jl`, `nowcasting.jl`, and `rt_estimation.jl`) using `dev/calibration/Project.toml` and do not run during `Pkg.test()`.
+Non-CI calibration scripts live under `dev/calibration/delay_distribution.jl`, `dev/calibration/nowcasting.jl`, and `dev/calibration/rt_estimation.jl` using `dev/calibration/Project.toml` and do not run during `Pkg.test()`.
 
 ## Format and pre-commit
 

@@ -399,7 +399,7 @@ end
     end
 end
 
-@testitem "Docs Diataxis layout and single-catalogue skills docs" tags = [:skills] begin
+@testitem "Docs Diataxis layout and single-catalogue skills docs" tags = [:lint] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset

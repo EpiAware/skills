@@ -50,8 +50,8 @@
         readme_path = joinpath(
             root, "skills", "nowcasting", "assets", "fixtures", "README.md"
         )
-        generators_path = joinpath(root, "docs", "src", "fixtures", "generators.md")
+        dev_overview_path = joinpath(root, "docs", "src", "developer", "index.md")
         @test occursin("dev/calibration/nowcasting.jl", read(readme_path, String))
-        @test occursin("dev/calibration/nowcasting.jl", read(generators_path, String))
+        @test occursin("dev/calibration/nowcasting.jl", read(dev_overview_path, String))
     end
 end
