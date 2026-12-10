@@ -30,7 +30,8 @@ Confirm Stage 3 passed all `E0`–`E3` and property checks in `evaluation-analys
    Report matched target count `n` beside every relative score and separate partial-submission models.
 4. **Avoid the forecaster's dilemma (Lerch et al. 2017).**
    Slice scores by horizon, location, and strata defined strictly from origin-time information or a pre-specified calendar rule.
-   Never slice proper scores by realised outcomes (such as realised peaks); use threshold-weighted scores (`twcrps`, `twes`, `twvs`) when extremes are the focus.
+   Never slice proper scores by realised outcomes such as realised peaks.
+   Use threshold-weighted scores (`twcrps`, `twes`, `twvs`) when extremes are the focus.
 5. **Quantify score uncertainty and calibration.**
    Use the fair estimator for `crps` and `es` whenever ensemble size `m` differs across models.
    Because score differences correlate across horizons, locations, and origins, evaluate paired per-target differences with a block bootstrap over forecast origins before claiming one model beats another.

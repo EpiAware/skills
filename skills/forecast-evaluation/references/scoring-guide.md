@@ -46,11 +46,13 @@ All scoring rules below follow the lower-is-better (negative orientation) conven
 - Never take arithmetic or geometric means of pointwise ratios $S(m_i, y_i) / S(b_i, y_i)$: arithmetic means favour the baseline and induce hedging, and geometric means worsen incentive distortion and break at zero scores.
 - Hub pairwise-tournament relative skill (geometric mean, across comparator models, of ratios of mean scores on overlapping sets) also averages first and is valid.
 - **Forecaster's dilemma** (Lerch et al. 2017, *Stat Sci* 32(1):106–120): never slice proper scores by realised outcomes (such as realised peaks).
-  Define strata strictly from origin-time information or a pre-specified calendar rule; use threshold-weighted scores (`twcrps`, `twes`, `twvs`; Allen 2024) to focus on extremes.
+  Define strata strictly from origin-time information or a pre-specified calendar rule.
+  Use threshold-weighted scores (`twcrps`, `twes`, `twvs`, Allen 2024) to focus on extremes.
 
 ## Calibration Metrics for Discrete Counts
 
-- **Empirical coverage.** Check central 50% and 90% intervals (type-7 quantile reference; quantile-type-free mid-PIT intervals `[0.25, 0.75]` and `[0.05, 0.95]` are equivalent).
+- **Empirical coverage.** Check central 50% and 90% intervals using type-7 quantiles as reference.
+  Quantile-type-free mid-PIT intervals `[0.25, 0.75]` and `[0.05, 0.95]` are equivalent.
 - **Discrete bias** (Funk et al. 2019): $1 - (P(X \le y) + P(X \le y - 1))$, where positive values mean overprediction.
 - **Non-randomised discrete PIT (Czado, Gneiting & Held 2009).**
   Set $F(0 \mid y) = 0$ and $F(1 \mid y) = 1$.

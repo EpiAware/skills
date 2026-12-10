@@ -27,12 +27,14 @@ Run `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and record the pass 
 
 1. **Tier 1 (`E0_unit_kernel`).**
    Score `data/E0_unit_kernel.csv` at all three observation vectors (`y_a`, `y_b`, `y_c`) from `reference/tier1/E0_unit_kernel.json`.
-   Match `crps`, `es`, `vs(p = 0.5)`, cumulative-sum `crps`, `log1p`-transformed scores, and 5-quantile `WIS` within `atol <= 1e-6` (`rtol <= 1e-6`) under your declared EDF or fair convention (`crps` and `es` only; `vs` and `WIS` have no EDF/fair split).
-2. **Tier 2 (`E1`, `E2`, `E3` — commit before reveal).**
+   Match `crps`, `es`, `vs(p = 0.5)`, cumulative-sum `crps`, `log1p`-transformed scores, and 5-quantile `WIS` within `atol <= 1e-6` (`rtol <= 1e-6`) under your declared EDF or fair convention.
+   Note that EDF vs fair applies to `crps` and `es` only, as `vs` and `WIS` have no split.
+2. **Tier 2 (`E1`, `E2`, `E3`, commit before reveal).**
    Run your unmodified module on `data/E1_*.csv`, `data/E2_*.csv`, and `data/E3_*.csv`.
    Append all computed scores, collective relative scores, matched counts `n`, coverage, Funk bias, Czado non-randomised PIT bins, and vintage rejections to `evaluation-analysis-log.md`, then run `git commit`.
 3. **Reveal and check.**
-   Compare committed outputs against `reference/tier2/*.json` (`rtol <= 1e-4`; coverage within `3/64` across Hyndman–Fan quantile types, exact at type 7; Czado PIT bins `atol <= 1e-4`).
+   Compare committed outputs against `reference/tier2/*.json` within `rtol <= 1e-4`.
+   Check coverage within `3/64` across Hyndman–Fan quantile types (exact at type 7) and Czado PIT bins within `atol <= 1e-4`.
    Verify that `E1` ties marginal `crps` for `joint` vs `indep` (`< 1e-10`), separates `joint < indep` on `es`, `vs`, and cumulative `crps` on both scales, and reverses `large_tuned` vs `joint` between natural and `log1p` scales.
    Verify that `E2` ranks `model_better < baseline < model_partial` via matched collective relative WIS while avoiding pointwise-ratio and unmatched-ratio bugs.
    Verify that `E3` rejects `leaked` (`data_vintage_used > origin_date`), scores on `observed_matured`, and flags `overconfident` and `unadjusted`.
