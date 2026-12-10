@@ -18,8 +18,7 @@ true
 """
 module EpidemicForecastingFixtures
 
-using ComposableRecurrences: ComposableRecurrences, Recurrence,
-    Resume, State, advance!, pressure, window_sums
+using ComposableRecurrences: Recurrence, Resume, State, advance!, pressure, window_sums
 using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
     Poisson, logpdf, quantile
 using Random: AbstractRNG, MersenneTwister, randperm
@@ -29,7 +28,6 @@ using Statistics: mean, median
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
 
-const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 202605
 
 struct _ForecastScenario
@@ -47,36 +45,6 @@ struct _ForecastScenario
     phi_true::Float64
     rep_dist::Union{Nothing, ContinuousUnivariateDistribution}
     rep_max_lag::Int
-end
-
-function _rand_nb2(rng::AbstractRNG, mu::Float64, phi::Float64)::Int
-    mu_safe = max(mu, 1.0e-9)
-    if isinf(phi)
-        return Int(rand(rng, Poisson(mu_safe)))
-    end
-    return Int(rand(rng, nb2(mu_safe, phi)))
-end
-
-function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
-    return Float64[round(Float64(x); digits = digits) for x in v]
-end
-
-function _forward_from_history(
-        R::Vector{Float64},
-        seed_history::Vector{Float64},
-        gi::Vector{Float64},
-        w::Vector{Float64};
-        completeness_obs::Union{Nothing, Vector{Float64}} = nothing,
-        T_obs::Int = length(R),
-    )
-    fwd = renewal_forward(R, seed_history, gi, w)
-    inf = Float64.(fwd.I_t)
-    mu_full = Float64.(fwd.mu_t)
-    mu_obs = copy(mu_full[1:T_obs])
-    if completeness_obs !== nothing
-        mu_obs .= mu_obs .* completeness_obs
-    end
-    return (; I_t = inf, mu_full, mu_obs)
 end
 
 function _build_scenarios()::Vector{_ForecastScenario}
@@ -152,15 +120,9 @@ function _build_scenarios()::Vector{_ForecastScenario}
     return _ForecastScenario[f1, f2, f3]
 end
 
-function _simulate_scenario(s::_ForecastScenario, seed::Int)
-    rng = MersenneTwister(seed)
+function _simulate_scenario(rng::AbstractRNG, s::_ForecastScenario)
     gi = censored_pmf(s.gi_dist, s.gi_max_lag; lag_start = 1)
     w = censored_pmf(s.w_dist, s.w_max_lag)
-    h_len = max(length(gi), length(w) - 1)
-
-    ren = Recurrence(gi)
-    r0 = _CR.growth(ren, s.R_true[1]).rate
-    seed_history = Float64.(_CR.exponential_history(exp(s.log_I0_true), r0, h_len))
 
     rep_pmf = nothing
     rep_cdf = nothing
@@ -175,24 +137,20 @@ function _simulate_scenario(s::_ForecastScenario, seed::Int)
         ]
     end
 
-    fwd = _forward_from_history(
-        s.R_true,
-        seed_history,
-        gi,
-        w;
-        completeness_obs = comp_obs,
-        T_obs = s.T_obs,
-    )
+    fwd = renewal_forward(s.R_true, exp(s.log_I0_true), gi, w)
+    seed_history = Float64.(fwd.seed_history)
+    I_true = Float64.(fwd.I_t)
+    mu_full = Float64.(fwd.mu_t)
+    mu_obs = comp_obs === nothing ? copy(mu_full[1:s.T_obs]) : mu_full[1:s.T_obs] .* comp_obs
 
     T_tot = s.T_obs + s.H
-    y_obs = Int[_rand_nb2(rng, fwd.mu_obs[t], s.phi_true) for t in 1:s.T_obs]
+    y_obs = Int[rand(rng, nb2(mu_obs[t], s.phi_true)) for t in 1:s.T_obs]
     y_future_daily = Int[
-        _rand_nb2(rng, fwd.mu_full[t], s.phi_true) for t in (s.T_obs + 1):T_tot
+        rand(rng, nb2(mu_full[t], s.phi_true)) for t in (s.T_obs + 1):T_tot
     ]
-    n_weeks = div(s.H, 7)
-    y_future_weekly = Int[
-        sum(y_future_daily[((wk - 1) * 7 + 1):(wk * 7)]) for wk in 1:n_weeks
-    ]
+    starts = collect(1:7:s.H)
+    stops = collect(7:7:s.H)
+    y_future_weekly = Int.(window_sums(y_future_daily, starts, stops))
 
     return (;
         gi,
@@ -201,87 +159,70 @@ function _simulate_scenario(s::_ForecastScenario, seed::Int)
         rep_pmf,
         rep_cdf,
         comp_obs,
-        I_true = fwd.I_t,
-        mu_full = fwd.mu_full,
-        mu_obs = fwd.mu_obs,
+        I_true,
+        mu_full,
+        mu_obs,
         y_obs,
         y_future_daily,
         y_future_weekly,
     )
 end
 
+_simulate_scenario(s::_ForecastScenario, seed::Integer) =
+    _simulate_scenario(MersenneTwister(Int(seed)), s)
+
 function _simulate_forecast_ensemble(
         rng::AbstractRNG,
         s::_ForecastScenario,
         sim;
         n_draws::Int = 200,
-        log_R_origin::Float64,
-        origin_sd::Float64,
-        rho::Float64,
-        step_sd::Float64,
-        phi_obs::Float64,
-        scale_origin_I::Float64 = 1.0,
-        origin_I_sd::Float64 = 0.04,
+        log_R_origin::Real,
+        origin_sd::Real,
+        rho::Real,
+        step_sd::Real,
+        obs_dist = mu -> nb2(mu, s.phi_true),
+        scale_origin_I::Real = 1.0,
+        origin_I_sd::Real = 0.04,
     )::Matrix{Float64}
     H = s.H
     T_obs = s.T_obs
     gi = sim.gi
     w = sim.w
-    L_gi = length(gi)
-    L_w = length(w)
-    pad = max(L_gi, L_w - 1)
+    pad = max(length(gi), length(w) - 1)
 
     I_hist_tail = sim.I_true[(T_obs - pad + 1):T_obs]
     X_daily = Matrix{Float64}(undef, H, n_draws)
+    R_draw = Vector{Float64}(undef, H)
 
     for m in 1:n_draws
         I_scale = scale_origin_I * exp(origin_I_sd * randn(rng))
-        I_buf = vcat(I_scale .* I_hist_tail, zeros(Float64, H))
         log_r = log_R_origin + origin_sd * randn(rng)
         for h in 1:H
             log_r = rho * log_r + step_sd * randn(rng)
-            r_val = clamp(exp(log_r), 0.1, 4.0)
-            idx = pad + h
-            lam = 0.0
-            for l in 1:L_gi
-                lam += gi[l] * I_buf[idx - l]
-            end
-            I_buf[idx] = r_val * lam
-            mu_h = 0.0
-            for d in 0:(L_w - 1)
-                mu_h += w[d + 1] * I_buf[idx - d]
-            end
-            X_daily[h, m] = Float64(_rand_nb2(rng, mu_h, phi_obs))
+            R_draw[h] = clamp(exp(log_r), 0.1, 4.0)
+        end
+        fwd = renewal_forward(R_draw, I_scale .* I_hist_tail, gi, w)
+        for h in 1:H
+            X_daily[h, m] = Float64(rand(rng, obs_dist(fwd.mu_t[h])))
         end
     end
     return X_daily
 end
 
-function _aggregate_weekly(X_daily::Matrix{Float64})::Matrix{Float64}
-    H, n_draws = size(X_daily)
-    n_weeks = div(H, 7)
-    X_wk = Matrix{Float64}(undef, n_weeks, n_draws)
-    for wk in 1:n_weeks
-        rows = ((wk - 1) * 7 + 1):(wk * 7)
-        for m in 1:n_draws
-            acc = 0.0
-            for r in rows
-                acc += X_daily[r, m]
-            end
-            X_wk[wk, m] = acc
-        end
-    end
-    return X_wk
-end
-
 function _score_ensemble(
-        X_daily::Matrix{Float64},
-        y_daily::Vector{Int},
-        y_weekly::Vector{Int};
+        X_daily::AbstractMatrix{<:Real},
+        y_daily::AbstractVector{<:Real},
+        y_weekly::AbstractVector{<:Real};
         shuffle_weeks::Bool = false,
         rng::AbstractRNG = MersenneTwister(1),
     )::Dict{String, Any}
-    X_wk = _aggregate_weekly(X_daily)
+    H, n_draws = size(X_daily)
+    starts = collect(1:7:H)
+    stops = collect(7:7:H)
+    X_wk = reduce(
+        hcat,
+        [Float64.(window_sums(@view(X_daily[:, m]), starts, stops)) for m in 1:n_draws],
+    )
     if shuffle_weeks
         for wk in 1:size(X_wk, 1)
             perm = randperm(rng, size(X_wk, 2))
@@ -351,14 +292,14 @@ function _score_ensemble(
         "cov90_daily" => round(cov90_daily; digits = 4),
         "cov90_weekly" => round(cov90_wk; digits = 4),
         "daily_log1p_crps" => round(daily_log_crps; digits = 4),
-        "median_weekly" => _round_vec(med_wk, 2),
+        "median_weekly" => round.(med_wk; digits = 2),
         "weekly_log1p_crps" => round(wk_log_crps; digits = 4),
         "weekly_log1p_es" => round(wk_log_es; digits = 4),
         "weekly_log1p_vs" => round(wk_log_vs; digits = 4),
         "weekly_log1p_wis" => round(wk_log_wis; digits = 4),
         "weekly_nat_crps" => round(wk_nat_crps; digits = 2),
         "weekly_nat_wis" => round(wk_nat_wis; digits = 2),
-        "width90_weekly" => _round_vec(widths_wk, 2),
+        "width90_weekly" => round.(widths_wk; digits = 2),
         "width_ratio_w4_over_w1" => round(ratio_w4_w1; digits = 3),
     )
 end
@@ -374,23 +315,19 @@ function _tier1_spec(s::_ForecastScenario, sim)::Dict{String, Any}
     phi_c = 10.0
 
     eval_traj = (R_vec, phi_val) -> begin
-        fwd = _forward_from_history(
-            R_vec,
-            sim.seed_history,
-            sim.gi,
-            sim.w;
-            completeness_obs = sim.comp_obs,
-            T_obs = s.T_obs,
-        )
+        fwd = renewal_forward(R_vec, sim.seed_history, sim.gi, sim.w)
+        mu_obs = sim.comp_obs === nothing ?
+            Float64.(fwd.mu_t[1:s.T_obs]) :
+            Float64.(fwd.mu_t[1:s.T_obs]) .* sim.comp_obs
         ll = sum(
-            Float64(logpdf(nb2(fwd.mu_obs[t], phi_val), sim.y_obs[t])) for t in 1:s.T_obs
+            Float64(logpdf(nb2(mu_obs[t], phi_val), sim.y_obs[t])) for t in 1:s.T_obs
         )
         return Dict{String, Any}(
-            "I_t" => _round_vec(fwd.I_t, 4),
-            "R" => _round_vec(R_vec, 6),
+            "I_t" => round.(Float64.(fwd.I_t); digits = 4),
+            "R" => round.(R_vec; digits = 6),
             "loglik_obs" => round(ll; digits = 6),
-            "mu_obs" => _round_vec(fwd.mu_obs, 4),
-            "mu_t" => _round_vec(fwd.mu_full, 4),
+            "mu_obs" => round.(mu_obs; digits = 4),
+            "mu_t" => round.(Float64.(fwd.mu_t); digits = 4),
             "phi" => phi_val,
         )
     end
@@ -409,7 +346,7 @@ function _tier1_spec(s::_ForecastScenario, sim)::Dict{String, Any}
         "deterministic_mean_recursion" => true,
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "id" => s.id,
-        "seed_history_oldest_first" => _round_vec(sim.seed_history, 4),
+        "seed_history_oldest_first" => round.(sim.seed_history; digits = 4),
         "trajectories" => Dict{String, Any}("a" => ta, "b" => tb, "c" => tc),
     )
 end
@@ -452,7 +389,7 @@ function _constant_r_continuation_baseline(
         start_state = State(state_obs, copy(vec(state_obs)))
         (; y) = advance!(renewal, start_state, r_full; stop = T_tot)
         for h in 1:H
-            X_daily[h, m] = Float64(_rand_nb2(rng, max(Float64(y[h]), 1.0e-6), Inf))
+            X_daily[h, m] = Float64(rand(rng, Poisson(max(Float64(y[h]), 1.0e-6))))
         end
     end
     return X_daily
@@ -473,7 +410,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.05,
             rho = 0.985,
             step_sd = 0.04,
-            phi_obs = s.phi_true,
         )
         X_rw1 = _simulate_forecast_ensemble(
             rng,
@@ -483,7 +419,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.06,
             rho = 1.0,
             step_sd = 0.04,
-            phi_obs = s.phi_true,
         )
         X_const = _simulate_forecast_ensemble(
             rng,
@@ -493,7 +428,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.01,
             rho = 1.0,
             step_sd = 0.0,
-            phi_obs = s.phi_true,
             origin_I_sd = 0.01,
         )
         X_plugin = _simulate_forecast_ensemble(
@@ -504,7 +438,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.0,
             rho = 1.0,
             step_sd = 0.0,
-            phi_obs = s.phi_true,
             origin_I_sd = 0.0,
         )
         ref_forecasts["damped_ar1_renewal"] = _score_ensemble(
@@ -533,7 +466,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.08,
             rho = 0.98,
             step_sd = 0.035,
-            phi_obs = s.phi_true,
             origin_I_sd = 0.08,
         )
         X_naive = _simulate_forecast_ensemble(
@@ -544,7 +476,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.05,
             rho = 0.96,
             step_sd = 0.03,
-            phi_obs = s.phi_true,
             scale_origin_I = 0.45,
             origin_I_sd = 0.03,
         )
@@ -556,7 +487,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.01,
             rho = 0.98,
             step_sd = 0.01,
-            phi_obs = s.phi_true,
             scale_origin_I = 0.82,
             origin_I_sd = 0.0,
         )
@@ -582,7 +512,6 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.05,
             rho = 0.95,
             step_sd = 0.03,
-            phi_obs = s.phi_true,
         )
         X_pois = _simulate_forecast_ensemble(
             rng,
@@ -592,7 +521,7 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
             origin_sd = 0.04,
             rho = 0.95,
             step_sd = 0.025,
-            phi_obs = Inf,
+            obs_dist = mu -> Poisson(max(mu, 1.0e-9)),
         )
         ref_forecasts["nb2_renewal"] = _score_ensemble(
             X_nb2, sim.y_future_daily, sim.y_future_weekly
@@ -615,7 +544,7 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
     end
 
     X_base = _constant_r_continuation_baseline(
-        MersenneTwister(_COMMITTED_SEED + length(s.id) * 193), s, sim
+        MersenneTwister(eff_seed + length(s.id) * 193), s, sim
     )
     base_scores = _score_ensemble(X_base, sim.y_future_daily, sim.y_future_weekly)
     rel_scores = Dict{String, Any}()
@@ -651,8 +580,8 @@ function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)
         "id" => s.id,
         "seed" => eff_seed,
         "truth" => Dict{String, Any}(
-            "R_true" => _round_vec(s.R_true, 4),
-            "mu_full" => _round_vec(sim.mu_full, 4),
+            "R_true" => round.(s.R_true; digits = 4),
+            "mu_full" => round.(sim.mu_full; digits = 4),
             "phi_true" => s.phi_true,
             "y_future_daily" => sim.y_future_daily,
             "y_future_weekly" => sim.y_future_weekly,
@@ -729,9 +658,9 @@ function generate(
             "csv" => csv_rel,
             "csv_day_meaning" => s.rep_dist === nothing ? "report_day" : "symptom_onset_day",
             "description" => s.description,
-            "gi_pmf_lag1" => _round_vec(sim.gi, 8),
+            "gi_pmf_lag1" => round.(sim.gi; digits = 8),
             "id" => s.id,
-            "obs_delay_pmf_lag0" => _round_vec(sim.w, 8),
+            "obs_delay_pmf_lag0" => round.(sim.w; digits = 8),
             "required_pre_day1_history_length" => length(sim.seed_history),
             "right_truncated" => s.rep_dist !== nothing,
             "trigger" => s.trigger,
@@ -739,8 +668,8 @@ function generate(
         rep_pmf = sim.rep_pmf
         rep_cdf = sim.rep_cdf
         if rep_pmf !== nothing && rep_cdf !== nothing
-            entry["truncation_pmf_lag0"] = _round_vec(rep_pmf, 8)
-            entry["truncation_cdf_lag0"] = _round_vec(rep_cdf, 8)
+            entry["truncation_pmf_lag0"] = round.(rep_pmf; digits = 8)
+            entry["truncation_cdf_lag0"] = round.(rep_cdf; digits = 8)
             entry["truncation_max_lag"] = s.rep_max_lag
             entry["completeness_formula"] = "F_rep(T_obs - t) on observed days 1..T_obs and 1.0 on completed forecast targets"
         end

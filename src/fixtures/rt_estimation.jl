@@ -22,7 +22,7 @@ using ComposableRecurrences: Recurrence, pressure, window_sums
 using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
     LogNormal, Normal, logpdf, quantile, rate, shape
 using ForwardDiff: ForwardDiff
-using Random: MersenneTwister
+using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
@@ -46,10 +46,6 @@ struct _RtScenario
     rep_dist::Union{Nothing, ContinuousUnivariateDistribution}
     rep_max_lag::Int
     dow_true::Union{Nothing, Vector{Float64}}
-end
-
-function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
-    return Float64[round(Float64(x); digits = digits) for x in v]
 end
 
 function _build_scenarios()::Vector{_RtScenario}
@@ -129,8 +125,7 @@ function _build_scenarios()::Vector{_RtScenario}
     return _RtScenario[s1, s2, s3, s4]
 end
 
-function _simulate_scenario(s::_RtScenario, seed::Int)
-    rng = MersenneTwister(seed)
+function _simulate_scenario(rng::AbstractRNG, s::_RtScenario)
     gi = censored_pmf(s.gi_dist, s.gi_max_lag; lag_start = 1)
     w = censored_pmf(s.w_dist, s.w_max_lag)
     comp = nothing
@@ -155,6 +150,9 @@ function _simulate_scenario(s::_RtScenario, seed::Int)
     y = Int[rand(rng, nb2(fwd.mu_t[t], s.phi_true)) for t in 1:s.T]
     return (y = y, gi = gi, w = w, w_rep = w_rep, cdf_rep = cdf_rep, comp = comp, fwd = fwd)
 end
+
+_simulate_scenario(s::_RtScenario, seed::Integer) =
+    _simulate_scenario(MersenneTwister(Int(seed)), s)
 
 function _tier2_calibration_spec(id::String)::Dict{String, Any}
     if id == "R1_step_change_delayed"
@@ -525,24 +523,26 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
     end
 end
 
-function _wis5(q_vals::Vector{Float64}, y_true::Float64)::Float64
+function _wis5(q_vals::AbstractVector{<:Real}, y_true::Real)::Float64
     q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
-    return Float64(quantile_score(q_levels, q_vals, y_true; reduce = sum) / 2.5)
+    return Float64(quantile_score(q_levels, Float64.(q_vals), Float64(y_true); reduce = sum) / 2.5)
 end
 
 function _score_rt_ensemble(
-        X::Matrix{Float64},
-        y_true::Vector{Float64},
+        X::AbstractMatrix{<:Real},
+        y_true::AbstractVector{<:Real},
     )::Dict{String, Any}
     D = size(X, 1)
-    Xl = log1p.(max.(X, 0.0))
-    yl = log1p.(max.(y_true, 0.0))
+    Xf = Float64.(X)
+    yf = Float64.(y_true)
+    Xl = log1p.(max.(Xf, 0.0))
+    yl = log1p.(max.(yf, 0.0))
     q_levels = (0.05, 0.25, 0.5, 0.75, 0.95)
 
-    nat_crps = mean(crps(vec(X[t, :]), y_true[t]) for t in 1:D)
+    nat_crps = mean(crps(vec(Xf[t, :]), yf[t]) for t in 1:D)
     log1p_crps = mean(crps(vec(Xl[t, :]), yl[t]) for t in 1:D)
     nat_wis = mean(
-        _wis5(Float64[quantile(vec(X[t, :]), q) for q in q_levels], y_true[t]) for t in 1:D
+        _wis5(Float64[quantile(vec(Xf[t, :]), q) for q in q_levels], yf[t]) for t in 1:D
     )
     log1p_wis = mean(
         _wis5(Float64[quantile(vec(Xl[t, :]), q) for q in q_levels], yl[t]) for t in 1:D
@@ -553,14 +553,17 @@ function _score_rt_ensemble(
         "log1p_vs" => round(Float64(vs(Xl, yl; p = 0.5)); digits = 4),
         "log1p_wis" => round(log1p_wis; digits = 4),
         "nat_crps" => round(nat_crps; digits = 4),
-        "nat_es" => round(Float64(es(X, y_true)); digits = 4),
-        "nat_vs" => round(Float64(vs(X, y_true; p = 0.5)); digits = 4),
+        "nat_es" => round(Float64(es(Xf, yf)); digits = 4),
+        "nat_vs" => round(Float64(vs(Xf, yf; p = 0.5)); digits = 4),
         "nat_wis" => round(nat_wis; digits = 4),
     )
 end
 
-function _rt_conjugate_baselines(s::_RtScenario, sim; seed::Int)::Dict{String, Any}
-    rng = MersenneTwister(seed + length(s.id) * 31)
+function _rt_conjugate_baselines(
+        rng::AbstractRNG,
+        s::_RtScenario,
+        sim,
+    )::Dict{String, Any}
     T = s.T
     y = Float64.(sim.y)
     renewal = Recurrence(sim.gi)
@@ -721,15 +724,15 @@ function generate(
             "shared_time_axis" => true,
             "right_truncated" => s.rep_dist !== nothing,
             "has_dayofweek_pattern" => s.dow_true !== nothing,
-            "gi_pmf_lag1" => _round_vec(sim.gi, 8),
+            "gi_pmf_lag1" => round.(sim.gi; digits = 8),
             "gi_mean" => round(sum((1:length(sim.gi)) .* sim.gi); digits = 4),
-            "obs_delay_pmf_lag0" => _round_vec(sim.w, 8),
+            "obs_delay_pmf_lag0" => round.(sim.w; digits = 8),
             "obs_delay_mean" => round(sum((0:(length(sim.w) - 1)) .* sim.w); digits = 4),
             "required_pre_day1_history_length" => max(length(sim.gi), length(sim.w) - 1),
         )
         if sim.w_rep !== nothing && sim.cdf_rep !== nothing
-            entry["truncation_pmf_lag0"] = _round_vec(sim.w_rep, 8)
-            entry["truncation_cdf_lag0"] = _round_vec(sim.cdf_rep, 8)
+            entry["truncation_pmf_lag0"] = round.(sim.w_rep; digits = 8)
+            entry["truncation_cdf_lag0"] = round.(sim.cdf_rep; digits = 8)
             entry["truncation_max_lag"] = s.rep_max_lag
             entry["truncation_cdf_renormalised_at_D"] = true
             entry["completeness_formula"] = "F_rep(T - t) with F_rep(0) at day T and 1.0 for T - t >= D"
@@ -806,36 +809,36 @@ function generate(
             "nb_parameterisation" => "NB2: Var(Y) = mu + mu^2 / phi",
             "loglik_includes_normalising_constants" => true,
             "binding_check" => "delta_loglik",
-            "seed_history_oldest_first" => _round_vec(seed_hist, 8),
+            "seed_history_oldest_first" => round.(seed_hist; digits = 8),
             "test_dow_mult" => dow_test,
             "sample_days" => sample_days,
             "trajectories" => Dict{String, Any}(
                 "a" => Dict{String, Any}(
-                    "R" => _round_vec(ra, 6),
+                    "R" => round.(ra; digits = 6),
                     "phi" => phi_a,
-                    "I_t_sample" => _round_vec([fa.I_t[d] for d in sample_days], 6),
-                    "mu_t_sample" => _round_vec([fa.mu_t[d] for d in sample_days], 6),
+                    "I_t_sample" => round.(Float64[fa.I_t[d] for d in sample_days]; digits = 6),
+                    "mu_t_sample" => round.(Float64[fa.mu_t[d] for d in sample_days]; digits = 6),
                     "loglik" => round(ll_a; digits = 6),
                     "grad_param_names" => grad_param_names,
-                    "grad_loglik" => _round_vec(grad_a, 6),
+                    "grad_loglik" => round.(grad_a; digits = 6),
                 ),
                 "b" => Dict{String, Any}(
-                    "R" => _round_vec(rb, 6),
+                    "R" => round.(rb; digits = 6),
                     "phi" => phi_a,
-                    "I_t_sample" => _round_vec([fb.I_t[d] for d in sample_days], 6),
-                    "mu_t_sample" => _round_vec([fb.mu_t[d] for d in sample_days], 6),
+                    "I_t_sample" => round.(Float64[fb.I_t[d] for d in sample_days]; digits = 6),
+                    "mu_t_sample" => round.(Float64[fb.mu_t[d] for d in sample_days]; digits = 6),
                     "loglik" => round(ll_b; digits = 6),
                     "grad_param_names" => grad_param_names,
-                    "grad_loglik" => _round_vec(grad_b, 6),
+                    "grad_loglik" => round.(grad_b; digits = 6),
                 ),
                 "c" => Dict{String, Any}(
-                    "R" => _round_vec(rc, 6),
+                    "R" => round.(rc; digits = 6),
                     "phi" => phi_b,
-                    "I_t_sample" => _round_vec([fc.I_t[d] for d in sample_days], 6),
-                    "mu_t_sample" => _round_vec([fc.mu_t[d] for d in sample_days], 6),
+                    "I_t_sample" => round.(Float64[fc.I_t[d] for d in sample_days]; digits = 6),
+                    "mu_t_sample" => round.(Float64[fc.mu_t[d] for d in sample_days]; digits = 6),
                     "loglik" => round(ll_c; digits = 6),
                     "grad_param_names" => grad_param_names,
-                    "grad_loglik" => _round_vec(grad_c, 6),
+                    "grad_loglik" => round.(grad_c; digits = 6),
                 ),
             ),
             "delta_loglik" => Dict{String, Any}(
@@ -851,15 +854,17 @@ function generate(
         push!(written, save_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
 
         cal_obj = _tier2_calibration_spec(s.id)
-        cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = eff_seed)
+        cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(
+            MersenneTwister(eff_seed + length(s.id) * 31), s, sim
+        )
         t2_obj = Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "id" => s.id,
             "seed" => eff_seed,
             "truth" => Dict{String, Any}(
-                "R_true" => _round_vec(s.R_true, 5),
-                "I_true" => _round_vec(sim.fwd.I_t, 4),
-                "mu_true" => _round_vec(sim.fwd.mu_t, 4),
+                "R_true" => round.(s.R_true; digits = 5),
+                "I_true" => round.(Float64.(sim.fwd.I_t); digits = 4),
+                "mu_true" => round.(Float64.(sim.fwd.mu_t); digits = 4),
                 "phi_true" => s.phi_true,
                 "dow_true" => s.dow_true,
             ),
