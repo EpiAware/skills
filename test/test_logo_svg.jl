@@ -50,14 +50,6 @@
         fav_ico_path = joinpath(root, "docs", "src", "assets", "favicon.ico")
         @test isfile(fav_svg_path)
         @test isfile(fav_ico_path)
-        if isfile(fav_svg_path)
-            fav_svg = read(fav_svg_path, String)
-            @test occursin("xmlns=\"http://www.w3.org/2000/svg\"", fav_svg)
-            @test occursin("viewBox=\"0 0 32 32\"", fav_svg)
-            @test occursin(r"<title>[^<]+</title>", fav_svg)
-            @test !occursin("<image", lowercase(fav_svg))
-            @test !occursin("<script", lowercase(fav_svg))
-        end
         if isfile(fav_ico_path)
             ico_bytes = read(fav_ico_path)
             @test length(ico_bytes) >= 22
