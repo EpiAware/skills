@@ -17,6 +17,7 @@ module EpiAwareSkills
 using DocStringExtensions: DocStringExtensions, @template, DOCSTRING, EXPORTS,
     IMPORTS, TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using JSON: JSON
+using Printf: @printf
 using SHA: sha256
 
 include("docstrings.jl")
@@ -118,6 +119,15 @@ const _FORBIDDEN_FRONTMATTER_KEYS = (
     "user-invocable",
 )
 
+const _PORTABLE_FRONTMATTER_KEYS = (
+    "name",
+    "description",
+    "license",
+    "compatibility",
+    "metadata",
+    "allowed-tools",
+)
+
 const _FORBIDDEN_DATA_KEYS = (
     "true_params",
     "true_summary",
@@ -128,6 +138,173 @@ const _FORBIDDEN_DATA_KEYS = (
 )
 
 const _SKIP_DIRS = (".git", "worktrees", "node_modules", "build")
+
+function _json_escape(s::AbstractString)::String
+    io = IOBuffer()
+    write(io, '"')
+    for c in s
+        if c == '"'
+            write(io, "\\\"")
+        elseif c == '\\'
+            write(io, "\\\\")
+        elseif c == '\n'
+            write(io, "\\n")
+        elseif c == '\r'
+            write(io, "\\r")
+        elseif c == '\t'
+            write(io, "\\t")
+        else
+            write(io, c)
+        end
+    end
+    write(io, '"')
+    return String(take!(io))
+end
+
+function _write_json(io::IO, val, indent::Int = 0)::Nothing
+    pad = " "^indent
+    if val === nothing
+        write(io, "null")
+    elseif val isa Bool
+        write(io, val ? "true" : "false")
+    elseif val isa Integer
+        print(io, val)
+    elseif val isa AbstractFloat
+        if isnan(val) || isinf(val)
+            write(io, "null")
+        else
+            @printf(io, "%.12g", Float64(val))
+        end
+    elseif val isa AbstractString || val isa Symbol
+        write(io, _json_escape(string(val)))
+    elseif val isa AbstractVector || val isa Tuple
+        if isempty(val)
+            write(io, "[]")
+        elseif all(
+                x -> x isa Number || x isa AbstractString || x isa Bool || x === nothing,
+                val,
+            ) && length(val) <= 8
+            write(io, "[")
+            for (i, item) in enumerate(val)
+                i > 1 && write(io, ", ")
+                _write_json(io, item, indent)
+            end
+            write(io, "]")
+        else
+            write(io, "[\n")
+            for (i, item) in enumerate(val)
+                write(io, " "^(indent + 2))
+                _write_json(io, item, indent + 2)
+                i < length(val) && write(io, ",")
+                write(io, "\n")
+            end
+            write(io, pad, "]")
+        end
+    elseif val isa NamedTuple
+        ks = keys(val)
+        if isempty(ks)
+            write(io, "{}")
+        else
+            write(io, "{\n")
+            for (i, k) in enumerate(ks)
+                write(io, " "^(indent + 2), _json_escape(string(k)), ": ")
+                _write_json(io, getproperty(val, k), indent + 2)
+                i < length(ks) && write(io, ",")
+                write(io, "\n")
+            end
+            write(io, pad, "}")
+        end
+    elseif val isa AbstractDict
+        ks = sort!(collect(keys(val)); by = string)
+        if isempty(ks)
+            write(io, "{}")
+        else
+            write(io, "{\n")
+            for (i, k) in enumerate(ks)
+                write(io, " "^(indent + 2), _json_escape(string(k)), ": ")
+                _write_json(io, val[k], indent + 2)
+                i < length(ks) && write(io, ",")
+                write(io, "\n")
+            end
+            write(io, pad, "}")
+        end
+    else
+        error("Unsupported JSON value type: $(typeof(val))")
+    end
+    return nothing
+end
+
+function _save_json(path::AbstractString, obj)::String
+    mkpath(dirname(path))
+    open(path, "w") do io
+        _write_json(io, obj, 0)
+        write(io, "\n")
+    end
+    return String(path)
+end
+
+function _check_skill_reference_links(
+        sdir::AbstractString,
+        entry::AbstractString,
+        skill_text::AbstractString,
+        errors::Vector{String},
+    )::Nothing
+    refs_dir = joinpath(sdir, "references")
+    isdir(refs_dir) || return nothing
+
+    linked_refs = Set{String}()
+    in_fence = false
+    for (lineno, line) in enumerate(split(skill_text, '\n'))
+        if startswith(lstrip(line), "```")
+            in_fence = !in_fence
+            continue
+        end
+        in_fence && continue
+        for m in eachmatch(r"\[[^\]]+\]\(([^)]+)\)", line)
+            raw = strip(_capture_string(m, 1))
+            isempty(raw) && continue
+            target = first(split(raw, '#'))
+            if occursin('\\', target) && startswith(replace(target, '\\' => '/'), "references/")
+                push!(
+                    errors,
+                    "Use POSIX '/' separator (no backslash) in skills/$entry/SKILL.md:$lineno -> $raw",
+                )
+                continue
+            end
+            if startswith(target, "references/")
+                if count(==('/'), target) != 1
+                    push!(
+                        errors,
+                        "Reference link must be one level deep in skills/$entry/SKILL.md:$lineno -> $raw",
+                    )
+                else
+                    push!(linked_refs, target)
+                end
+            end
+        end
+    end
+
+    for (dir, dirs, filenames) in walkdir(refs_dir)
+        filter!(d -> !(d in _SKIP_DIRS), dirs)
+        sort!(dirs)
+        for fname in sort(filenames)
+            endswith(fname, ".md") || continue
+            rel = replace(relpath(joinpath(dir, fname), sdir), '\\' => '/')
+            if count(==('/'), rel) != 1
+                push!(
+                    errors,
+                    "Reference markdown must be one level deep under references/: skills/$entry/$rel",
+                )
+            elseif !(rel in linked_refs)
+                push!(
+                    errors,
+                    "Reference file not linked from skills/$entry/SKILL.md: skills/$entry/$rel",
+                )
+            end
+        end
+    end
+    return nothing
+end
 
 function _capture_string(m::RegexMatch, idx::Int)::String
     val = m.captures[idx]
@@ -683,15 +860,16 @@ function lint_skills_repo(
                         "Level 1 frontmatter (name + description) exceeds $(_MAX_L1_CHARS) chars ($l1_chars) in skills/$entry/SKILL.md",
                     )
                 end
-                for bad_key in _FORBIDDEN_FRONTMATTER_KEYS
-                    if haskey(fm, bad_key)
+                for key in sort!(collect(keys(fm)))
+                    if !(key in _PORTABLE_FRONTMATTER_KEYS) || key in _FORBIDDEN_FRONTMATTER_KEYS
                         push!(
                             errors,
-                            "Non-portable frontmatter key '$bad_key' in skills/$entry/SKILL.md",
+                            "Non-portable frontmatter key '$key' in skills/$entry/SKILL.md",
                         )
                     end
                 end
             end
+            _check_skill_reference_links(sdir, entry, text, errors)
 
             for path in _walk_files(sdir)
                 rel = relpath(path, sdir)

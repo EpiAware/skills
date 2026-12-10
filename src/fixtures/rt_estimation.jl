@@ -22,7 +22,6 @@ using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
     pressure, window_sums
 using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
     LogNormal, NegativeBinomial, Normal, logpdf, pdf, quantile, rate, shape
-using JSON: JSON
 using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
@@ -736,12 +735,7 @@ function _rt_conjugate_baselines(s::_RtScenario, sim; seed::Int)::Dict{String, A
 end
 
 function _write_json(path::AbstractString, obj)
-    mkpath(dirname(path))
-    open(path, "w") do io
-        JSON.print(io, obj, 2)
-        write(io, '\n')
-    end
-    return path
+    return parentmodule(@__MODULE__)._save_json(path, obj)
 end
 
 function _write_csv(path::AbstractString, y::Vector{Int})

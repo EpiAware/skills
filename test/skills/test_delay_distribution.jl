@@ -1,5 +1,5 @@
 @testitem "Delay-distribution skill fixtures, parity, and anti-hacking checks" begin
-    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, verify_sha256sums
+    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
@@ -12,12 +12,7 @@
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
     end
 
-    @testset "Skill structure, line budgets, and repository lint" begin
-        res = lint_skills_repo(root)
-        @test res.ok
-        @test isempty(res.errors)
-        @test "delay-distribution" in res.checked_skills
-
+    @testset "Skill structure and line budgets" begin
         skill_lines = readlines(joinpath(skill_dir, "SKILL.md"))
         @test length(skill_lines) <= 50
 

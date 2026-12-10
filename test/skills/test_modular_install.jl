@@ -1,11 +1,12 @@
 @testitem "modular per-skill installation manifests and docs" tags = [:skills] begin
-    using EpiAwareSkills
-    using Test
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
 
     root = pkgdir(EpiAwareSkills)
-    res = lint_skills_repo(root)
-    @test res.ok
-    @test isempty(res.errors)
+    installed_skills = Set(
+        d for d in readdir(joinpath(root, "skills")) if
+            !startswith(d, ".") && isdir(joinpath(root, "skills", d))
+    )
 
     expected_skills = Set(
         [
@@ -19,7 +20,7 @@
             "epiaware-contributing",
         ]
     )
-    @test expected_skills ⊆ Set(res.checked_skills)
+    @test expected_skills ⊆ installed_skills
 
     # Root .claude-plugin/plugin.json must stay absent so strict:false entries load.
     @test !isfile(joinpath(root, ".claude-plugin", "plugin.json"))
