@@ -1,0 +1,48 @@
+name: epiaware-packages URL audit
+
+on:
+  schedule:
+    # Weekly, Monday 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      allow_transient:
+        description: 'Warn without failing when only transient network errors occur'
+        type: boolean
+        default: true
+      require_llms:
+        description: 'Fail if any /stable/llms.txt endpoint is not published'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit-urls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+
+      - name: Audit epiaware-packages stable URLs and llms.txt availability
+        shell: bash
+        env:
+          ALLOW_TRANSIENT: ${{ github.event_name == 'schedule' && 'true' || inputs.allow_transient }}
+          REQUIRE_LLMS: ${{ inputs.require_llms || 'false' }}
+        run: |
+          args=(--summary-file "$GITHUB_STEP_SUMMARY")
+          if [ "${ALLOW_TRANSIENT}" = "true" ]; then
+            args+=(--allow-transient)
+          fi
+          if [ "${REQUIRE_LLMS}" = "true" ]; then
+            args+=(--require-llms)
+          fi
+          julia dev/audit_epiaware_urls.jl "${args[@]}"

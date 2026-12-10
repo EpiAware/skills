@@ -72,6 +72,19 @@ GitHub Actions runs this check on pull requests touching `skills/`, `plugin.json
 Run `task docs-fast`, or `JULIA_NUM_THREADS=auto julia --project=docs docs/make.jl --skip-notebooks`.
 `task docs` also runs the tutorials.
 
+## Audit `epiaware-packages` URLs
+
+`Pkg.test()` stays offline and verifies the URL audit logic with mocked HTTP responses.
+Run the live audit script locally when updating package cards under `skills/epiaware-packages/`.
+
+```sh
+julia dev/audit_epiaware_urls.jl
+```
+
+The script extracts every `epiaware.org` `stable/` URL from `skills/epiaware-packages/`, verifies HTTP 200 with retries on transient errors, and reports `/stable/llms.txt` availability for each package.
+Pass `--allow-transient` to warn rather than fail when retries are exhausted on transient network errors, or `--require-llms` to fail when a `/stable/llms.txt` endpoint is missing.
+GitHub Actions runs this check weekly and on manual dispatch via `.github/workflows/epiaware-packages-url-audit.yml`.
+
 ## Before you open a pull request
 
 `task dev` formats, runs pre-commit and the fast tests, and builds the docs.
