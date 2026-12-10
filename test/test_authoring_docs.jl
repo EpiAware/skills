@@ -60,9 +60,14 @@
 
     @testset "docs navigation config registers new pages" begin
         cfg = read(joinpath(root, "docs", "docs_config.jl"), String)
-        @test occursin("developer/authoring-skills.md", cfg)
-        @test occursin("walkthroughs/delay-to-rt.md", cfg)
-        @test occursin("walkthroughs/nowcast-to-evaluation.md", cfg)
-        EpiAwarePackageTools.test_docs_pages_in_sync(root)
+        pages = read(joinpath(root, "docs", "pages.jl"), String)
+        for rel in (
+                "developer/authoring-skills.md",
+                "walkthroughs/delay-to-rt.md",
+                "walkthroughs/nowcast-to-evaluation.md",
+            )
+            @test occursin(rel, cfg)
+            @test occursin(rel, pages)
+        end
     end
 end
