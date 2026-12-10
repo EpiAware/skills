@@ -1,0 +1,54 @@
+name: Skills Validate
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'plugin.json'
+      - '.agents/**'
+      - '.claude-plugin/**'
+      - 'dev/validate_cross_client.jl'
+      - '.github/workflows/skills-validate.yaml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'skills/**'
+      - 'plugin.json'
+      - '.agents/**'
+      - '.claude-plugin/**'
+      - 'dev/validate_cross_client.jl'
+      - '.github/workflows/skills-validate.yaml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+
+      - uses: julia-actions/cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instantiate Julia package environment
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Install Claude Code and skills CLIs
+        run: npm install --global @anthropic-ai/claude-code skills
+
+      - name: Validate cross-client manifests, L1 budgets, and per-skill isolation
+        run: julia --project=. dev/validate_cross_client.jl --with-cli
