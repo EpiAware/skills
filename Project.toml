@@ -1,0 +1,39 @@
+name = "EpiAwareSkills"
+uuid = "543c4f64-c707-4d21-990a-b8bae78839ae"
+authors = ["Sam Abbott <contact@samabbott.co.uk>", "EpiAware contributors"]
+version = "0.1.0"
+license = "MIT"
+
+[deps]
+CensoredDistributions = "b2eeebe4-5992-4301-9193-7ebc9f62c855"
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+Integrals = "de52edbc-65ea-441a-8357-d3a637375a31"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Optim = "429524aa-4258-5aef-a3af-852621145aeb"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+ScoringRules = "1fcf7366-10ae-49d1-a4dc-286b3bf402d3"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+[compat]
+CensoredDistributions = "0.2.22"
+ComposableRecurrences = "0.2"
+Distributions = "0.25"
+DocStringExtensions = "0.9, 0.10"
+Integrals = "4, 5"
+JSON = "0.21, 1"
+LinearAlgebra = "1"
+Optim = "1, 2"
+Printf = "1"
+Random = "1"
+SHA = "0.7, 1"
+ScoringRules = "1"
+Statistics = "1"
+julia = "1.10"
+
+[workspace]
+projects = ["test", "docs"]

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "epiaware-skills",
+  "version": "0.1.0",
+  "description": "Method- and tool-neutral agent skills for epidemiological modelling from EpiAware",
+  "owner": {
+    "name": "EpiAware",
+    "email": "contact@samabbott.co.uk"
+  },
+  "plugins": [
+    {
+      "name": "epiaware-skills",
+      "description": "Epidemiological modelling skills (delay distributions, Rt estimation, nowcasting, forecast evaluation) plus optional Julia workflow setup",
+      "source": "./",
+      "category": "research"
+    }
+  ]
+}

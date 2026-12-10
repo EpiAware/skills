@@ -1,0 +1,12 @@
+# EPIAWARE_MANAGED_OVERRIDE — EpiAwareSkills is internal fixture/lint tooling
+# for EpiAware/skills and is not registered in the Julia General registry.
+name: Register (disabled)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "EpiAwareSkills is not registered in General."

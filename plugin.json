@@ -1,0 +1,9 @@
+{
+  "name": "epiaware-skills",
+  "author": {
+    "name": "EpiAware contributors",
+    "url": "https://epiaware.org"
+  },
+  "homepage": "https://epiaware.org",
+  "repository": "https://github.com/EpiAware/skills"
+}

@@ -1,0 +1,17 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
+DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
+EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+EpiAwareSkills = "543c4f64-c707-4d21-990a-b8bae78839ae"
+
+[sources]
+EpiAwareSkills = {path = ".."}
+
+[compat]
+Documenter = "1"
+DocumenterCitations = "1"
+DocumenterVitepress = "0.3"
+EpiAwarePackageTools = "0.5"
+Literate = "2"

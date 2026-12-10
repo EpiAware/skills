@@ -1,0 +1,13 @@
+# MANAGED by EpiAwarePackageTools.scaffold — do not edit by hand.
+name: Doc Preview Cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  doc-preview-cleanup:
+    uses: EpiAware/.github/.github/workflows/docs-preview-cleanup.yml@71983c1c783b3e7195a64ba2c34a6bb4c686c07f

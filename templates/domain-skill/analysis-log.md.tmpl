@@ -1,0 +1,40 @@
+# <Domain> Analysis Log
+
+Append each stage section in order before opening the next stage reference.
+
+## Stage 1: Scope and Data Audit
+
+- Target estimand:
+- Data resolution and ascertainment:
+- Active bias and observation regime:
+
+## Stage 2: Specification, Scaling, and Fixture Plan
+
+- Candidate model families and parameterisation:
+- Prior or regularisation choices (declared before fixtures):
+- Algorithmic and statistical scaling check:
+- Required canonical fixtures (from regime):
+- Skipped fixtures and regime justifications:
+
+## Stage 3: Canonical Verification (Commit Before Reveal)
+
+- Tested module path and git SHA:
+- Fixture SHA-256 check (`shasum -a 256 -c`):
+- Tier 1 results (off-truth points):
+- Blind Tier 2 estimates (committed before reading `reference/tier2/`):
+- Post-reveal Tier 2 scoring and negative-control check:
+- Prior data-dominance check (two generic priors):
+- Fresh-seed self-simulation recovery:
+
+## Stage 4: Fitting, Diagnostics, and Criticism
+
+- Prior-predictive check:
+- Convergence and real-$N$ prior sensitivity:
+- Observed-scale visual PPCs:
+- Model comparison or honest fallback:
+
+## Stage 5: Reporting and Downstream Handoff
+
+- Checklist table (✅/🟡/❌):
+- Limitations:
+- Handoff artefacts exported:

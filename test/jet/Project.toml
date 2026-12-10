@@ -1,0 +1,11 @@
+[deps]
+EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+EpiAwareSkills = "543c4f64-c707-4d21-990a-b8bae78839ae"
+
+[sources]
+EpiAwareSkills = {path = "../.."}
+
+[compat]
+EpiAwarePackageTools = "0.5"
+JET = "0.11, 0.12, 0.13"

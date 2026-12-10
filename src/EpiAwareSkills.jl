@@ -1,0 +1,440 @@
+"""
+    EpiAwareSkills
+
+Maintainer and CI tooling for the `EpiAware/skills` repository, providing
+deterministic fixture generators, SHA-256 verification helpers, and skill
+repository linters.
+
+# Examples
+```julia
+using EpiAwareSkills
+
+lint_skills_repo().ok
+```
+"""
+module EpiAwareSkills
+
+using DocStringExtensions: DocStringExtensions, @template, DOCSTRING, EXPORTS,
+    IMPORTS, TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
+using JSON: JSON
+using SHA: sha256
+
+include("docstrings.jl")
+
+export lint_skills_repo, verify_sha256sums, write_sha256sums
+
+const _BANNED_LLM_WORDS = (
+    "comprehensive",
+    "practitioner",
+    "practitioners",
+    "leverage",
+    "facilitate",
+    "robust",
+    "novel",
+    "landscape",
+    "utilize",
+    "foster",
+    "harness",
+    "streamline",
+    "pivotal",
+    "nuanced",
+    "multifaceted",
+    "cornerstone",
+    "synergy",
+    "overarching",
+)
+
+const _FORBIDDEN_FRONTMATTER_KEYS = (
+    "disable-model-invocation",
+    "user-invocable",
+)
+
+const _FORBIDDEN_DATA_KEYS = (
+    "true_params",
+    "true_summary",
+    "true_rt",
+    "true_counts",
+    "mle_summary",
+    "reference_mle",
+)
+
+const _SKIP_DIRS = (".git", "worktrees", "node_modules", "build")
+
+function _capture_string(m::RegexMatch, idx::Int)::String
+    val = m.captures[idx]
+    return val === nothing ? "" : String(val)
+end
+
+function _walk_files(root::AbstractString)::Vector{String}
+    files = String[]
+    for (dir, dirs, filenames) in walkdir(root)
+        filter!(d -> !(d in _SKIP_DIRS), dirs)
+        sort!(dirs)
+        for name in sort(filenames)
+            push!(files, joinpath(dir, name))
+        end
+    end
+    return files
+end
+
+function _parse_frontmatter(text::AbstractString)::Union{Nothing, Dict{String, String}}
+    lines = split(text, '\n')
+    isempty(lines) && return nothing
+    strip(lines[1]) == "---" || return nothing
+    end_idx = findfirst(i -> strip(lines[i]) == "---", 2:length(lines))
+    end_idx === nothing && return nothing
+    fm_lines = lines[2:end_idx]
+    kv = Dict{String, String}()
+    current_key = ""
+    for line in fm_lines
+        m = match(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$", line)
+        if m !== nothing
+            current_key = _capture_string(m, 1)
+            val = strip(_capture_string(m, 2))
+            if val in (">", ">-", "|", "|-")
+                kv[current_key] = ""
+            else
+                kv[current_key] = strip(val, ['"', '\''])
+            end
+        elseif !isempty(current_key) && startswith(line, " ")
+            chunk = strip(line)
+            prev = get(kv, current_key, "")
+            kv[current_key] = isempty(prev) ? chunk : string(prev, " ", chunk)
+        end
+    end
+    return kv
+end
+
+function _contains_forbidden_keys(obj, keys_set)::Vector{String}
+    found = String[]
+    if obj isa AbstractDict
+        for (k, v) in obj
+            ks = string(k)
+            if ks in keys_set
+                push!(found, ks)
+            end
+            append!(found, _contains_forbidden_keys(v, keys_set))
+        end
+    elseif obj isa AbstractVector
+        for item in obj
+            append!(found, _contains_forbidden_keys(item, keys_set))
+        end
+    end
+    return found
+end
+
+function _check_markdown_links(file::AbstractString, errors::Vector{String})
+    text = read(file, String)
+    in_fence = false
+    dir = dirname(file)
+    for (lineno, line) in enumerate(split(text, '\n'))
+        if startswith(lstrip(line), "```")
+            in_fence = !in_fence
+            continue
+        end
+        in_fence && continue
+        for m in eachmatch(r"\[[^\]]+\]\(([^)]+)\)", line)
+            raw = strip(_capture_string(m, 1))
+            isempty(raw) && continue
+            (
+                startswith(raw, "http://") ||
+                    startswith(raw, "https://") ||
+                    startswith(raw, "mailto:") ||
+                    startswith(raw, "#") ||
+                    startswith(raw, "file://") ||
+                    startswith(raw, "@")
+            ) && continue
+            target = first(split(raw, '#'))
+            isempty(target) && continue
+            resolved = normpath(joinpath(dir, target))
+            if !ispath(resolved)
+                push!(
+                    errors,
+                    "Broken relative link in $file:$lineno -> $raw",
+                )
+            end
+        end
+    end
+    return nothing
+end
+
+function _check_prose(file::AbstractString, errors::Vector{String})
+    text = read(file, String)
+    in_fence = false
+    for (lineno, line) in enumerate(split(text, '\n'))
+        if endswith(line, " ") || endswith(line, "\t")
+            push!(errors, "Trailing whitespace in $file:$lineno")
+        end
+        if startswith(lstrip(line), "```")
+            in_fence = !in_fence
+            continue
+        end
+        in_fence && continue
+        lower = lowercase(line)
+        for word in _BANNED_LLM_WORDS
+            if occursin(Regex("\\b$(word)\\b"), lower)
+                push!(
+                    errors,
+                    "Banned filler word '$word' in $file:$lineno",
+                )
+            end
+        end
+    end
+    return nothing
+end
+
+"""
+    write_sha256sums(fixtures_dir::AbstractString) -> String
+
+Compute SHA-256 checksums for every file under `fixtures_dir` (excluding
+`SHA256SUMS` itself) and write a deterministic `SHA256SUMS` manifest compatible
+with `shasum -a 256 -c SHA256SUMS`.
+
+# Arguments
+- `fixtures_dir::AbstractString`: Path to the fixture directory to checksum.
+
+# Returns
+- `String`: Path to the written `SHA256SUMS` file.
+
+# Examples
+```julia
+mktempdir() do dir
+    write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
+    sums = write_sha256sums(dir)
+    isfile(sums)
+end
+```
+"""
+function write_sha256sums(fixtures_dir::AbstractString)::String
+    files = _walk_files(fixtures_dir)
+    lines = String[]
+    for path in files
+        rel = replace(relpath(path, fixtures_dir), '\\' => '/')
+        rel == "SHA256SUMS" && continue
+        digest = bytes2hex(sha256(read(path)))
+        push!(lines, "$digest  $rel")
+    end
+    sort!(lines)
+    out = joinpath(fixtures_dir, "SHA256SUMS")
+    write(out, join(lines, '\n') * (isempty(lines) ? "" : "\n"))
+    return out
+end
+
+"""
+    verify_sha256sums(sums_file::AbstractString) -> Vector{String}
+
+Verify every entry in `sums_file` against files relative to `dirname(sums_file)`.
+
+# Arguments
+- `sums_file::AbstractString`: Path to a `SHA256SUMS` checksum manifest.
+
+# Returns
+- `Vector{String}`: Error messages for any missing, malformed, or mismatched entries (empty when all checksums pass).
+
+# Examples
+```julia
+mktempdir() do dir
+    write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
+    sums = write_sha256sums(dir)
+    isempty(verify_sha256sums(sums))
+end
+```
+"""
+function verify_sha256sums(sums_file::AbstractString)::Vector{String}
+    errors = String[]
+    if !isfile(sums_file)
+        push!(errors, "Missing SHA256SUMS file: $sums_file")
+        return errors
+    end
+    base = dirname(sums_file)
+    for (lineno, raw_line) in enumerate(eachline(sums_file))
+        line = strip(raw_line)
+        isempty(line) && continue
+        m = match(r"^([0-9a-fA-F]{64})\s+(.+)$", line)
+        if m === nothing
+            push!(errors, "Malformed SHA256SUMS line $sums_file:$lineno")
+            continue
+        end
+        expected = lowercase(_capture_string(m, 1))
+        rel = _capture_string(m, 2)
+        target = joinpath(base, rel)
+        if !isfile(target)
+            push!(errors, "Missing checksummed file: $target")
+            continue
+        end
+        actual = bytes2hex(sha256(read(target)))
+        if actual != expected
+            push!(
+                errors,
+                "SHA-256 mismatch for $target (expected $expected, got $actual)",
+            )
+        end
+    end
+    return errors
+end
+
+"""
+    lint_skills_repo(root::AbstractString = pkgdir(EpiAwareSkills))
+
+Run repository-wide validation checks for `EpiAware/skills`, including zero
+Python files, valid plugin and fixture JSON manifests, portable `SKILL.md`
+frontmatter, absence of nested `SKILL.md` files, relative markdown links,
+banned filler words, data-vs-reference separation, and `SHA256SUMS` parity.
+
+# Arguments
+- `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.
+
+# Returns
+- `NamedTuple`: `(ok::Bool, errors::Vector{String}, checked_skills::Vector{String})`.
+
+# Examples
+```julia
+res = lint_skills_repo()
+res.ok
+```
+"""
+function lint_skills_repo(
+        root::AbstractString = something(pkgdir(EpiAwareSkills), pwd())
+    )
+    errors = String[]
+    checked_skills = String[]
+    all_files = _walk_files(root)
+
+    # 1. Zero Python files anywhere in the repository.
+    for path in all_files
+        if endswith(lowercase(path), ".py")
+            push!(errors, "Python file forbidden in repo: $path")
+        end
+    end
+
+    # 2. Required cross-harness manifests must exist and parse as JSON.
+    required_manifests = (
+        "plugin.json",
+        joinpath(".agents", "skills.json"),
+        joinpath(".claude-plugin", "plugin.json"),
+        joinpath(".claude-plugin", "marketplace.json"),
+    )
+    for rel in required_manifests
+        path = joinpath(root, rel)
+        if !isfile(path)
+            push!(errors, "Missing required manifest: $rel")
+        else
+            try
+                JSON.parse(read(path, String))
+            catch err
+                push!(errors, "Invalid JSON in $rel: $err")
+            end
+        end
+    end
+
+    # 3. Validate all skills under `skills/<name>/`.
+    skills_dir = joinpath(root, "skills")
+    if isdir(skills_dir)
+        for entry in sort(readdir(skills_dir))
+            startswith(entry, ".") && continue
+            sdir = joinpath(skills_dir, entry)
+            isdir(sdir) || continue
+            push!(checked_skills, entry)
+
+            skill_md = joinpath(sdir, "SKILL.md")
+            if !isfile(skill_md)
+                push!(errors, "Missing SKILL.md in skills/$entry")
+                continue
+            end
+
+            text = read(skill_md, String)
+            lines = split(text, '\n')
+            if length(lines) > 120
+                push!(
+                    errors,
+                    "Router skills/$entry/SKILL.md exceeds 120 lines ($(length(lines)))",
+                )
+            end
+
+            fm = _parse_frontmatter(text)
+            if fm === nothing
+                push!(errors, "Missing YAML frontmatter in skills/$entry/SKILL.md")
+            else
+                name = get(fm, "name", "")
+                desc = get(fm, "description", "")
+                if name != entry
+                    push!(
+                        errors,
+                        "Frontmatter name '$name' does not match directory '$entry'",
+                    )
+                end
+                if length(name) > 64 || !occursin(r"^[a-z0-9-]+$", name)
+                    push!(errors, "Invalid skill name '$name' in skills/$entry/SKILL.md")
+                end
+                if isempty(desc) || length(desc) > 1024
+                    push!(
+                        errors,
+                        "Invalid description length ($(length(desc))) in skills/$entry/SKILL.md",
+                    )
+                end
+                for bad_key in _FORBIDDEN_FRONTMATTER_KEYS
+                    if haskey(fm, bad_key)
+                        push!(
+                            errors,
+                            "Non-portable frontmatter key '$bad_key' in skills/$entry/SKILL.md",
+                        )
+                    end
+                end
+            end
+
+            for path in _walk_files(sdir)
+                rel = relpath(path, sdir)
+                if basename(path) == "SKILL.md" && rel != "SKILL.md"
+                    push!(errors, "Nested SKILL.md forbidden: skills/$entry/$rel")
+                end
+                if endswith(path, ".md")
+                    _check_markdown_links(path, errors)
+                    _check_prose(path, errors)
+                    if startswith(rel, "references")
+                        ref_fm = _parse_frontmatter(read(path, String))
+                        if ref_fm !== nothing
+                            for k in ("name", "description")
+                                if haskey(ref_fm, k)
+                                    push!(
+                                        errors,
+                                        "Reference file must not carry '$k:' frontmatter: skills/$entry/$rel",
+                                    )
+                                end
+                            end
+                        end
+                    end
+                elseif endswith(path, ".json")
+                    parsed = try
+                        JSON.parse(read(path, String))
+                    catch err
+                        push!(errors, "Invalid JSON in skills/$entry/$rel: $err")
+                        nothing
+                    end
+                    if parsed !== nothing && occursin("/data/", "/" * replace(rel, '\\' => '/'))
+                        for leaked in _contains_forbidden_keys(parsed, _FORBIDDEN_DATA_KEYS)
+                            push!(
+                                errors,
+                                "Ground-truth key '$leaked' leaked into data JSON: skills/$entry/$rel",
+                            )
+                        end
+                    end
+                elseif basename(path) == "SHA256SUMS"
+                    append!(errors, verify_sha256sums(path))
+                end
+            end
+        end
+    end
+
+    return (
+        ok = isempty(errors),
+        errors = errors,
+        checked_skills = checked_skills,
+    )
+end
+
+include("fixtures/delay_distribution.jl")
+include("fixtures/rt_estimation.jl")
+include("fixtures/nowcasting.jl")
+include("fixtures/forecast_evaluation.jl")
+
+end

@@ -1,0 +1,11 @@
+# EPIAWARE_MANAGED_OVERRIDE — EpiAwareSkills is not registered in General.
+name: TagBot (disabled)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "EpiAwareSkills is not registered in General."
