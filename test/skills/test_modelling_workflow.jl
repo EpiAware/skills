@@ -83,9 +83,14 @@
 
         routing_text = read(joinpath(refs_dir, "skill-routing-and-handoffs.md"), String)
         for shipped in (
+                "linelist-data-audit",
                 "delay-distribution",
+                "transmission-pairs",
+                "growth-rate-estimation",
                 "nowcasting",
                 "rt-estimation",
+                "severity-estimation",
+                "epidemic-forecasting",
                 "forecast-evaluation",
                 "epiaware-packages",
                 "julia-workflow",
