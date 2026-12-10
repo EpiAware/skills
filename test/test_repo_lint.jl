@@ -1,6 +1,7 @@
-@testitem "Skills repository lint and SHA256 helpers" begin
-    using EpiAwareSkills
-    using Test
+@testitem "Skills repository lint and SHA256 helpers" tags = [:lint] begin
+    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, verify_sha256sums,
+        write_sha256sums
+    using Test: @test
 
     root = pkgdir(EpiAwareSkills)
     res = lint_skills_repo(root)
@@ -59,6 +60,43 @@
         @test any(e -> occursin("US spelling", e), prose_bad.errors)
         @test any(e -> occursin("Multiple sentences on one line", e), prose_bad.errors)
         @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
+    end
+
+    mktempdir() do dir
+        write(joinpath(dir, "plugin.json"), "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n")
+        mkpath(joinpath(dir, ".agents"))
+        write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
+        mkpath(joinpath(dir, ".claude-plugin"))
+        write(
+            joinpath(dir, ".claude-plugin", "marketplace.json"),
+            "{\"name\":\"demo\",\"version\":\"0.1.0\",\"plugins\":[]}\n",
+        )
+        sdir = joinpath(dir, "skills", "demo")
+        fdir = joinpath(sdir, "assets", "fixtures")
+        mkpath(joinpath(fdir, "data"))
+        write(joinpath(fdir, "data", "obs.csv"), "id,x\n1,2.0\n")
+        sums = write_sha256sums(fdir)
+        sums_digest = bytes2hex(EpiAwareSkills.sha256(read(sums)))
+        write(
+            joinpath(sdir, "SKILL.md"),
+            """
+            ---
+            name: demo
+            description: Demo skill with unpinned fixture checksums.
+            license: MIT
+            ---
+
+            # Demo
+
+            Missing pinned checksum digest.
+            """,
+        )
+        unpinned = lint_skills_repo(dir)
+        @test !unpinned.ok
+        @test any(
+            e -> occursin("SHA256SUMS", e) && occursin(sums_digest, e),
+            unpinned.errors,
+        )
     end
 end
 
@@ -326,7 +364,7 @@ end
     end
 end
 
-@testitem "No bare DIC acronym in user-facing skill and docs prose" tags = [:skills] begin
+@testitem "No bare DIC acronym in user-facing skill, docs, and evals prose" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -366,6 +404,13 @@ end
             checked[] += 1
             @test !occursin(r"\bDIC\b", read(fpath, String))
         end
+    end
+
+    for eval_file in ("tasks.json", "adversarial.json")
+        fpath = joinpath(root, "evals", eval_file)
+        isfile(fpath) || continue
+        checked[] += 1
+        @test !occursin(r"\bDIC\b", read(fpath, String))
     end
     @test checked[] > 0
 end
