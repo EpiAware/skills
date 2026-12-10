@@ -12,6 +12,7 @@
             "delay-distribution",
             "rt-estimation",
             "nowcasting",
+            "epidemic-forecasting",
             "forecast-evaluation",
             "epiaware-packages",
             "julia-workflow",

@@ -230,6 +230,7 @@ const PACKAGE_SECTIONS = Pair{String, Any}[
         "Delay distributions" => "skills/delay-distribution.md",
         "Rt estimation" => "skills/rt-estimation.md",
         "Nowcasting" => "skills/nowcasting.md",
+        "Epidemic forecasting" => "skills/epidemic-forecasting.md",
         "Forecast evaluation" => "skills/forecast-evaluation.md",
         "Julia and contributing" => "skills/tooling.md",
     ],

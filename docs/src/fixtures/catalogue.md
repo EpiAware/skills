@@ -36,6 +36,16 @@ Generated with `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and `Scor
 | `N2_report_day_of_week` | Calendar reporting effects | Report-date weekend hazard dip at Sunday cutoff | Stationary delay bias mistaking weekend dip for incidence drop |
 | `N3_time_varying_delay` | Reporting speed drift | Primary-indexed reporting slowdown | Global stationary delay assumption under triangle drift |
 
+## Epidemic Forecasting (`epidemic-forecasting`)
+
+Generated with `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and `ScoringRules.jl` over 28-day (4-week) forecast horizons.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `F1_turning_point_widening` | Mandatory | Turning point near origin `T_obs = 56` with infection-to-report delay | Constant-growth explosion without uncertainty widening, point-plug-in under-coverage |
+| `F2_realtime_truncated_forecast` | Real-time truncation | Growing onset series at cutoff `T_obs = 49` with incomplete recent counts | Untruncated dip crash extrapolation, reversed truncation CDF, median nowcast plug-in |
+| `F3_overdispersed_horizons` | Count-data models | Strongly overdispersed counts over `h = 1..4` weeks | Poisson under-coverage across horizons, uncoupled horizon marginals degrading variogram score |
+
 ## Forecast Evaluation (`forecast-evaluation`)
 
 Generated with `ScoringRules.jl` (`crps`, `es`, `vs`, and quantile `wis`).

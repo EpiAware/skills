@@ -686,5 +686,6 @@ include("fixtures/delay_distribution.jl")
 include("fixtures/rt_estimation.jl")
 include("fixtures/nowcasting.jl")
 include("fixtures/forecast_evaluation.jl")
+include("fixtures/epidemic_forecasting.jl")
 
 end

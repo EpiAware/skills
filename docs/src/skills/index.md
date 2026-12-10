@@ -1,6 +1,6 @@
 # [Skills Overview](@id skills-overview)
 
-`EpiAware/skills` ships seven focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
+`EpiAware/skills` ships eight focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
 Every core modelling skill stays neutral across programming languages, packages, and inference methods.
 
 ## Skill Catalogue
@@ -10,6 +10,7 @@ Every core modelling skill stays neutral across programming languages, packages,
 | `delay-distribution` | Estimate and report linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
 | `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
 | `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
+| `epidemic-forecasting` | Generate multi-horizon probabilistic forecasts | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
 | `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
 | `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` docs and `@doc` lookup | None |
 | `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
@@ -17,12 +18,13 @@ Every core modelling skill stays neutral across programming languages, packages,
 
 ## End-to-End Handoffs
 
-The four modelling skills connect through explicit file contracts without coupling their implementations.
+The five modelling skills connect through explicit file contracts without coupling their implementations.
 
 - `delay-distribution` exports 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws.
 - `nowcasting` consumes optional prior delay estimates and exports completed-count draws or completeness CDFs.
 - `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.
-- `forecast-evaluation` scores and visualises forecast and nowcast trajectories handed off from `rt-estimation` and `nowcasting`.
+- `epidemic-forecasting` separates historical estimation from forward projection dynamics and exports joint multi-horizon forecast trajectories.
+- `forecast-evaluation` scores and visualises forecast and nowcast trajectories handed off from `epidemic-forecasting`, `rt-estimation`, and `nowcasting`.
 
 ## Shared Five-Stage Template
 
