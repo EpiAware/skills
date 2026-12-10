@@ -180,7 +180,7 @@
             ok_runner = (cmd, cwd) -> begin
                 args = cmd.exec
                 if "--list" in args
-                    return (ok = true, output = "alpha\n")
+                    return (ok = true, output = "\e[36malpha\e[0m\n")
                 elseif "--skill" in args
                     idx = findfirst(==("--skill"), args)
                     skill = args[idx + 1]

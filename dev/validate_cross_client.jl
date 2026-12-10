@@ -340,6 +340,10 @@ module CrossClientValidate
         return (ok = success(proc), output = String(take!(io)))
     end
 
+    function _strip_ansi(text::AbstractString)::String
+        return String(replace(text, r"\e\[[0-9;]*[A-Za-z]" => ""))
+    end
+
     function _skills_cmd_prefix(skills_bin::Union{Nothing, AbstractString})::Vector{String}
         return skills_bin === nothing ? ["npx", "--yes", "skills"] : [String(skills_bin)]
     end
@@ -377,9 +381,10 @@ module CrossClientValidate
                 "skills add --list failed: $(strip(list_res.output))",
             )
         else
+            clean_list = _strip_ansi(list_res.output)
             for skill in skills
                 pat = Regex("(?<![a-z0-9-])$(skill)(?![a-z0-9-])")
-                if !occursin(pat, list_res.output)
+                if !occursin(pat, clean_list)
                     push!(errors, "skills add --list output missing '$skill'")
                 end
             end
