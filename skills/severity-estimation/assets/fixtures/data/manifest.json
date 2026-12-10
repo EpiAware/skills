@@ -1,0 +1,46 @@
+{
+  "conventions": {
+    "onset_to_death_pmf_lag0": "0-indexed discrete delay PMF on lags 0..D summing to 1.0.",
+    "s2_outcome_coding": "outcome in {death, recovered, censored}; outcome_day blank when censored at obs_cutoff."
+  },
+  "fixtures": [
+    {
+      "T": 45,
+      "data_type": "aggregate_daily_series",
+      "file": "data/S1_growing_outbreak_aggregate.csv",
+      "id": "S1_growing_outbreak_aggregate",
+      "observable_regime": "Growing outbreak aggregate daily cases and deaths with known 0-indexed onset-to-death delay PMF.",
+      "onset_to_death_max_lag": 28,
+      "onset_to_death_pmf_lag0": [8.377484656e-05, 0.00199069087, 0.009010845869, 0.02093948347, 0.03519894091, 0.04911531671, 0.06077780474, 0.06917321283, 0.07402861988, 0.07557598868, 0.07433364052, 0.07093805351, 0.066030042, 0.06018716197, 0.05389069161, 0.04751606766, 0.0413377271, 0.03554167411, 0.03024121439, 0.02549298468, 0.02131164217, 0.0176824277, 0.01457136308, 0.01193316728, 0.00971714702, 0.00787138847, 0.006345585445, 0.005092814794, 0.004070527671],
+      "tier1_reference": "reference/tier1/S1_growing_outbreak_aggregate.json",
+      "tier2_reference": "reference/tier2/S1_growing_outbreak_aggregate.json",
+      "trigger": "mandatory_aggregate_baseline"
+    },
+    {
+      "data_type": "primary_ascertained_linelist",
+      "file": "data/S2_competing_risks_linelist.csv",
+      "id": "S2_competing_risks_linelist",
+      "n_records": 1000,
+      "obs_cutoff": 28,
+      "observable_regime": "Primary-ascertained outbreak linelist with competing death versus recovery outcomes and right censoring at cutoff T=25.",
+      "tier1_reference": "reference/tier1/S2_competing_risks_linelist.json",
+      "tier2_reference": "reference/tier2/S2_competing_risks_linelist.json",
+      "trigger": "linelist_competing_outcomes_right_censored"
+    },
+    {
+      "T": 40,
+      "data_type": "stratified_aggregate_series",
+      "file": "data/S3_age_stratified_sparse.csv",
+      "id": "S3_age_stratified_sparse",
+      "observable_regime": "Age-stratified growing outbreak cases and deaths across four strata with sparse younger-age deaths.",
+      "onset_to_death_max_lag": 25,
+      "onset_to_death_pmf_lag0": [0.0001652983703, 0.003752582722, 0.01606346168, 0.0350940097, 0.05533473768, 0.07235065882, 0.08384867903, 0.08934697454, 0.08950493959, 0.08552232092, 0.07872074364, 0.07030107072, 0.06123238323, 0.05222560264, 0.04375423185, 0.03609631546, 0.02938166529, 0.02363567491, 0.01881584549, 0.0148400234, 0.0116068925, 0.00900995136, 0.006946389055, 0.005322188967, 0.00405458664, 0.003072771779],
+      "strata": ["0-19", "20-49", "50-69", "70+"],
+      "tier1_reference": "reference/tier1/S3_age_stratified_sparse.json",
+      "tier2_reference": "reference/tier2/S3_age_stratified_sparse.json",
+      "trigger": "age_or_risk_stratified_severity"
+    }
+  ],
+  "schema_version": "1.0",
+  "seed": 2026
+}

@@ -86,3 +86,13 @@ Generated with `CensoredDistributions.jl`, exact signed daily-DIC antiderivative
 | `P1_signed_dic_pairs` | Mandatory | Signed daily-DIC transmission pairs with known direction | Dropping negative SIs, onset re-ordering, naive midpoint likelihood |
 | `P2_ambiguous_multi_infector` | Multi-infector clusters | High-confidence pairs plus 2–3 candidate clusters | Naive nearest-onset or earliest-onset assignment |
 | `P3_joint_gi_from_si_and_ip` | Deriving GI from SI + IP | Linked incubation cohort and directed SI pairs | Substituting SI variance directly for GI variance |
+
+## Severity Estimation (`severity-estimation`)
+
+Generated with `CensoredDistributions.jl`, `Distributions.jl`, and `Optim.jl` covering aggregate delay convolution, competing-risks linelist censoring, and age stratification.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `S1_growing_outbreak_aggregate` | Mandatory aggregate baseline | Growing outbreak daily cases and deaths (`T = 45`) | Naive cumulative `D(T)/C(T)` downward bias |
+| `S2_competing_risks_linelist` | Primary-ascertained linelist | Competing death vs recovery with right censoring (`N = 1000`) | Upward bias in `D/(D+R)`; downward bias in `D/N` |
+| `S3_age_stratified_sparse` | Age- or risk-stratified data | Four age strata (`0-19` to `70+`) with sparse young deaths | Pooled age blindness and unadjusted `70+` growth bias |

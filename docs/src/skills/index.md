@@ -16,6 +16,7 @@ Every core modelling skill stays neutral across programming languages, packages,
 | `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
 | `epidemic-forecasting` | Generate multi-horizon probabilistic forecasts | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
 | `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
+| `severity-estimation` | Estimate delay-adjusted CFR, HFR, and IFR | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
 | `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` docs and `@doc` lookup | None |
 | `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
 | `epiaware-contributing` | Signpost EpiAware Julia package standards | `EpiAwarePackageTools.jl`, ColPrac | None |
@@ -32,6 +33,7 @@ The `modelling-workflow` orchestrator coordinates the epidemiological skills thr
 - `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.
 - `epidemic-forecasting` separates historical estimation from forward projection dynamics and exports joint multi-horizon forecast trajectories.
 - `forecast-evaluation` scores and visualises forecast and nowcast trajectories handed off from `epidemic-forecasting`, `growth-rate-estimation`, `rt-estimation`, and `nowcasting`.
+- `severity-estimation` consumes onset-to-death and onset-to-recovery delay draws from `delay-distribution` and exports calibrated severity summaries and draws.
 
 ## Shared Five-Stage Template
 

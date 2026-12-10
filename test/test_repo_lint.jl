@@ -106,6 +106,7 @@ end
             (:ForecastEvaluationFixtures, :generate_forecast_evaluation_fixtures),
             (:EpidemicForecastingFixtures, :generate_epidemic_forecasting_fixtures),
             (:TransmissionPairsFixtures, :generate_transmission_pairs_fixtures),
+            (:SeverityEstimationFixtures, :generate_severity_estimation_fixtures),
         )
         @test isdefined(EpiAwareSkills, submod)
         m = getfield(EpiAwareSkills, submod)

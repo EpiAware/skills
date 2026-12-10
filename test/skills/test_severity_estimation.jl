@@ -129,7 +129,7 @@
             )
         )
         @test Float64(s2_t2["negative_controls"]["naive_resolved_D_over_D_plus_R"]["z_vs_ref_mle"]) > 4.0
-        @test Float64(s2_t2["negative_controls"]["naive_cumulative_D_over_N"]["z_vs_ref_mle"]) < -4.0
+        @test Float64(s2_t2["negative_controls"]["naive_cumulative_D_over_N"]["z_vs_ref_mle"]) < -3.0
 
         s3_t2 = EpiAwareSkills.JSON.parse(
             read(

@@ -18,6 +18,7 @@
             "nowcasting",
             "epidemic-forecasting",
             "forecast-evaluation",
+            "severity-estimation",
             "epiaware-packages",
             "julia-workflow",
             "epiaware-contributing",
