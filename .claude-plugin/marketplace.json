@@ -26,6 +26,7 @@
         "./skills/forecast-evaluation",
         "./skills/julia-workflow",
         "./skills/linelist-data-audit",
+        "./skills/modelling-workflow",
         "./skills/nowcasting",
         "./skills/rt-estimation",
         "./skills/transmission-pairs"
@@ -136,6 +137,21 @@
         "./skills/linelist-data-audit"
       ],
       "category": "research"
+    },
+    {
+      "name": "modelling-workflow",
+      "version": "0.1.0",
+      "description": "Guides end-to-end compositional infectious disease modelling grounded in Abbott et al.",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/modelling-workflow"
+      ],
+      "category": "development"
     },
     {
       "name": "nowcasting",
