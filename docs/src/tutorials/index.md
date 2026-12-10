@@ -1,47 +1,15 @@
 # [Quickstart](@id tutorials)
 
-`EpiAware/skills` distributes method- and tool-neutral agent skills for infectious disease modelling alongside static canonical verification fixtures.
-Skill users never need Julia or Python to use a skill or check their model.
-Maintainers use the root `EpiAwareSkills` Julia package to lint skill prose, verify manifests, and regenerate static fixtures deterministically.
+This page is for epidemiologists and model developers using `EpiAware/skills` for the first time, and for maintainers verifying the repository.
+Client installation commands for Claude Code, `agentskills.io`, and Antigravity live on the [home page](../index.md).
 
-## Install Individual Skills
+## Choose Your Starting Point
 
-Pick only the skills you want for your current task rather than loading every skill at once.
+- Run an end-to-end delay-to-reproduction-number analysis in [Walkthrough: Delay Estimation to Rt Handoff](@ref tutorial-delay-to-rt).
+- Run a right-truncated nowcast and scoring workflow in [Walkthrough: Nowcasting to Forecast Evaluation](@ref tutorial-nowcast-to-evaluation).
+- Browse all thirteen shipped skills and cross-skill handoffs in the [Skills overview](@ref skills-overview).
 
-```bash
-# agentskills.io / skills CLI (pick individual skills)
-npx skills add EpiAware/skills --skill delay-distribution
-npx skills add EpiAware/skills --skill rt-estimation
-```
-
-For Antigravity workspaces, list only the skills you want inside `.agents/skills.json`.
-
-```json
-{
-  "entries": [
-    {
-      "path": "/path/to/EpiAware/skills/skills",
-      "include_only": ["delay-distribution", "forecast-evaluation"]
-    }
-  ]
-}
-```
-
-For Claude Code, add the marketplace once and install individual skills or the full bundle.
-Install either the bundle or individual skills, not both.
-
-```bash
-claude plugin marketplace add EpiAware/skills
-
-# Install only the skills you need
-claude plugin install delay-distribution@epiaware-skills
-claude plugin install rt-estimation@epiaware-skills
-
-# Or install all seven skills together
-claude plugin install epiaware-skills@epiaware-skills
-```
-
-## Run a Domain Workflow
+## How a Domain Skill Runs
 
 Each domain skill runs through five sequential stages gated by a markdown analysis log in your project.
 
@@ -51,20 +19,9 @@ Each domain skill runs through five sequential stages gated by a markdown analys
 4. Fit the real data, inspect diagnostics, run observed-scale visual predictive checks, and compare models.
 5. Complete the honest domain checklist and export uncertainty-preserving handoff artefacts.
 
-## Verify the Repository (Maintainers)
-
-Maintainers run `EpiAwareSkills` to check manifests, prose rules, links, and fixture checksums.
-
-```julia
-using EpiAwareSkills
-
-res = lint_skills_repo()
-@assert res.ok
-```
-
 ## Where to Go Next
 
-- Browse all seven skills in the [Skills overview](@ref skills-overview).
 - Inspect the canonical test suites in [Fixtures and known-good solutions](@ref fixtures-overview).
-- Read the Julia linting and generator interface in the [Public API](@ref public-api).
+- Read the Julia linting and fixture-generator interface in the [Public API](@ref public-api).
+- Follow repository setup, testing, and authoring rules in the [Developer overview](@ref developer-overview).
 - Report bugs or suggest improvements on [GitHub](https://github.com/EpiAware/skills).

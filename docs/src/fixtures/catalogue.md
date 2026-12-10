@@ -18,16 +18,16 @@ Generated with `CensoredDistributions.jl` (`AnalyticalSolver()`).
 
 | Fixture | Trigger | Observation regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
-| `C1_dic_daily_short` | Mandatory | Daily symmetric DIC, short skewed delay | Single censoring, `+0.5` midpoint, zero clamping, dropping zeros |
+| `C1_dic_daily_short` | Mandatory | Daily symmetric double interval censoring, short skewed delay | Single censoring, `+0.5` midpoint, zero clamping, dropping zeros |
 | `C2_dic_mixed_windows` | Unequal or variable windows | Mixed primary and secondary widths (`0.5` to `7` days) with overlap | Integer-grid assumptions, midpoint clamping, single censoring |
-| `C3_rcens_dic` | Primary-ascertained cohort | Daily DIC with ~46% right censoring | Dropping right-censored cases (also benchmarks drop+truncate) |
+| `C3_rcens_dic` | Primary-ascertained cohort | Daily double interval censoring with ~46% right censoring | Dropping right-censored cases (also benchmarks drop+truncate) |
 | `C4_outbreak_trunc_partial` | Right-truncated outbreak | Growing outbreak, 3-day secondary bins, raw unclipped `s_upper` | Wrong `IC -> Trunc` order, no truncation, double-adjusted growth |
 | `F1e_dic_tilted_primary` | Wide exposure under fast growth | Exponentially tilted 7-day primary window | Uniform within-window primary assumption |
-| `F5_serial_interval_signed` | Negative-capable serial intervals | Signed-support daily DIC | Dropping or clamping negative serial intervals |
+| `F5_serial_interval_signed` | Negative-capable serial intervals | Signed-support daily double interval censoring | Dropping or clamping negative serial intervals |
 
 ## Growth-Rate Estimation (`growth-rate-estimation`)
 
-Generated with an analytical-Hessian NB2 second-order random-walk Laplace smoother and exact 1-indexed discrete Wallinga and Lipsitch inversion.
+Generated with `ComposableRecurrences.jl` and `CensoredDistributions.jl` using renewal-derived and NB2 second-order random-walk smoother benchmarks alongside exact 1-indexed discrete Wallinga and Lipsitch inversion.
 
 | Fixture | Trigger | Regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
@@ -52,7 +52,7 @@ Generated with `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and `Scor
 
 | Fixture | Trigger | Regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
-| `N1_stationary_overdispersed` | Mandatory | Stationary DIC reporting delay with NB overdispersion | Unadjusted counts, unconditioned raw column sums, Poisson intervals |
+| `N1_stationary_overdispersed` | Mandatory | Stationary double-interval-censored reporting delay with NB overdispersion | Unadjusted counts, unconditioned raw column sums, Poisson intervals |
 | `N2_report_day_of_week` | Calendar reporting effects | Report-date weekend hazard dip at Sunday cutoff | Stationary delay bias mistaking weekend dip for incidence drop |
 | `N3_time_varying_delay` | Reporting speed drift | Primary-indexed reporting slowdown | Global stationary delay assumption under triangle drift |
 
@@ -83,7 +83,7 @@ Generated with `CensoredDistributions.jl` (`double_interval_censored`) and 1D ch
 
 | Fixture | Trigger | Regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
-| `P1_signed_dic_pairs` | Mandatory | Signed daily-DIC transmission pairs with known direction | Dropping negative SIs, onset re-ordering, naive midpoint likelihood |
+| `P1_signed_dic_pairs` | Mandatory | Signed daily doubly interval-censored transmission pairs with known direction | Dropping negative SIs, onset re-ordering, naive midpoint likelihood |
 | `P2_ambiguous_multi_infector` | Multi-infector clusters | High-confidence pairs plus 2–3 candidate clusters | Naive nearest-onset or earliest-onset assignment |
 | `P3_joint_gi_from_si_and_ip` | Deriving GI from SI + IP | Linked incubation cohort and directed SI pairs | Substituting SI variance directly for GI variance |
 

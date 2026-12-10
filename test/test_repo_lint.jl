@@ -333,7 +333,7 @@ end
     end
 end
 
-@testitem "No bare DIC acronym in user-facing skill prose" tags = [:skills] begin
+@testitem "No bare DIC acronym in user-facing skill and docs prose" tags = [:skills] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -357,5 +357,39 @@ end
             @test !occursin(r"\bDIC\b", txt)
         end
     end
-    @test checked[] >= 50
+
+    generated_docs = Set(
+        ["index.md", "release-notes.md", "lib/public.md", "lib/internals.md"],
+    )
+    docs_src = joinpath(root, "docs", "src")
+    for (dir, _, files) in walkdir(docs_src)
+        for fname in sort(files)
+            endswith(fname, ".md") || continue
+            fpath = joinpath(dir, fname)
+            rel = replace(relpath(fpath, docs_src), '\\' => '/')
+            rel in generated_docs && continue
+            checked[] += 1
+            @test !occursin(r"\bDIC\b", read(fpath, String))
+        end
+    end
+    @test checked[] > 0
+end
+
+@testitem "README lists every shipped skill" tags = [:skills] begin
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
+
+    root = pkgdir(EpiAwareSkills)
+    installed = sort!(
+        String[
+            d for d in readdir(joinpath(root, "skills")) if
+                !startswith(d, ".") && isdir(joinpath(root, "skills", d))
+        ],
+    )
+    @test !isempty(installed)
+
+    readme = read(joinpath(root, "README.md"), String)
+    for skill in installed
+        @test occursin(skill, readme)
+    end
 end

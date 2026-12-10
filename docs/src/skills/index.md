@@ -17,7 +17,7 @@ Every core modelling skill stays neutral across programming languages, packages,
 | `epidemic-forecasting` | Generate multi-horizon probabilistic forecasts | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
 | `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
 | `severity-estimation` | Estimate delay-adjusted CFR, HFR, and IFR | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
-| `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` docs and `@doc` lookup | None |
+| `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` or `dev/` docs and `@doc` lookup | None |
 | `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
 | `epiaware-contributing` | Signpost EpiAware Julia package standards | `EpiAwarePackageTools.jl`, ColPrac | None |
 
