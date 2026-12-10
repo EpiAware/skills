@@ -333,7 +333,7 @@ end
     end
 end
 
-@testitem "No bare DIC acronym in user-facing skill prose" tags = [:skills] begin
+@testitem "No bare DIC acronym in user-facing skill and docs prose" tags = [:skills] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -357,5 +357,51 @@ end
             @test !occursin(r"\bDIC\b", txt)
         end
     end
-    @test checked[] >= 50
+
+    generated_docs = Set(
+        ["index.md", "release-notes.md", "lib/public.md", "lib/internals.md"],
+    )
+    docs_src = joinpath(root, "docs", "src")
+    for (dir, _, files) in walkdir(docs_src)
+        for fname in sort(files)
+            endswith(fname, ".md") || continue
+            fpath = joinpath(dir, fname)
+            rel = replace(relpath(fpath, docs_src), '\\' => '/')
+            rel in generated_docs && continue
+            checked[] += 1
+            @test !occursin(r"\bDIC\b", read(fpath, String))
+        end
+    end
+    @test checked[] >= 70
+end
+
+@testitem "README and tutorials overview stay current with shipped skills" tags = [:skills] begin
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
+
+    root = pkgdir(EpiAwareSkills)
+    installed = sort!(
+        String[
+            d for d in readdir(joinpath(root, "skills")) if
+                !startswith(d, ".") && isdir(joinpath(root, "skills", d))
+        ],
+    )
+
+    readme = read(joinpath(root, "README.md"), String)
+    for skill in installed
+        @test occursin(skill, readme)
+    end
+    @test !occursin("all seven skills", lowercase(readme))
+
+    related_match = match(r"## Related packages\n(.*?)(?=\n## |\z)"s, readme)
+    @test related_match !== nothing
+    related = String(related_match.captures[1])
+    @test occursin("https://censoreddistributions.epiaware.org/stable/", related)
+    @test occursin("https://composablerecurrences.epiaware.org/dev/", related)
+    @test occursin("https://epiaware.org/ScoringRules.jl/stable/", related)
+    @test occursin("https://epiawarepackagetools.epiaware.org/stable/", related)
+
+    tutorials_idx = read(joinpath(root, "docs", "src", "tutorials", "index.md"), String)
+    @test !occursin("seven skills", lowercase(tutorials_idx))
+    @test !occursin("claude plugin marketplace add", tutorials_idx)
 end
