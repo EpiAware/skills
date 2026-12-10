@@ -109,6 +109,8 @@ const _US_SPELLING_WORDS = (
 )
 
 const _MAX_SENTENCE_WORDS = 40
+const _MAX_ROUTER_LINES = 50
+const _MAX_L1_CHARS = 650
 
 const _FORBIDDEN_FRONTMATTER_KEYS = (
     "disable-model-invocation",
@@ -553,7 +555,7 @@ and `SHA256SUMS` parity.
 - `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.
 
 # Returns
-- `NamedTuple`: `(ok::Bool, errors::Vector{String}, checked_skills::Vector{String})`.
+- `NamedTuple`: `(ok::Bool, errors::Vector{String}, checked_skills::Vector{String}, l1_footprint::NamedTuple)`.
 
 # Examples
 ```julia
@@ -566,6 +568,7 @@ function lint_skills_repo(
     )
     errors = String[]
     checked_skills = String[]
+    l1_per_skill = Dict{String, NamedTuple{(:chars, :approx_tokens, :lines), Tuple{Int, Int, Int}}}()
     all_files = _walk_files(root)
 
     # 1. Zero Python files and zero auto-started MCP configs in the repository.
@@ -637,20 +640,28 @@ function lint_skills_repo(
             end
 
             text = read(skill_md, String)
-            lines = split(text, '\n')
-            if length(lines) > 120
+            lines = split(chomp(text), '\n')
+            n_lines = length(lines)
+            if n_lines > _MAX_ROUTER_LINES
                 push!(
                     errors,
-                    "Router skills/$entry/SKILL.md exceeds 120 lines ($(length(lines)))",
+                    "Router skills/$entry/SKILL.md exceeds $(_MAX_ROUTER_LINES) lines ($n_lines)",
                 )
             end
 
             fm = _parse_frontmatter(text)
             if fm === nothing
                 push!(errors, "Missing YAML frontmatter in skills/$entry/SKILL.md")
+                l1_per_skill[entry] = (chars = 0, approx_tokens = 0, lines = n_lines)
             else
                 name = get(fm, "name", "")
                 desc = get(fm, "description", "")
+                l1_chars = length(name) + length(desc)
+                l1_per_skill[entry] = (
+                    chars = l1_chars,
+                    approx_tokens = cld(l1_chars, 4),
+                    lines = n_lines,
+                )
                 if name != entry
                     push!(
                         errors,
@@ -660,10 +671,15 @@ function lint_skills_repo(
                 if length(name) > 64 || !occursin(r"^[a-z0-9-]+$", name)
                     push!(errors, "Invalid skill name '$name' in skills/$entry/SKILL.md")
                 end
-                if isempty(desc) || length(desc) > 1024
+                if isempty(desc)
                     push!(
                         errors,
-                        "Invalid description length ($(length(desc))) in skills/$entry/SKILL.md",
+                        "Empty description in skills/$entry/SKILL.md",
+                    )
+                elseif l1_chars > _MAX_L1_CHARS
+                    push!(
+                        errors,
+                        "Level 1 frontmatter (name + description) exceeds $(_MAX_L1_CHARS) chars ($l1_chars) in skills/$entry/SKILL.md",
                     )
                 end
                 for bad_key in _FORBIDDEN_FRONTMATTER_KEYS
@@ -771,10 +787,16 @@ function lint_skills_repo(
         end
     end
 
+    total_l1_chars = sum((v.chars for v in values(l1_per_skill)); init = 0)
     return (
         ok = isempty(errors),
         errors = errors,
         checked_skills = checked_skills,
+        l1_footprint = (
+            per_skill = l1_per_skill,
+            total_chars = total_l1_chars,
+            total_approx_tokens = cld(total_l1_chars, 4),
+        ),
     )
 end
 

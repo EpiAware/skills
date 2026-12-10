@@ -14,9 +14,20 @@
         "rt-estimation",
         "nowcasting",
         "forecast-evaluation",
+        "epiaware-packages",
+        "epiaware-contributing",
         "julia-workflow",
     ]
     expected_skill_set = Set(expected_skills)
+    expected_task_skill_set = Set(
+        [
+            "delay-distribution",
+            "rt-estimation",
+            "nowcasting",
+            "forecast-evaluation",
+            "julia-workflow",
+        ]
+    )
 
     function is_windows_safe_relpath(p::AbstractString)::Bool
         isempty(p) && return false
@@ -237,7 +248,7 @@
 
         tasks = tasks_doc["tasks"]
         @test tasks isa AbstractVector
-        @test length(tasks) >= length(expected_skills)
+        @test length(tasks) >= length(expected_task_skill_set)
 
         seen_task_ids = Set{String}()
         covered_skills = Set{String}()
@@ -326,7 +337,7 @@
             @test null_weighted_total < threshold
         end
 
-        @test expected_skill_set ⊆ covered_skills
+        @test expected_task_skill_set ⊆ covered_skills
     end
 
     @testset "evals/README.md prose, links, and required documentation" begin
