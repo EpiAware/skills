@@ -4,8 +4,8 @@
       "collective_relative_scores": {
         "nb2_renewal": {
           "daily_log1p_crps_ratio": 0.2724,
-          "weekly_log1p_crps_ratio": 0.0727,
-          "weekly_log1p_wis_ratio": 0.0653
+          "weekly_log1p_crps_ratio": 0.0795,
+          "weekly_log1p_wis_ratio": 0.0698
         }
       },
       "constant_r_continuation": {
@@ -31,48 +31,48 @@
     },
     "negative_controls": {
       "independent_horizon_marginals": {
-        "cov90_daily": 0.9643,
+        "cov90_daily": 0.8929,
         "cov90_weekly": 1.0,
         "daily_log1p_crps": 0.2715,
-        "median_weekly": [842.5,780.5,765.5,720.0],
-        "weekly_log1p_crps": 0.0803,
-        "weekly_log1p_es": 0.1992,
-        "weekly_log1p_vs": 0.6768,
-        "weekly_log1p_wis": 0.0706,
-        "weekly_nat_crps": 61.56,
-        "weekly_nat_wis": 53.9,
-        "width90_weekly": [499.0,560.9,697.85,782.95],
-        "width_ratio_w4_over_w1": 1.569
+        "median_weekly": [843.5,769.5,691.5,692.0],
+        "weekly_log1p_crps": 0.0878,
+        "weekly_log1p_es": 0.2055,
+        "weekly_log1p_vs": 0.6177,
+        "weekly_log1p_wis": 0.0755,
+        "weekly_nat_crps": 66.72,
+        "weekly_nat_wis": 57.2,
+        "width90_weekly": [456.4,512.25,580.0,789.25],
+        "width_ratio_w4_over_w1": 1.729
       },
       "poisson_underdispersed": {
         "cov90_daily": 0.4286,
         "cov90_weekly": 0.75,
-        "daily_log1p_crps": 0.3124,
-        "median_weekly": [850.0,777.5,743.5,713.5],
-        "weekly_log1p_crps": 0.0741,
-        "weekly_log1p_es": 0.1675,
-        "weekly_log1p_vs": 0.0577,
-        "weekly_log1p_wis": 0.0663,
-        "weekly_nat_crps": 57.47,
-        "weekly_nat_wis": 51.25,
-        "width90_weekly": [149.3,246.25,439.2,605.5],
-        "width_ratio_w4_over_w1": 4.056
+        "daily_log1p_crps": 0.309,
+        "median_weekly": [846.5,764.0,726.0,701.0],
+        "weekly_log1p_crps": 0.081,
+        "weekly_log1p_es": 0.1826,
+        "weekly_log1p_vs": 0.0707,
+        "weekly_log1p_wis": 0.0686,
+        "weekly_nat_crps": 62.18,
+        "weekly_nat_wis": 52.4,
+        "width90_weekly": [148.05,275.65,424.55,638.85],
+        "width_ratio_w4_over_w1": 4.315
       }
     },
     "reference_forecasts": {
       "nb2_renewal": {
-        "cov90_daily": 0.9643,
+        "cov90_daily": 0.8929,
         "cov90_weekly": 1.0,
         "daily_log1p_crps": 0.2715,
-        "median_weekly": [842.5,780.5,765.5,720.0],
-        "weekly_log1p_crps": 0.0803,
-        "weekly_log1p_es": 0.197,
-        "weekly_log1p_vs": 0.4752,
-        "weekly_log1p_wis": 0.0706,
-        "weekly_nat_crps": 61.56,
-        "weekly_nat_wis": 53.9,
-        "width90_weekly": [499.0,560.9,697.85,782.95],
-        "width_ratio_w4_over_w1": 1.569
+        "median_weekly": [843.5,769.5,691.5,692.0],
+        "weekly_log1p_crps": 0.0878,
+        "weekly_log1p_es": 0.2047,
+        "weekly_log1p_vs": 0.4541,
+        "weekly_log1p_wis": 0.0755,
+        "weekly_nat_crps": 66.72,
+        "weekly_nat_wis": 57.2,
+        "width90_weekly": [456.4,512.25,580.0,789.25],
+        "width_ratio_w4_over_w1": 1.729
       }
     }
   },

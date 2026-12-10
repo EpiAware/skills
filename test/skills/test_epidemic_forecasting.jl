@@ -291,16 +291,14 @@
             dll_ref = Float64(t1["delta_loglik"]["a_minus_b"])
 
             eval_dll = (gi_k, w_k, comp_k; inv_nb = false) -> begin
-                fa = mod._forward_from_history(
-                    ra, seed_hist, gi_k, w_k; completeness_obs = comp_k, T_obs = s.T_obs
-                )
-                fb = mod._forward_from_history(
-                    rb, seed_hist, gi_k, w_k; completeness_obs = comp_k, T_obs = s.T_obs
-                )
+                FU = EpiAwareSkills.FixtureUtils
+                fa = FU.renewal_forward(ra, seed_hist, gi_k, w_k)
+                fb = FU.renewal_forward(rb, seed_hist, gi_k, w_k)
+                mu_a = comp_k === nothing ? fa.mu_t[1:s.T_obs] : fa.mu_t[1:s.T_obs] .* comp_k
+                mu_b = comp_k === nothing ? fb.mu_t[1:s.T_obs] : fb.mu_t[1:s.T_obs] .* comp_k
                 phi_use = inv_nb ? (1.0 / phi_a) : phi_a
-                nb2 = EpiAwareSkills.FixtureUtils.nb2
-                la = sum(mod.logpdf(nb2(fa.mu_obs[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
-                lb = sum(mod.logpdf(nb2(fb.mu_obs[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
+                la = sum(mod.logpdf(FU.nb2(mu_a[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
+                lb = sum(mod.logpdf(FU.nb2(mu_b[t], phi_use), sim.y_obs[t]) for t in 1:s.T_obs)
                 return la - lb
             end
 
