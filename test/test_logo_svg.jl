@@ -44,4 +44,16 @@
             @test occursin(colour, lowercase(svg))
         end
     end
+
+    @testset "favicon SVG and ICO assets" begin
+        fav_svg_path = joinpath(root, "docs", "src", "assets", "favicon.svg")
+        fav_ico_path = joinpath(root, "docs", "src", "assets", "favicon.ico")
+        @test isfile(fav_svg_path)
+        @test isfile(fav_ico_path)
+        if isfile(fav_ico_path)
+            ico_bytes = read(fav_ico_path)
+            @test length(ico_bytes) >= 22
+            @test ico_bytes[1:4] == UInt8[0x00, 0x00, 0x01, 0x00]
+        end
+    end
 end

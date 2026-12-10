@@ -398,3 +398,28 @@ end
         @test occursin(skill, readme)
     end
 end
+
+@testitem "Docs Diataxis layout and single-catalogue skills docs" tags = [:lint] begin
+    using EpiAwarePackageTools: EpiAwarePackageTools
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test, @testset
+
+    root = pkgdir(EpiAwareSkills)
+
+    @testset "EpiAwarePackageTools docs layout" begin
+        EpiAwarePackageTools.test_docs_layout(root)
+    end
+
+    @testset "Skills catalogue links every shipped SKILL.md" begin
+        installed = sort!(
+            String[
+                d for d in readdir(joinpath(root, "skills")) if
+                    !startswith(d, ".") && isdir(joinpath(root, "skills", d))
+            ],
+        )
+        catalogue = read(joinpath(root, "docs", "src", "skills", "index.md"), String)
+        for skill in installed
+            @test occursin("skills/$skill/SKILL.md", catalogue)
+        end
+    end
+end

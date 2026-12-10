@@ -111,9 +111,4 @@
             read(joinpath(refs_dir, "04-integration-and-iteration.md"), String),
         )
     end
-
-    @testset "docs page exists" begin
-        doc_path = joinpath(root, "docs", "src", "skills", "modelling-workflow.md")
-        @test isfile(doc_path)
-    end
 end

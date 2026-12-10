@@ -217,11 +217,15 @@ const TUTORIALS = Pair{String, Any}[
 const HOW_TO_GUIDES = Pair{String, Any}[]
 
 # Explanation: concept pages, under `docs/src/explanation/`.
-const EXPLANATION = Pair{String, Any}[]
+const EXPLANATION = Pair{String, Any}[
+    "Verification architecture" => "verification-architecture.md",
+]
 
 # Reference pages after the generated API pages and Extensions, e.g. a
 # bibliography, under `docs/src/reference/`.
-const REFERENCE = Pair{String, Any}[]
+const REFERENCE = Pair{String, Any}[
+    "Fixture catalogue" => "fixture-catalogue.md",
+]
 
 # Benchmark pages after the kit's own, under `docs/src/benchmarks/`.
 const BENCHMARK_PAGES = Pair{String, Any}[]
@@ -230,25 +234,7 @@ const BENCHMARK_PAGES = Pair{String, Any}[]
 # `"Title" => content` pairs naming pages relative to `docs/src`. Placed after
 # Benchmarks and before Development, in list order.
 const PACKAGE_SECTIONS = Pair{String, Any}[
-    "Skills" => [
-        "Overview" => "skills/index.md",
-        "Modelling workflow" => "skills/modelling-workflow.md",
-        "Linelist data audit" => "skills/linelist-data-audit.md",
-        "Delay distributions" => "skills/delay-distribution.md",
-        "Transmission pairs" => "skills/transmission-pairs.md",
-        "Growth-rate estimation" => "skills/growth-rate-estimation.md",
-        "Rt estimation" => "skills/rt-estimation.md",
-        "Nowcasting" => "skills/nowcasting.md",
-        "Epidemic forecasting" => "skills/epidemic-forecasting.md",
-        "Forecast evaluation" => "skills/forecast-evaluation.md",
-        "Severity estimation" => "skills/severity-estimation.md",
-        "Julia and contributing" => "skills/tooling.md",
-    ],
-    "Fixtures" => [
-        "Overview" => "fixtures/index.md",
-        "Fixture catalogue" => "fixtures/catalogue.md",
-        "Regenerating fixtures" => "fixtures/generators.md",
-    ],
+    "Skills" => "skills/index.md",
 ]
 
 # The managed "Development" group is always there: Overview
