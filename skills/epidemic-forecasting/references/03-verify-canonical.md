@@ -31,6 +31,7 @@ Run `shasum -a 256 -c SHA256SUMS` inside `skills/epidemic-forecasting/assets/fix
    Record weekly medians, 90% interval widths, `width_ratio_w4_over_w1`, convergence diagnostics, and script paths in `forecast-analysis-log.md`, then run `git commit`.
 4. **Reveal and grade against `reference/tier2/<id>.json`**.
    Check `weekly_log1p_crps`, `cov90_weekly`, `cov90_daily` (`F3`), and horizon uncertainty widening (`width_ratio_w4_over_w1 >= 1.5` on `F1`) against `hard_criteria`.
+   Confirm your model beats (`< 1.0` collective relative score) the pre-computed `constant_r_continuation` baseline across `F1`–`F3` on matched targets.
    If any fixture fails, compare against `negative_controls` to isolate the bug (constant-growth explosion, untruncated dip collapse, Poisson under-coverage, or uncoupled horizon draws), fix the module, and re-run.
 5. **Run held-out self-simulation recovery**.
    Simulate a fresh multi-horizon epidemic series from your full target model (including any extra strata, covariates, or seasonality) using a new seed and verify calibrated interval coverage and proper horizon widening.

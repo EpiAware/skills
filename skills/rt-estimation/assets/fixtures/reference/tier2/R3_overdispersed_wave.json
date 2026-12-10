@@ -9,6 +9,48 @@
       "rw1_eb": 1.0,
       "rw2_eb": 0.98
     },
+    "conjugate_baselines": {
+      "collective_relative_score_gate": {
+        "baseline_reference": "conjugate_gamma_poisson",
+        "eval_days": [
+          10,
+          70
+        ],
+        "reference_rel_log1p_crps": 0.1229,
+        "reference_rel_log1p_wis": 0.1145,
+        "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
+      },
+      "conjugate_gamma_poisson": {
+        "log1p_crps": 0.0846,
+        "log1p_es": 0.8148,
+        "log1p_vs": 109.6375,
+        "log1p_wis": 0.083,
+        "nat_crps": 0.1757,
+        "nat_es": 1.7171,
+        "nat_vs": 230.3537,
+        "nat_wis": 0.1723
+      },
+      "overdispersed_betaprime": {
+        "log1p_crps": 0.0809,
+        "log1p_es": 0.7856,
+        "log1p_vs": 109.4357,
+        "log1p_wis": 0.0782,
+        "nat_crps": 0.168,
+        "nat_es": 1.6548,
+        "nat_vs": 229.8869,
+        "nat_wis": 0.1623
+      },
+      "quasi_poisson": {
+        "log1p_crps": 0.0673,
+        "log1p_es": 0.6882,
+        "log1p_vs": 107.1672,
+        "log1p_wis": 0.0604,
+        "nat_crps": 0.1395,
+        "nat_es": 1.4507,
+        "nat_vs": 225.2095,
+        "nat_wis": 0.1252
+      }
+    },
     "hard_criteria": {
       "interior_cov95_min": 0.8,
       "interior_days": [

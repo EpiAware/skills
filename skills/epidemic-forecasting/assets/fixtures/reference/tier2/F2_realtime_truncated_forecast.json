@@ -1,5 +1,39 @@
 {
   "calibration": {
+    "conjugate_baseline": {
+      "collective_relative_scores": {
+        "truncation_adjusted_renewal": {
+          "daily_log1p_crps_ratio": 0.0292,
+          "weekly_log1p_crps_ratio": 0.0162,
+          "weekly_log1p_wis_ratio": 0.0155
+        }
+      },
+      "constant_r_continuation": {
+        "cov90_daily": 0.0,
+        "cov90_weekly": 0.0,
+        "daily_log1p_crps": 4.2671,
+        "median_weekly": [
+          65.0,
+          17.0,
+          5.0,
+          1.0
+        ],
+        "weekly_log1p_crps": 4.7845,
+        "weekly_log1p_es": 9.9338,
+        "weekly_log1p_vs": 5.8555,
+        "weekly_log1p_wis": 4.7506,
+        "weekly_nat_crps": 1704.48,
+        "weekly_nat_wis": 1703.64,
+        "width90_weekly": [
+          32.0,
+          18.0,
+          8.0,
+          5.0
+        ],
+        "width_ratio_w4_over_w1": 0.156
+      },
+      "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched targets (Pohle et al. 2026, arXiv:2612.07524)"
+    },
     "hard_criteria": {
       "cov90_weekly_min": 0.75,
       "weekly_log1p_crps_max": 0.3
@@ -18,7 +52,9 @@
         "weekly_log1p_crps": 0.1708,
         "weekly_log1p_es": 0.3673,
         "weekly_log1p_vs": 0.1471,
+        "weekly_log1p_wis": 0.1535,
         "weekly_nat_crps": 287.77,
+        "weekly_nat_wis": 260.6,
         "width90_weekly": [
           227.1,
           353.15,
@@ -40,7 +76,9 @@
         "weekly_log1p_crps": 2.0249,
         "weekly_log1p_es": 4.3145,
         "weekly_log1p_vs": 0.6925,
+        "weekly_log1p_wis": 1.9972,
         "weekly_nat_crps": 1479.7,
+        "weekly_nat_wis": 1473.94,
         "width90_weekly": [
           127.0,
           105.0,
@@ -64,7 +102,9 @@
         "weekly_log1p_crps": 0.0774,
         "weekly_log1p_es": 0.184,
         "weekly_log1p_vs": 0.1314,
+        "weekly_log1p_wis": 0.0734,
         "weekly_nat_crps": 141.79,
+        "weekly_nat_wis": 136.35,
         "width90_weekly": [
           470.75,
           967.95,

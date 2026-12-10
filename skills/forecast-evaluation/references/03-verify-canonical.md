@@ -46,6 +46,8 @@ Run `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and record the pass 
    - Check `vs(X + c, y + c) == vs(X, y)` while `es(X + c, y)` changes.
    - Check `WIS` with normalisation `(K + 0.5)^(-1)` and median weight `0.5` approaches `crps` as `K` increases on equally spaced quantile levels `tau_j = j / (2K + 2)` (standard hub levels do not converge to `crps`).
    - Check the collective relative score of the baseline against itself equals `1.0`.
+   - Enforce an "earn your complexity" check against any user-chosen baseline in any language.
+   - When no baseline is specified, default to closed-form conjugate Gamma–Poisson or Negative-Binomial (nowcasting and `R_t`) or constant-`R_tau` state-continuation (forecasting).
 
 ## Exit Gate
 

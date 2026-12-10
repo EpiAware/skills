@@ -34,6 +34,8 @@ Do not read `assets/fixtures/reference/tier2/` until Step 5 below.
    Confirm the mean interior shift is under `0.25` posterior SD and the interior posterior SD is under `0.35` of the interior prior-predictive SD of $\log R_t$.
 5. **Reveal `assets/fixtures/reference/tier2/` and score**.
    Compare the committed blind outputs against the locked criteria in `assets/fixtures/reference/tier2/<id>.json`, including the `<= 3x` reference HMC interval width cap.
+   Verify that complex models beat (`bar(S)_user / bar(S)_baseline < 1.0`, Pohle et al. 2026 `https://arxiv.org/abs/2612.07524`) the pre-computed closed-form baselines on `R1`, `R2`, and `R3`.
+   The baselines cover conjugate Gamma–Poisson (Cori et al. 2013, `https://doi.org/10.1093/aje/kwt133`) and overdispersed BetaPrime or quasi-Poisson (Němcová et al. 2026, `https://doi.org/10.1017/S0950268826101605`).
    Never edit fixtures, widen thresholds, or drop a Stage 02 fixture.
    If any check fails, inspect the negative-control signatures in `assets/fixtures/reference/tier2/<id>.json` to diagnose the bug, fix the production module, and repeat Steps 2 to 5.
 6. **Run fresh-seed self-simulation recovery**.

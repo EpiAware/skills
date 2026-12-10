@@ -20,12 +20,13 @@ end
 module EpidemicForecastingFixtures
 
 using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
+using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
+    Resume, State, advance!, pressure, window_sums
 using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
     NegativeBinomial, Poisson, logpdf, pdf, quantile
 using JSON: JSON
 using Random: AbstractRNG, MersenneTwister, randperm
-using ScoringRules: crps, es, vs
+using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean, median
 
 using ..EpiAwareSkills: write_sha256sums
@@ -334,6 +335,27 @@ function _score_ensemble(
     daily_log_crps = mean(crps(vec(Xd_log[h, :]), yd_log[h]) for h in 1:size(X_daily, 1))
     wk_log_crps = mean(crps(vec(Xw_log[wk, :]), yw_log[wk]) for wk in 1:size(X_wk, 1))
     wk_nat_crps = mean(crps(vec(X_wk[wk, :]), yw[wk]) for wk in 1:size(X_wk, 1))
+    q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
+    wk_log_wis = mean(
+        Float64(
+            quantile_score(
+                q_levels,
+                Float64[quantile(vec(Xw_log[wk, :]), q) for q in q_levels],
+                yw_log[wk];
+                reduce = sum,
+            ) / 2.5
+        ) for wk in 1:size(X_wk, 1)
+    )
+    wk_nat_wis = mean(
+        Float64(
+            quantile_score(
+                q_levels,
+                Float64[quantile(vec(X_wk[wk, :]), q) for q in q_levels],
+                yw[wk];
+                reduce = sum,
+            ) / 2.5
+        ) for wk in 1:size(X_wk, 1)
+    )
     wk_log_es = es(Xw_log, yw_log)
     wk_log_vs = vs(Xw_log, yw_log; p = 0.5)
 
@@ -369,7 +391,9 @@ function _score_ensemble(
         "weekly_log1p_crps" => round(wk_log_crps; digits = 4),
         "weekly_log1p_es" => round(wk_log_es; digits = 4),
         "weekly_log1p_vs" => round(wk_log_vs; digits = 4),
+        "weekly_log1p_wis" => round(wk_log_wis; digits = 4),
         "weekly_nat_crps" => round(wk_nat_crps; digits = 2),
+        "weekly_nat_wis" => round(wk_nat_wis; digits = 2),
         "width90_weekly" => _round_vec(widths_wk, 2),
         "width_ratio_w4_over_w1" => round(ratio_w4_w1; digits = 3),
     )
@@ -423,6 +447,50 @@ function _tier1_spec(s::_ForecastScenario, sim)::Dict{String, Any}
     )
 end
 
+function _constant_r_continuation_baseline(
+        rng::AbstractRNG,
+        s::_ForecastScenario,
+        sim;
+        n_draws::Int = 200,
+    )::Matrix{Float64}
+    # Closed-form conjugate Gamma-Poisson R_tau at origin tau = T_obs, followed by
+    # ComposableRecurrences.jl State / Resume / advance! constant-R_tau continuation.
+    T_obs = s.T_obs
+    H = s.H
+    y_obs_f = Float64.(sim.y_obs)
+    renewal = Recurrence(sim.gi)
+    hist_y = fill(max(y_obs_f[1], 1.0), length(sim.gi))
+    lam = Float64.(pressure(renewal, y_obs_f; history = hist_y))
+    w_start = max(1, T_obs - 6)
+    c_win = Float64(window_sums(y_obs_f, [w_start], [T_obs])[1])
+    p_win = max(Float64(window_sums(lam, [w_start], [T_obs])[1]), 1.0e-6)
+    r_post = Gamma(1.0 + c_win, 1.0 / (0.2 + p_win))
+
+    # Build a deterministic renewal state at tau = T_obs from observed counts.
+    r_hist_est = Float64[
+        clamp((1.0 + y_obs_f[t]) / (0.2 + max(lam[t], 1.0)), 0.1, 4.0) for t in 1:T_obs
+    ]
+    _, state_raw = renewal(r_hist_est; history = hist_y, stop = T_obs, record = Resume())
+    # Align the resumed state buffer to the last L_gi observed counts at tau = T_obs.
+    L_gi = length(sim.gi)
+    tail_obs = y_obs_f[(T_obs - L_gi + 1):T_obs]
+    state_obs = State(state_raw, copy(tail_obs))
+
+    X_daily = Matrix{Float64}(undef, H, n_draws)
+    T_tot = T_obs + H
+    probs = Float64[(m - 0.5) / n_draws for m in 1:n_draws]
+    for m in 1:n_draws
+        r_tau = clamp(Float64(quantile(r_post, probs[m])), 0.1, 4.0)
+        r_full = vcat(r_hist_est, fill(r_tau, H))
+        start_state = State(state_obs, copy(vec(state_obs)))
+        (; y) = advance!(renewal, start_state, r_full; stop = T_tot)
+        for h in 1:H
+            X_daily[h, m] = Float64(_rand_nb2(rng, max(Float64(y[h]), 1.0e-6), Inf))
+        end
+    end
+    return X_daily
+end
+
 function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
     rng = MersenneTwister(_COMMITTED_SEED + length(s.id) * 97)
     ref_forecasts = Dict{String, Any}()
@@ -435,9 +503,9 @@ function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
             s,
             sim;
             log_R_origin = log(s.R_true[s.T_obs]),
-            origin_sd = 0.06,
-            rho = 0.94,
-            step_sd = 0.045,
+            origin_sd = 0.05,
+            rho = 0.985,
+            step_sd = 0.04,
             phi_obs = s.phi_true,
         )
         X_rw1 = _simulate_forecast_ensemble(
@@ -579,8 +647,35 @@ function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
         )
     end
 
+    X_base = _constant_r_continuation_baseline(
+        MersenneTwister(_COMMITTED_SEED + length(s.id) * 193), s, sim
+    )
+    base_scores = _score_ensemble(X_base, sim.y_future_daily, sim.y_future_weekly)
+    rel_scores = Dict{String, Any}()
+    for (name, sc) in ref_forecasts
+        rel_scores[name] = Dict{String, Any}(
+            "daily_log1p_crps_ratio" => round(
+                sc["daily_log1p_crps"] / max(base_scores["daily_log1p_crps"], 1.0e-9);
+                digits = 4,
+            ),
+            "weekly_log1p_crps_ratio" => round(
+                sc["weekly_log1p_crps"] / max(base_scores["weekly_log1p_crps"], 1.0e-9);
+                digits = 4,
+            ),
+            "weekly_log1p_wis_ratio" => round(
+                sc["weekly_log1p_wis"] / max(base_scores["weekly_log1p_wis"], 1.0e-9);
+                digits = 4,
+            ),
+        )
+    end
+
     return Dict{String, Any}(
         "calibration" => Dict{String, Any}(
+            "conjugate_baseline" => Dict{String, Any}(
+                "collective_relative_scores" => rel_scores,
+                "constant_r_continuation" => base_scores,
+                "rule" => "bar(S)_user / bar(S)_baseline < 1.0 on matched targets (Pohle et al. 2026, arXiv:2612.07524)",
+            ),
             "hard_criteria" => hard_criteria,
             "negative_controls" => neg_controls,
             "reference_forecasts" => ref_forecasts,

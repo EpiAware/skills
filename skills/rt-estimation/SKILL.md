@@ -29,5 +29,5 @@ Fast-entry to Stage 03 (code verification only) or Stage 05 (report audit only) 
 
 ## Fixture Integrity Check
 
-Before running Stage 03 verification, check that `shasum -a 256 assets/fixtures/SHA256SUMS` matches `04ddbbc155eb8724330a4613b9327d83972d0f35686eb765c5ec7d0faf160237` and run `shasum -a 256 -c SHA256SUMS` inside `skills/rt-estimation/assets/fixtures/`.
+Before running Stage 03 verification, check that `shasum -a 256 assets/fixtures/SHA256SUMS` matches `ef45f99d6efe3952b68297000958358fda5a73a719e0d03b3a344da588d49316` and run `shasum -a 256 -c SHA256SUMS` inside `skills/rt-estimation/assets/fixtures/`.
 Never modify files under `assets/fixtures/`.

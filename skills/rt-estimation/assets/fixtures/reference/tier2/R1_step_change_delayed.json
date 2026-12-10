@@ -22,6 +22,48 @@
       },
       "rw2_eb_generative": 0.84
     },
+    "conjugate_baselines": {
+      "collective_relative_score_gate": {
+        "baseline_reference": "conjugate_gamma_poisson",
+        "eval_days": [
+          10,
+          70
+        ],
+        "reference_rel_log1p_crps": 0.1583,
+        "reference_rel_log1p_wis": 0.1485,
+        "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
+      },
+      "conjugate_gamma_poisson": {
+        "log1p_crps": 0.0676,
+        "log1p_es": 0.829,
+        "log1p_vs": 230.4388,
+        "log1p_wis": 0.066,
+        "nat_crps": 0.138,
+        "nat_es": 1.6542,
+        "nat_vs": 468.8918,
+        "nat_wis": 0.1344
+      },
+      "overdispersed_betaprime": {
+        "log1p_crps": 0.0649,
+        "log1p_es": 0.7901,
+        "log1p_vs": 230.6958,
+        "log1p_wis": 0.0626,
+        "nat_crps": 0.1318,
+        "nat_es": 1.5655,
+        "nat_vs": 469.1414,
+        "nat_wis": 0.1264
+      },
+      "quasi_poisson": {
+        "log1p_crps": 0.0603,
+        "log1p_es": 0.7552,
+        "log1p_vs": 229.7554,
+        "log1p_wis": 0.0566,
+        "nat_crps": 0.1229,
+        "nat_es": 1.5102,
+        "nat_vs": 467.7579,
+        "nat_wis": 0.1147
+      }
+    },
     "hard_criteria_generative": {
       "crossing_time_band": [
         34.0,
