@@ -1,4 +1,4 @@
-@testitem "Level 1 token-budget gates and 7-skill trigger-boundary coverage" tags = [:evals] begin
+@testitem "Level 1 token-budget gates and 13-skill trigger-boundary coverage" tags = [:evals] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
     using Test: @test, @testset
 
@@ -46,27 +46,22 @@
         end
     end
 
-    @testset "High-confusion trigger boundaries across all 7 shipped skills" begin
+    @testset "High-confusion trigger boundaries across all 13 shipped skills" begin
         triggers = EpiAwareSkills.JSON.parse(
             read(joinpath(root, "evals", "triggers.json"), String)
         )
-        all_seven = Set(
-            [
-                "delay-distribution",
-                "rt-estimation",
-                "nowcasting",
-                "forecast-evaluation",
-                "epiaware-packages",
-                "epiaware-contributing",
-                "julia-workflow",
-            ]
+        skills_dir = joinpath(root, "skills")
+        shipped_skills = Set(
+            d for d in readdir(skills_dir) if
+                !startswith(d, ".") && isfile(joinpath(skills_dir, d, "SKILL.md"))
         )
-        @test Set(string.(triggers["target_skills"])) == all_seven
+        @test length(shipped_skills) == 13
+        @test Set(string.(triggers["target_skills"])) == shipped_skills
 
         cases = triggers["cases"]
-        @test length(cases) == 70
+        @test length(cases) == 10 * length(shipped_skills)
 
-        # Verify all 4 Issue #43 high-confusion boundaries have negative near-miss coverage.
+        # Verify high-confusion boundaries across original and newly shipped skills.
         neg_pairs = Set(
             (string(c["skill"]), string(c["expected_alternative"]))
                 for c in cases if c["should_trigger"] === false
@@ -78,6 +73,25 @@
                 ("forecast-evaluation", "rt-estimation"),
                 ("epiaware-packages", "epiaware-contributing"),
                 ("epiaware-contributing", "epiaware-packages"),
+                ("modelling-workflow", "delay-distribution"),
+                ("modelling-workflow", "rt-estimation"),
+                ("modelling-workflow", "nowcasting"),
+                ("modelling-workflow", "forecast-evaluation"),
+                ("linelist-data-audit", "delay-distribution"),
+                ("linelist-data-audit", "nowcasting"),
+                ("linelist-data-audit", "rt-estimation"),
+                ("epidemic-forecasting", "forecast-evaluation"),
+                ("epidemic-forecasting", "rt-estimation"),
+                ("epidemic-forecasting", "nowcasting"),
+                ("transmission-pairs", "delay-distribution"),
+                ("transmission-pairs", "rt-estimation"),
+                ("transmission-pairs", "nowcasting"),
+                ("growth-rate-estimation", "rt-estimation"),
+                ("growth-rate-estimation", "nowcasting"),
+                ("growth-rate-estimation", "transmission-pairs"),
+                ("severity-estimation", "delay-distribution"),
+                ("severity-estimation", "rt-estimation"),
+                ("severity-estimation", "nowcasting"),
             )
             @test (a, b) in neg_pairs
         end
