@@ -17,7 +17,10 @@ Confirm Stages 1 to 4 are complete in `evaluation-analysis-log.md`.
 ## Steps
 
 1. Complete the four-column table in [references/evaluation-checklist.md](evaluation-checklist.md) (`Item | Status | Location | Note`), using `✅`, `🟡`, or `❌` and erring on `🟡` whenever any caveat applies.
-2. Present results in order: visual criticism figures (natural and `log1p`, as-of-origin and matured truth), joint trajectory scores (`es`, `vs`, cumulative `crps`), marginal scores (`crps` or `WIS` with decomposition), collective relative scores with baseline and matched `n`, block-bootstrapped paired differences, and calibration diagnostics (coverage, Funk bias, Czado non-randomised PIT).
+2. Present results in a consistent order.
+   Start with visual criticism figures on natural and `log1p` scales against as-of-origin and matured truth.
+   Follow with joint trajectory scores (`es`, `vs`, cumulative `crps`) and marginal scores (`crps` or `WIS` with decomposition).
+   Finish with collective relative scores (noting baseline and matched `n`), block-bootstrapped paired differences, and calibration diagnostics (coverage, Funk bias, and Czado non-randomised PIT).
 3. Document residual limitations explicitly:
    - `truth_delay` maturity lag and any pending recent origins excluded from scoring.
    - Sensitivity to the choice of baseline model and missing submissions.

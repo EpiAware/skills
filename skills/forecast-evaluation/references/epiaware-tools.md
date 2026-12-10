@@ -1,7 +1,7 @@
 # Optional EpiAware Julia Tools for Forecast Evaluation
 
 Load this reference only if the user asks for EpiAware tool options or chooses Julia.
-For Julia installation, `--project=.` environments, and optional warm REPL setup over MCP, follow the opt-in `julia-workflow` skill (`skills/julia-workflow/SKILL.md`).
+For Julia installation, `--project=.` environments, and optional warm REPL setup over MCP, use the `julia-workflow` skill if installed (or see `https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md`).
 
 ## Package Mapping
 

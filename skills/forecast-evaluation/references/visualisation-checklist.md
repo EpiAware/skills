@@ -21,4 +21,6 @@ Visual criticism precedes scoring so structural bugs, vintage mismatches, and ta
 6. **Score trajectories aligned with the epidemic curve.**
    Stack per-origin score lines directly above the observed epidemic curve, and use stacked score-decomposition bars (overprediction, dispersion, underprediction) across models and strata.
 7. **Plausibility anomaly flags.**
-   Compute origin-time recent level $L$ and recent maximum $M$ and visually inspect any forecast flagged for collapse ($q_{50} \le L / 3$ when $L \ge 3$) or blow-up ($q_{50} > 3 M$ with $q_{50} - M \ge 5$, or $q_{95} > 10 M$ with $q_{95} - M \ge 20$).
+   Compute origin-time recent level $L$ and recent maximum $M$, then inspect every flagged forecast visually.
+   Flag collapses where $q_{50} \le L / 3$ with $L \ge 3$.
+   Flag blow-ups where $q_{50} > 3 M$ with $q_{50} - M \ge 5$, or where $q_{95} > 10 M$ with $q_{95} - M \ge 20$.
