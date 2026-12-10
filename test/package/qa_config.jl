@@ -17,25 +17,8 @@ const QA_CONFIG = (
     # test/formatter/Project.toml).
     formatter_env = joinpath(@__DIR__, "..", "formatter"),
 
-    # Per-check Aqua relaxations. Shared fixture-generation packages live in
-    # `Project.toml` so parallel skill PRs share one manifest without merge
-    # conflicts before every domain generator under `src/fixtures/` lands.
-    aqua = (;
-        stale_deps = (
-            ignore = [
-                :CensoredDistributions,
-                :ComposableRecurrences,
-                :Distributions,
-                :Integrals,
-                :LinearAlgebra,
-                :Optim,
-                :Printf,
-                :Random,
-                :ScoringRules,
-                :Statistics,
-            ],
-        ),
-    ),
+    # Per-check Aqua options (all fixture-generation dependencies are live in `src/fixtures/`).
+    aqua = (;),
 
     # ExplicitImports `ignore`: symbols the main module legitimately imports
     # non-publicly.

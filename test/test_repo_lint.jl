@@ -61,3 +61,32 @@
         @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
     end
 end
+
+@testitem "EpiAwarePackageTools prose checks across skills and templates" begin
+    using EpiAwarePackageTools: EpiAwarePackageTools
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @testset
+
+    root = pkgdir(EpiAwareSkills)
+    for sub in ("skills", "templates")
+        base = joinpath(root, sub)
+        isdir(base) || continue
+        for (dir, _, files) in walkdir(base)
+            for f in sort(files)
+                endswith(f, ".md") || continue
+                p = joinpath(dir, f)
+                rel = relpath(p, root)
+                txt = read(p, String)
+                body = startswith(txt, "---\n") ?
+                    replace(txt, r"^---\n.*?\n---\n"s => "") : txt
+                @testset "$rel" begin
+                    mktemp() do tp, io
+                        write(io, body)
+                        close(io)
+                        EpiAwarePackageTools.test_readme_prose(tp)
+                    end
+                end
+            end
+        end
+    end
+end
