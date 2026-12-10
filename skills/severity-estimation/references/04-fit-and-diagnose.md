@@ -12,7 +12,7 @@ Record all diagnostic numbers and plot paths under `## Stage 4` in `severity-ana
    For MCMC fits, check `R-hat <= 1.01`, bulk and tail `ESS >= 400`, zero divergent transitions, and trace plots across chains.
    For optimisation fits, check gradient norm near zero, positive-definite Hessian, and convergence from at least two distinct starting points.
 3. **Run observed-scale visual posterior predictive checks**.
-   On aggregate series, plot observed daily and cumulative deaths against posterior predictive 50% and 90% bands and check overdispersion residuals.
+   On aggregate series, plot observed daily and cumulative deaths against posterior predictive ribbons following the no-median ribbon and trajectory-draw convention in `rt-estimation` Stage 05 and check overdispersion residuals.
    On linelist data, overlay empirical Aalen–Johansen cumulative incidence curves for death and recovery against model-predicted cumulative incidence functions across follow-up time.
    On stratified data, inspect stratum-level observed versus predicted deaths and shrinkage on sparse strata.
 4. **Run delay and ascertainment sensitivity analyses**.

@@ -7,7 +7,7 @@ Every CSV under `data/` contains only observable pair or cohort fields and carri
 
 | Fixture | Observable files | Trigger | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
-| `P1_signed_dic_pairs` | `data/P1_signed_dic_pairs.csv` | Mandatory | Dropping negative serial intervals, reversing pairs by onset date, ignoring daily DIC |
+| `P1_signed_dic_pairs` | `data/P1_signed_dic_pairs.csv` | Mandatory | Dropping negative serial intervals, reversing pairs by onset date, ignoring daily double interval censoring |
 | `P2_ambiguous_multi_infector` | `data/P2_ambiguous_multi_infector.csv` | Ambiguous or multiple candidate infectors | Naive nearest-onset or earliest-onset assignment |
 | `P3_joint_gi_from_si_and_ip` | `data/P3_incubation_cohort.csv`, `data/P3_serial_pairs.csv` | Deriving GI from SI plus incubation period | Substituting serial-interval variance for generation-interval variance |
 

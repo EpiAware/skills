@@ -12,7 +12,8 @@ Read [bias-decision-tree.md](bias-decision-tree.md) when classifying censoring, 
 
 ## Entry Gate
 
-- Confirm the user's scientific question, target delay (incubation period, serial interval, onset-to-hospitalisation, or onset-to-report), and preferred language or toolchain.
+- Confirm the user's scientific question, target delay (incubation period, onset-to-hospitalisation, onset-to-death, or onset-to-report), and preferred language or toolchain.
+  Route raw uncleaned surveillance extracts to `linelist-data-audit` first, and route infector-infectee pairs, multi-infector clusters, or generation-interval deconvolution to `transmission-pairs`.
   Do not suggest tools unless asked, and load `epiaware-packages` only if the user opts into EpiAware Julia packages.
 
 ## Steps
@@ -25,7 +26,7 @@ Read [bias-decision-tree.md](bias-decision-tree.md) when classifying censoring, 
    - Missing dates, zero differences ($S_L = P_L$), negative differences ($S_L < P_L$), and exact duplicates.
    - Ascertainment direction: primary-ascertained cohort (followed prospectively to cutoff $T$, inducing right censoring) versus secondary-ascertained surveillance (retrospective capture up to cutoff $T$, inducing right truncation).
    - Data closure date $T$ relative to the delay upper tail (decide whether truncation applies from when the data were closed relative to the longest plausible delay, never from the calendar date of analysis).
-   - Epidemic phase and growth rate $r$ during observation, plus stratifying covariates (exposure route, variant, age, hospital) and multi-exposure or multi-infector ambiguity (Charniga Table 3).
+   - Epidemic phase and growth rate $r$ during observation, plus stratifying covariates (exposure route, variant, age, hospital); route multi-infector or transmission-pair ambiguity to `transmission-pairs`.
 3. **Classify required bias adjustments using [bias-decision-tree.md](bias-decision-tree.md)**.
    - Always adjust for double interval censoring unless exact continuous timestamps are recorded.
    - Apply right censoring for primary-ascertained incomplete follow-up, or right truncation for secondary-ascertained ongoing surveillance.

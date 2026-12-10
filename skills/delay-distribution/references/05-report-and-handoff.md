@@ -30,7 +30,7 @@ Load [charniga-checklist.md](charniga-checklist.md) and [downstream-handoff.md](
    - Err honestly on `🟡` when an item is only partially met (for example, missing joint posterior export or unmodelled multiple exposures) rather than inflating compliance.
 4. **Export downstream handoff artefacts per [downstream-handoff.md](downstream-handoff.md)**.
    - Export a machine-readable JSON metadata file stating family, explicit parameterisation, truncation bound $D$, indexing convention (`0`-indexed observation PMF versus `1`-indexed generation-time PMF with zero day-0 mass), and GI-versus-SI proxy caveat if applicable.
-   - Export joint posterior parameter draws CSV (or MLE point estimate + covariance matrix) so downstream `rt-estimation` and `nowcasting` workflows can propagate delay uncertainty.
+   - Export joint posterior parameter draws CSV (or MLE point estimate + covariance matrix) so downstream `rt-estimation`, `nowcasting`, and `severity-estimation` workflows can propagate delay uncertainty.
 
 ## Exit Gate
 

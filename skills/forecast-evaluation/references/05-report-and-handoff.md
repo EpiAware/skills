@@ -27,7 +27,7 @@ Confirm Stages 1 to 4 are complete in `evaluation-analysis-log.md`.
    - Whether compared hub models had uncoupled draws across locations or unequal draw counts `m`.
    - Origin-to-origin variability where score gaps are small.
 4. Record actionable handoff notes for upstream skills:
-   - Turning-point lag or systematic bias in forecasts -> loop back to `rt-estimation` (delay convolution, smoothing, or day-of-week specification).
+   - Turning-point lag, horizon miscalibration, or uncoupled trajectories -> loop back to `epidemic-forecasting`, `rt-estimation`, or `growth-rate-estimation` (forward damping, delay convolution, smoothing, or dispersion specification).
    - Systematic underprediction or overconfidence on recent negative horizons -> loop back to `nowcasting` (right-truncated delay drift, dispersion, or report-date effects).
 
 ## Exit Gate

@@ -1,6 +1,6 @@
-# Downstream Handoff Contract (`rt-estimation` and `nowcasting`)
+# Downstream Handoff Contract (`rt-estimation`, `nowcasting`, and `severity-estimation`)
 
-Export delay outputs in plain JSON and CSV so downstream `rt-estimation` and `nowcasting` pipelines consume them unambiguously without language coupling.
+Export delay outputs in plain JSON and CSV so downstream `rt-estimation`, `nowcasting`, and `severity-estimation` pipelines consume them unambiguously without language coupling.
 
 ## 1. Required Metadata File (`delay-handoff.json`)
 
@@ -12,7 +12,7 @@ Include the following fields:
 - `family` and `parameterisation`: distribution family plus explicit parameter definitions (e.g. Gamma `shape` + `scale` AND `rate = 1/scale`).
 - `truncation_bound_D`: finite maximum discrete lag $D$ used for PMF normalisation (mapped to `D_gen`, `D_obs`, or `D_trunc` in `rt-estimation`).
 - `indexing_convention`:
-  - `0_indexed_observation_pmf`: lags `0, 1, ..., D` (`p[0]` = same-day probability), required for infection-to-onset, onset-to-report, and nowcasting reporting delays.
+  - `0_indexed_observation_pmf`: lags `0, 1, ..., D` (`p[0]` = same-day probability), required for infection-to-onset, onset-to-report, onset-to-death, onset-to-recovery, and nowcasting reporting delays.
   - `1_indexed_generation_time_pmf` covers lags `1, 2, ..., D` with zero day-0 mass (`p[0] = 0`) for renewal-equation $R_t$ models.
     Left-truncate at lag 1 and renormalise by default, or declare if lag-0 mass was shifted or folded into lag 1.
 - `discretisation_method`: state how continuous parameters were mapped to discrete daily bins (double-interval-censored convolution `primary_censored |> truncated(upper=D) |> interval_censored(1.0)` preferred over single-censored CDF differences).

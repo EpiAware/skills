@@ -24,7 +24,8 @@ Confirm `## Stage 3` passed all locked fixtures and self-simulation checks in `f
    Audit sampler or optimiser convergence (`Rhat`, bulk and tail ESS, zero unresolved divergences, or positive-definite Hessian) on the real data.
    Confirm historical observation fits match observed counts on both natural and `log(y + 1)` scales via observed-scale visual posterior predictive checks.
 3. **Inspect horizon calibration, sharpness, and bias**.
-   Plot 100 to 200 raw sample trajectories alongside 50% and 90% fans on natural and `log(y + 1)` scales to verify temporal coherence and plausible uncertainty widening across horizons.
+   Plot forecast fans on natural and `log(y + 1)` scales following the no-median credible-ribbon and thinned trajectory-draw convention in `rt-estimation` Stage 05 to verify temporal coherence and plausible uncertainty widening across horizons.
+   Omit trajectory draws only for quantile-only hub submissions where sample paths are unavailable.
    Run retrospective backtests across multiple historical origins enforcing `data_vintage_used <= origin_date` strictly, and inspect horizon-by-horizon calibration, sharpness, and bias (Funk et al. 2019, `https://doi.org/10.1371/journal.pcbi.1006785`).
 4. **Run structural sensitivity checks**.
    Test sensitivity to the forward damping assumption (e.g. damped AR(1) versus RW1), right-edge truncation handling, and observation dispersion family.

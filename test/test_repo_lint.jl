@@ -355,6 +355,8 @@ end
                 endswith(fname, ".md") && push!(files, joinpath(rdir, fname))
             end
         end
+        fixture_readme = joinpath(sdir, "assets", "fixtures", "README.md")
+        isfile(fixture_readme) && push!(files, fixture_readme)
         for fpath in files
             isfile(fpath) || continue
             checked[] += 1
