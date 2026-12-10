@@ -1,6 +1,6 @@
 ---
 name: epiaware-contributing
-description: Signpost package boundaries, EpiAwarePackageTools scaffolding, quality checks, EpiAwareADTools, and ColPrac contribution workflows when developing or contributing to EpiAware Julia packages. Use only when creating, editing, testing, or releasing packages in the EpiAware Julia ecosystem. Do not use for end-user epidemiological modelling, non-EpiAware codebases, or general Julia installation without package development.
+description: Signposts package boundaries, EpiAwarePackageTools scaffolding, quality checks, EpiAwareADTools, and ColPrac contribution workflows when developing or contributing to EpiAware Julia packages. Use only when creating, editing, testing, or releasing packages in the EpiAware Julia ecosystem. Do not use for end-user epidemiological modelling, non-EpiAware codebases, or general Julia installation without package development.
 license: MIT
 ---
 
@@ -19,6 +19,8 @@ Keep each package focused on one composable layer.
 | Inference and evaluation | `DistributionsInference.jl`, `ScoringRules.jl` |
 | Temporal recurrences and Turing models | `ComposableRecurrences.jl`, `ComposableTuringIDModels.jl` |
 | Shared AD and package infrastructure | `EpiAwareADTools.jl`, `EpiAwarePackageTools.jl` |
+
+Place new censoring code in `CensoredDistributions.jl`, generic distribution modifiers in `ModifiedDistributions.jl`, renewal or convolution operators in `ComposableRecurrences.jl`, and Turing model blocks in `ComposableTuringIDModels.jl`.
 
 ## Reference Modules
 

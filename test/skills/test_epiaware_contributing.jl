@@ -62,6 +62,19 @@
         if r != skill_dir
             @test !("SKILL.md" in files)
         end
+        for f in files
+            endswith(f, ".md") || continue
+            md_text = read(joinpath(r, f), String)
+            for m in eachmatch(r"\[[^\]]+\]\(([^)]+)\)", md_text)
+                raw = strip(m.captures[1])
+                if !startswith(raw, "http://") &&
+                        !startswith(raw, "https://") &&
+                        !startswith(raw, "#")
+                    resolved = normpath(joinpath(r, first(split(raw, '#'))))
+                    @test startswith(resolved, normpath(skill_dir) * Base.Filesystem.path_separator)
+                end
+            end
+        end
     end
 end
 

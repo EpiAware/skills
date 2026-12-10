@@ -19,7 +19,8 @@ Check file headers before editing infrastructure files.
 - Leave files marked `MANAGED by EpiAwarePackageTools.scaffold` untouched because scheduled template syncs overwrite them.
 - Edit package-owned files freely (`test/package/qa_config.jl`, `docs/docs_config.jl`, unit tests, `CITATION.cff`, and README body outside markers).
 - On hybrid files (`README.md`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`), place package-specific notes outside the `<!-- ...:start -->` and `<!-- ...:end -->` markers.
-- Add `# EPIAWARE_MANAGED_OVERRIDE: <reason>` (case-sensitive) only when a package genuinely needs to own a managed file; remove it to hand the file back.
+- Add `# EPIAWARE_MANAGED_OVERRIDE: <reason>` (case-sensitive) only when a package genuinely needs to own a managed file.
+- Remove that override marker later to hand the file back to the kit.
 
 ## 3. Standard `Taskfile.yml` Commands
 
@@ -41,8 +42,10 @@ Format all Julia code with `Runic` via `test/formatter`, never `JuliaFormatter`.
 
 Follow these package conventions checked automatically by `test/package/quality.jl`.
 
-- Write tests as `@testitem` blocks under `test/` for `TestItemRunner`; the root `JuliaTestItems.toml` limits discovery to `test/**` so nested `worktrees/` never shadow `@testsnippet`s.
+- Write tests as `@testitem` blocks under `test/` for `TestItemRunner`.
+- Keep the managed `JuliaTestItems.toml` at the root so discovery stays inside `test/**` and nested `worktrees/` never shadow `@testsnippet`s.
 - Configure Aqua, `ExplicitImports`, JET, and README checks in `test/package/qa_config.jl`, never by editing managed `test/package/quality.jl`.
 - Keep all `using` and `import` statements explicit (`using Pkg: sym`) and centralised in `src/<Pkg>.jl` so `ExplicitImports` and import-centralisation checks pass.
 - Use `DocStringExtensions` templates with `# Arguments` and runnable `# Examples` blocks verified by doctests.
-- Configure tutorials, page layout, and linkcheck settings in package-owned `docs/docs_config.jl`; the thin managed `docs/make.jl` calls `EpiAwarePackageTools.DocsBuild.build_docs` over Documenter and `DocumenterVitepress` and keeps `docs/pages.jl` in sync.
+- Configure tutorials, page layout, and linkcheck settings in package-owned `docs/docs_config.jl`.
+- Keep the thin managed `docs/make.jl` calling `EpiAwarePackageTools.DocsBuild.build_docs` over Documenter and `DocumenterVitepress` so `docs/pages.jl` stays in sync.
