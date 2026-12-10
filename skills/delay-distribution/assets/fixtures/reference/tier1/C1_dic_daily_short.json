@@ -56,6 +56,7 @@
     }
   },
   "fixture_id": "C1_dic_daily_short",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Exact continuous-time DIC P(S_L - P_L <= U + X < S_U - P_L) with U ~ Uniform(0, P_U - P_L).",
   "tier": 1
 }

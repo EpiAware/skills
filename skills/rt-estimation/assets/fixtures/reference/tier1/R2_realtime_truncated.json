@@ -5,16 +5,12 @@
     "a_minus_c": 589.46735
   },
   "deterministic_mean_recursion": true,
+  "fixture_schema_version": "1.0",
   "id": "R2_realtime_truncated",
   "loglik_includes_normalising_constants": true,
   "nb_parameterisation": "NB2: Var(Y) = mu + mu^2 / phi",
   "note": "Off-truth test trajectories only; safe to run before blind Tier 2 fitting.",
-  "sample_days": [
-    1,
-    10,
-    35,
-    56
-  ],
+  "sample_days": [1, 10, 35, 56],
   "seed_history_oldest_first": [
     44.88103823,
     46.16860443,
@@ -35,16 +31,11 @@
   "test_dow_mult": null,
   "tolerances": {
     "delta_loglik_rtol": 0.0001,
-    "expected_counts_rtol": 1.0e-6
+    "expected_counts_rtol": 1e-06
   },
   "trajectories": {
     "a": {
-      "I_t_sample": [
-        68.599457,
-        88.486159,
-        179.461646,
-        325.036805
-      ],
+      "I_t_sample": [68.599457, 88.486159, 179.461646, 325.036805],
       "R": [
         1.15,
         1.15,
@@ -104,21 +95,11 @@
         1.15
       ],
       "loglik": -413.911887,
-      "mu_t_sample": [
-        59.732073,
-        77.048157,
-        156.263864,
-        0.036663
-      ],
-      "phi": 12.0
+      "mu_t_sample": [59.732073, 77.048157, 156.263864, 0.036663],
+      "phi": 12
     },
     "b": {
-      "I_t_sample": [
-        77.014607,
-        107.576455,
-        152.59715,
-        83.960207
-      ],
+      "I_t_sample": [77.014607, 107.576455, 152.59715, 83.960207],
       "R": [
         1.291071,
         1.282143,
@@ -178,21 +159,11 @@
         0.8
       ],
       "loglik": -530.032341,
-      "mu_t_sample": [
-        59.749129,
-        88.966764,
-        154.259555,
-        0.013575
-      ],
-      "phi": 12.0
+      "mu_t_sample": [59.749129, 88.966764, 154.259555, 0.013575],
+      "phi": 12
     },
     "c": {
-      "I_t_sample": [
-        56.024136,
-        81.984314,
-        63.153353,
-        13.028149
-      ],
+      "I_t_sample": [56.024136, 81.984314, 63.153353, 13.028149],
       "R": [
         0.939188,
         0.977882,
@@ -252,13 +223,8 @@
         0.9
       ],
       "loglik": -1003.379237,
-      "mu_t_sample": [
-        59.706586,
-        67.885159,
-        96.050143,
-        0.001898
-      ],
-      "phi": 4.0
+      "mu_t_sample": [59.706586, 67.885159, 96.050143, 0.001898],
+      "phi": 4
     }
   }
 }

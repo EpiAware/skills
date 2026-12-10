@@ -99,6 +99,7 @@
     }
   },
   "fixture_id": "C4_outbreak_trunc_partial",
+  "fixture_schema_version": "1.0",
   "negative_controls": [
     {
       "label": "wrong_order_interval_censored_before_truncated",

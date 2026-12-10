@@ -4,6 +4,7 @@
     "recent_10d_mean_r_min": 0.04
   },
   "fixture_id": "G2_realtime_truncated_growth",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "naive_log_linear_14d": {
       "slope_r": -0.1151

@@ -36,6 +36,8 @@ using Random: MersenneTwister
 using SHA: sha256
 using Statistics: mean, quantile, std
 
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+
 const FIXTURE_IDS = (
     "C1_dic_daily_short",
     "C2_dic_mixed_windows",
@@ -567,6 +569,7 @@ function _build_tier1(
     ll_b = _cells_loglik(d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated)
     ll_c = _cells_loglik(d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated)
     return Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "fixture_id" => id,
         "tier" => 1,
         "contains_truth" => false,
@@ -682,6 +685,8 @@ Generate the deterministic static `delay-distribution` fixtures (`C1`–`C4`,
   `skills/delay-distribution/assets/fixtures`).
 - `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
   generating the fixture files.
+- `seed_salt::Int = 0`: Optional integer offset added to each scenario seed for
+  release seed rotation.
 
 # Returns
 - `String`: Path to `fixtures_root`.
@@ -697,6 +702,7 @@ end
 function generate_delay_fixtures(
         fixtures_root::AbstractString;
         write_checksums::Bool = true,
+        seed_salt::Int = 0,
     )::String
     data_dir = joinpath(fixtures_root, "data")
     t1_dir = joinpath(fixtures_root, "reference", "tier1")
@@ -708,7 +714,7 @@ function generate_delay_fixtures(
     manifest_entries = Dict{String, Any}[]
 
     # C1: Daily symmetric DIC (short skewed)
-    let id = "C1_dic_daily_short", seed = 201
+    let id = "C1_dic_daily_short", seed = 201 + seed_salt
         d_true, rows = _sim_c1(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -780,6 +786,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -802,7 +809,7 @@ function generate_delay_fixtures(
     end
 
     # C2: Mixed unequal / calendar-misaligned / overlapping windows
-    let id = "C2_dic_mixed_windows", seed = 210
+    let id = "C2_dic_mixed_windows", seed = 210 + seed_salt
         d_true, rows = _sim_c2(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -896,6 +903,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -916,7 +924,7 @@ function generate_delay_fixtures(
     end
 
     # C3: Primary-ascertained right-censored DIC cohort
-    let id = "C3_rcens_dic", seed = 203
+    let id = "C3_rcens_dic", seed = 203 + seed_salt
         d_true, rows = _sim_c3(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -987,6 +995,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -1014,7 +1023,7 @@ function generate_delay_fixtures(
     end
 
     # C4: Growing outbreak + right truncation + partial final bin
-    let id = "C4_outbreak_trunc_partial", seed = 205
+    let id = "C4_outbreak_trunc_partial", seed = 205 + seed_salt
         d_true, rows = _sim_c4(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1128,6 +1137,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -1176,7 +1186,7 @@ function generate_delay_fixtures(
     end
 
     # F1e (optional): Non-uniform primary in wide window
-    let id = "F1e_dic_tilted_primary", seed = 206
+    let id = "F1e_dic_tilted_primary", seed = 206 + seed_salt
         d_true, rows = _sim_f1e(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1229,6 +1239,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -1249,7 +1260,7 @@ function generate_delay_fixtures(
     end
 
     # F5 (optional): Signed-support serial interval
-    let id = "F5_serial_interval_signed", seed = 207
+    let id = "F5_serial_interval_signed", seed = 207 + seed_salt
         d_true, rows = _sim_f5(seed)
         cells = _aggregate_rows(rows; signed_support = true)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1311,6 +1322,7 @@ function generate_delay_fixtures(
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
+                "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
                 "fixture_id" => id,
                 "seed" => seed,
                 "seed_max_z_vs_truth" => max_z,
@@ -1335,6 +1347,7 @@ function generate_delay_fixtures(
     _save_json(
         joinpath(data_dir, "manifest.json"),
         Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "schema_version" => "1.0",
             "generator" => "CensoredDistributions.jl v0.2.22",
             "csv_columns" => [

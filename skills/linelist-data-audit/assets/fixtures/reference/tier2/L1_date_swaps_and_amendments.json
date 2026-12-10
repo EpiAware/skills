@@ -13,6 +13,7 @@
     "vintage_amendment_rows_superseded": 10
   },
   "fixture_id": "L1_date_swaps_and_amendments",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "drop_all_duplicate_case_ids_loses_cases": 18,
     "keep_earliest_vintage_leaves_missing_onsets": 10,

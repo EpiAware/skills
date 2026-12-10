@@ -57,6 +57,7 @@
     }
   },
   "fixture_id": "C2_dic_mixed_windows",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Exact continuous-time DIC F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
   "tier": 1
 }

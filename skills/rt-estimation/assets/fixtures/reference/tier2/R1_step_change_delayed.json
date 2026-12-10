@@ -1,15 +1,12 @@
 {
   "calibration": {
     "advisory_criteria": {
-      "pre_step_near_days": [
-        29,
-        34
-      ],
+      "pre_step_near_days": [29, 34],
       "pre_step_near_mean_rt_advisory_min_generative": 1.3
     },
     "calibrated_50seed_valid_pass_rates": {
       "ar1_eb_generative": 0.96,
-      "gp_matern32_eb_generative": 1.0,
+      "gp_matern32_eb_generative": 1,
       "rl_cori_centred_tau7_two_step": 0.66,
       "rw1_eb_generative": 0.98,
       "rw2_eb_failure_breakdown_out_of_50": {
@@ -25,10 +22,7 @@
     "conjugate_baselines": {
       "collective_relative_score_gate": {
         "baseline_reference": "conjugate_gamma_poisson",
-        "eval_days": [
-          10,
-          70
-        ],
+        "eval_days": [10, 70],
         "reference_rel_log1p_crps": 0.1583,
         "reference_rel_log1p_wis": 0.1485,
         "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
@@ -65,88 +59,37 @@
       }
     },
     "hard_criteria_generative": {
-      "crossing_time_band": [
-        34.0,
-        38.5
-      ],
-      "interior_days": [
-        10,
-        60
-      ],
+      "crossing_time_band": [34, 38.5],
+      "interior_days": [10, 60],
       "interior_rmse_max": 0.21,
-      "max_interval_width_ratio_vs_ref_hmc": 3.0,
+      "max_interval_width_ratio_vs_ref_hmc": 3,
       "plateau_cov95_min": 0.8,
       "plateau_coverage_days_excluding_step_pm5": [
-        [
-          10,
-          30
-        ],
-        [
-          42,
-          60
-        ]
+        [10, 30],
+        [42, 60]
       ],
-      "post_step_days": [
-        46,
-        60
-      ],
-      "post_step_mean_rt_band": [
-        0.62,
-        0.8
-      ],
-      "pre_step_days": [
-        10,
-        30
-      ],
-      "pre_step_mean_rt_band": [
-        1.46,
-        1.66
-      ],
+      "post_step_days": [46, 60],
+      "post_step_mean_rt_band": [0.62, 0.8],
+      "pre_step_days": [10, 30],
+      "pre_step_mean_rt_band": [1.46, 1.66],
       "requires_full_horizon_through_T": true,
       "requires_stage2_and_blind_commit_declaration": true,
-      "right_edge_days": [
-        66,
-        75
-      ],
-      "right_edge_mean_rt_band": [
-        0.48,
-        1.15
-      ],
+      "right_edge_days": [66, 75],
+      "right_edge_mean_rt_band": [0.48, 1.15],
       "track_name": "generative_full_horizon"
     },
     "hard_criteria_two_step": {
-      "crossing_time_band": [
-        34.0,
-        38.5
-      ],
-      "interior_days": [
-        10,
-        58
-      ],
+      "crossing_time_band": [34, 38.5],
+      "interior_days": [10, 58],
       "interior_rmse_max": 0.25,
       "masking_rule": "masked_days <= ceil(obs_delay_mean)",
       "max_masked_right_edge_days": 9,
       "note": "Pre-step sharpness >= 1.35 separates true deconvolution (RL+Cori) from naive mean-date shifting (6% pass) while allowing right-edge masking up to ceil(mean delay).",
-      "post_step_days": [
-        46,
-        60
-      ],
-      "post_step_mean_rt_band": [
-        0.62,
-        0.8
-      ],
-      "pre_step_days": [
-        10,
-        30
-      ],
-      "pre_step_mean_rt_band": [
-        1.46,
-        1.66
-      ],
-      "pre_step_near_days": [
-        29,
-        34
-      ],
+      "post_step_days": [46, 60],
+      "post_step_mean_rt_band": [0.62, 0.8],
+      "pre_step_days": [10, 30],
+      "pre_step_mean_rt_band": [1.46, 1.66],
+      "pre_step_near_days": [29, 34],
       "pre_step_near_mean_rt_min": 1.35,
       "requires_midpoint_window_reindexing": true,
       "requires_stage2_and_blind_commit_declaration": true,
@@ -166,19 +109,19 @@
       },
       "naive_backward_subtraction": {
         "diagnosis": "Backward delay subtraction without right-edge completeness correction creates an artificial Rt crash.",
-        "pass_rate_50seed_generative": 0.0,
+        "pass_rate_50seed_generative": 0,
         "seed_2026_edge": 0.333
       },
       "naive_mean_shift": {
         "diagnosis": "Shifting cases backward by mean delay drops the final 9 days, fails generative full-horizon, fails two-step pre-step sharpness (1.214 < 1.35), and fails Tier 1.",
-        "pass_rate_50seed_generative": 0.0,
+        "pass_rate_50seed_generative": 0,
         "pass_rate_50seed_two_step": 0.06,
         "seed_2026_pre_near": 1.214
       },
       "no_delay": {
         "diagnosis": "Fitting directly to report dates lags Rt by ~9 days.",
-        "pass_rate_50seed_generative": 0.0,
-        "pass_rate_50seed_two_step": 0.0,
+        "pass_rate_50seed_generative": 0,
+        "pass_rate_50seed_two_step": 0,
         "seed_2026_crossing_time": 44.76,
         "seed_2026_rmse": 0.246
       }
@@ -187,7 +130,7 @@
       "ar1_eb": {
         "crossing_time": 36.02,
         "edge": 0.839,
-        "plateau_cov95": 1.0,
+        "plateau_cov95": 1,
         "post": 0.704,
         "pre": 1.538,
         "rmse": 0.139
@@ -195,7 +138,7 @@
       "gp_matern32_eb": {
         "crossing_time": 36.58,
         "edge": 0.844,
-        "plateau_cov95": 1.0,
+        "plateau_cov95": 1,
         "post": 0.698,
         "pre": 1.532,
         "rmse": 0.133
@@ -209,7 +152,7 @@
       "rw1_eb": {
         "crossing_time": 36.29,
         "edge": 0.784,
-        "plateau_cov95": 1.0,
+        "plateau_cov95": 1,
         "post": 0.704,
         "pre": 1.537,
         "rmse": 0.134
@@ -224,6 +167,7 @@
       }
     }
   },
+  "fixture_schema_version": "1.0",
   "id": "R1_step_change_delayed",
   "seed": 2026,
   "truth": {
@@ -459,6 +403,6 @@
       131.6,
       123.4455
     ],
-    "phi_true": 35.0
+    "phi_true": 35
   }
 }

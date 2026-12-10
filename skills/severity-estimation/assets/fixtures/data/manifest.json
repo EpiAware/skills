@@ -3,6 +3,7 @@
     "onset_to_death_pmf_lag0": "0-indexed discrete delay PMF on lags 0..D summing to 1.0.",
     "s2_outcome_coding": "outcome in {death, recovered, censored}; outcome_day blank when censored at obs_cutoff."
   },
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "T": 45,

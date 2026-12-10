@@ -1,4 +1,5 @@
 {
+  "fixture_schema_version": "1.0",
   "fixture_id": "E1_correlated_trajectories_and_scale",
   "tolerances": {
     "atol": 0.0001,

@@ -18,6 +18,7 @@
     ]
   },
   "fixture_id": "L2_heaping_and_mixed_precision",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "ignoring_heaping_chi2_threshold_16_81": true,
     "naive_prefix_slice_creates_negative_delays": 6

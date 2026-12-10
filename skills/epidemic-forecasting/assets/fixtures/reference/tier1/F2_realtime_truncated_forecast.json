@@ -6,6 +6,7 @@
     "a_minus_c": 631.842742
   },
   "deterministic_mean_recursion": true,
+  "fixture_schema_version": "1.0",
   "id": "F2_realtime_truncated_forecast",
   "seed_history_oldest_first": [
     13.1329,

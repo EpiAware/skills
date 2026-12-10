@@ -6,6 +6,7 @@
     "a_minus_c": 3220.016169
   },
   "deterministic_mean_recursion": true,
+  "fixture_schema_version": "1.0",
   "id": "F1_turning_point_widening",
   "seed_history_oldest_first": [
     13.74,

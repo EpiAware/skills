@@ -2,28 +2,19 @@
   "calibration": {
     "advisory_criteria": {
       "right_edge_sd_ratio_advisory_min": 1.2,
-      "right_edge_sd_ratio_days_den": [
-        32,
-        42
-      ],
-      "right_edge_sd_ratio_days_num": [
-        50,
-        56
-      ]
+      "right_edge_sd_ratio_days_den": [32, 42],
+      "right_edge_sd_ratio_days_num": [50, 56]
     },
     "calibrated_50seed_valid_pass_rates": {
-      "ar1_eb": 1.0,
+      "ar1_eb": 1,
       "gp_matern32_eb": 0.98,
-      "rw1_eb": 1.0,
+      "rw1_eb": 1,
       "rw2_eb": 0.9
     },
     "conjugate_baselines": {
       "collective_relative_score_gate": {
         "baseline_reference": "conjugate_gamma_poisson",
-        "eval_days": [
-          10,
-          51
-        ],
+        "eval_days": [10, 51],
         "reference_rel_log1p_crps": 0.1934,
         "reference_rel_log1p_wis": 0.182,
         "rule": "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)"
@@ -60,27 +51,15 @@
       }
     },
     "hard_criteria": {
-      "interior_days": [
-        30,
-        46
-      ],
-      "interior_mean_rt_band": [
-        1.14,
-        1.36
-      ],
-      "max_interval_width_ratio_vs_ref_hmc": 3.0,
-      "nb_phi_min_when_parametric_nb": 12.0,
+      "interior_days": [30, 46],
+      "interior_mean_rt_band": [1.14, 1.36],
+      "max_interval_width_ratio_vs_ref_hmc": 3,
+      "nb_phi_min_when_parametric_nb": 12,
       "right_edge_cov95_min": 0.75,
-      "right_edge_days": [
-        47,
-        55
-      ],
-      "right_edge_mean_rt_band": [
-        1.02,
-        1.48
-      ],
+      "right_edge_days": [47, 55],
+      "right_edge_mean_rt_band": [1.02, 1.48],
       "right_edge_min_rt": 0.96,
-      "right_edge_sd_ratio_hard_min": 1.0,
+      "right_edge_sd_ratio_hard_min": 1,
       "right_edge_width_min_abs": 0.22,
       "right_edge_width_min_ratio_vs_ref_hmc": 0.5
     },
@@ -88,25 +67,25 @@
     "negative_controls": {
       "no_truncation": {
         "diagnosis": "Omitting F_rep(T - t) hallucinates an epidemic crash at the right edge.",
-        "pass_rate_50seed": 0.0,
+        "pass_rate_50seed": 0,
         "seed_2026_edge": 0.167,
-        "seed_2026_edge_cov95": 0.0,
+        "seed_2026_edge_cov95": 0,
         "seed_2026_phi": 8.7
       },
       "plugin_nowcast_y_over_F_nb": {
         "diagnosis": "Dividing y_t by F_rep(T - t) and treating as complete NB data collapses dispersion (phi 31 -> 6) and fails Tier 1.",
         "pass_rate_50seed": 0.04,
         "seed_2026_edge": 1.12,
-        "seed_2026_phi": 6.0
+        "seed_2026_phi": 6
       },
       "plugin_nowcast_y_over_F_poisson": {
         "diagnosis": "Plug-in y_t / F_rep(T - t) under fixed-variance or Poisson likelihood collapses right-edge coverage to 26%.",
         "mean_50seed_edge_cov95": 0.26,
-        "pass_rate_50seed": 0.0
+        "pass_rate_50seed": 0
       },
       "reversed_truncation_cdf": {
         "diagnosis": "Applying F_rep(t) instead of F_rep(T - t) inverts right-truncation adjustment.",
-        "pass_rate_50seed": 0.0,
+        "pass_rate_50seed": 0,
         "seed_2026_edge": 0.475,
         "seed_2026_phi": 0.8
       }
@@ -114,7 +93,7 @@
     "seed_2026_reference_estimates": {
       "ar1_eb": {
         "edge": 1.27,
-        "edge_cov95": 1.0,
+        "edge_cov95": 1,
         "edge_min": 1.256,
         "edge_width": 0.515,
         "interior": 1.245,
@@ -123,7 +102,7 @@
       },
       "gp_matern32_eb": {
         "edge": 1.263,
-        "edge_cov95": 1.0,
+        "edge_cov95": 1,
         "edge_min": 1.254,
         "edge_width": 0.494,
         "interior": 1.252,
@@ -132,12 +111,12 @@
       },
       "rw1_eb": {
         "edge": 1.277,
-        "edge_cov95": 1.0,
+        "edge_cov95": 1,
         "edge_min": 1.274,
         "edge_width": 0.462,
         "interior": 1.248,
         "phi": 31.2,
-        "sd_ratio": 2.0
+        "sd_ratio": 2
       },
       "rw1_hmc": {
         "edge": 1.259,
@@ -148,6 +127,7 @@
       }
     }
   },
+  "fixture_schema_version": "1.0",
   "id": "R2_realtime_truncated",
   "seed": 2026,
   "truth": {
@@ -326,6 +306,6 @@
       7.6081,
       0.0873
     ],
-    "phi_true": 25.0
+    "phi_true": 25
   }
 }

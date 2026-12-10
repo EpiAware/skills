@@ -23,4 +23,15 @@ Because fixtures are static committed files, Stage 3 combines structural and pro
 - **Data-dominance prior audit**: Bayesian models refit under a second shifted generic prior to confirm the data, not the prior centre, drives the posterior.
 - **Fresh-seed self-simulation and property checks**: Every domain includes an un-peekable fresh-seed simulation recovery or algebraic property check run on the user's own model.
 
+## Schema Versioning, Releases, and Seed Rotation
+
+Every fixture `data/manifest.json`, `reference/tier1/*.json`, and `reference/tier2/*.json` stamps `"fixture_schema_version": "1.0"`, validated across all skills by `lint_skills_repo`.
+Backwards-compatible field additions bump the minor version (`1.1`), whereas breaking structural changes bump the major version (`2.0`).
+
+Tagged releases (`vX.Y.Z`) publish immutable per-skill `.tar.gz` fixture archives, an all-skills bundle, and `SHA256SUMS.release` via `.github/workflows/release-fixtures.yml`.
+User CI pipelines can download a tagged archive and verify `SHA256SUMS.release` plus the per-skill `SHA256SUMS` digest pinned in `SKILL.md`.
+
+Because committed fixtures are public, maintainers rotate dataset seeds annually or on major releases using the Julia script `dev/rotate_seeds.jl`.
+Run `julia --project=. dev/rotate_seeds.jl --salt <int> --dry-run` to preview rotated fixtures, re-verify negative controls and checksums, and check `SKILL.md` pin updates before committing without `--dry-run`.
+
 See the [Fixture catalogue](@ref fixtures-catalogue) for every committed dataset and [Regenerating fixtures](@ref fixtures-generators) for maintainer Julia tooling.

@@ -1,5 +1,6 @@
 {
   "fixture_id": "P3_joint_gi_from_si_and_ip",
+  "fixture_schema_version": "1.0",
   "gi_handoff": {
     "D_gen": 20,
     "g0": 0,

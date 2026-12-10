@@ -1,181 +1,100 @@
 {
+  "fixture_schema_version": "1.0",
   "note": "All Tier 1 checks use off-truth specifications; zero fixture truth is leaked.",
   "tier1a_completeness": {
     "conditioned_chain_ladder_toy": {
-      "atol": 1.0e-6,
-      "buggy_raw_colsum_pmf": [
-        0.55,
-        0.2833333333333333,
-        0.125,
-        0.041666666666666664
-      ],
+      "atol": 1e-06,
+      "buggy_raw_colsum_pmf": [0.55, 0.283333333333, 0.125, 0.0416666666667],
       "description": "5x4 deterministic reporting triangle (rows t=1..5, cols d=0..3, null for t+d>5).",
-      "exact_conditioned_pmf": [
-        0.3966832504145937,
-        0.29320066334991707,
-        0.1990049751243781,
-        0.11111111111111116
-      ],
+      "exact_conditioned_pmf": [0.396683250415, 0.29320066335, 0.199004975124, 0.111111111111],
       "rows_t1_to_t5": [
-        [
-          40,
-          30,
-          20,
-          10
-        ],
-        [
-          50,
-          35,
-          25,
-          15
-        ],
-        [
-          60,
-          45,
-          30,
-          null
-        ],
-        [
-          80,
-          60,
-          null,
-          null
-        ],
-        [
-          100,
-          null,
-          null,
-          null
-        ]
+        [40, 30, 20, 10],
+        [50, 35, 25, 15],
+        [60, 45, 30, null],
+        [80, 60, null, null],
+        [100, null, null, null]
       ]
     },
     "reference_time_varying_off_truth": {
       "T": 20,
-      "atol": 1.0e-6,
-      "completeness_last_8_days": [
-        0.8757251235907467,
-        0.8122592629298757,
-        0.7280318844809305,
-        0.6209005535079707,
-        0.4907396640967825,
-        0.34116084494123533,
-        0.18288874564490287,
-        0.044010975053424745
-      ],
+      "atol": 1e-06,
+      "completeness_last_8_days": [0.875725123591, 0.81225926293, 0.728031884481, 0.620900553508, 0.490739664097, 0.341160844941, 0.182888745645, 0.0440109750534],
       "description": "Primary-indexed Gamma(1.5, 1.5 + 0.1*(t-1)) DIC truncated to D=14 over T=20.",
       "max_delay_D": 14
     },
     "report_dow_hazard_off_truth": {
       "T": 21,
-      "atol": 1.0e-6,
+      "atol": 1e-06,
       "beta_d0_to_D": [
-        -2.3552891369279885,
-        -1.0873943988378354,
-        -0.8345261441178047,
-        -0.7270313022499147,
-        -0.6629084800567224,
-        -0.6173581037849001,
-        -0.5798567507918622,
-        -0.5438909406935681,
-        -0.5035275245094475,
-        -0.45120435208410553,
-        -0.37480798017958944,
-        -0.2514167442264904,
-        -0.02863405386145566,
-        0.4626995491141451,
-        10.0
+        -2.35528913693,
+        -1.08739439884,
+        -0.834526144118,
+        -0.72703130225,
+        -0.662908480057,
+        -0.617358103785,
+        -0.579856750792,
+        -0.543890940694,
+        -0.503527524509,
+        -0.451204352084,
+        -0.37480798018,
+        -0.251416744226,
+        -0.0286340538615,
+        0.462699549114,
+        10
       ],
-      "completeness_last_7_days_mon_to_sun": [
-        0.8533810690023149,
-        0.7747544399599579,
-        0.6600369822390532,
-        0.49989671809471875,
-        0.299307829223973,
-        0.14032998600485658,
-        0.03372240775477159
-      ],
+      "completeness_last_7_days_mon_to_sun": [0.853381069002, 0.77475443996, 0.660036982239, 0.499896718095, 0.299307829224, 0.140329986005, 0.0337224077548],
       "description": "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
-      "eta_weekend": -1.0,
+      "eta_weekend": -1,
       "max_delay_D": 14
     },
     "stationary_conjugate_off_truth": {
-      "atol": 1.0e-12,
-      "completeness": [
-        0.85,
-        0.72,
-        0.55,
-        0.35,
-        0.15
-      ],
+      "atol": 1e-12,
+      "completeness": [0.85, 0.72, 0.55, 0.35, 0.15],
       "description": "Exact Gamma(alpha=1, beta=0.01)-Poisson conjugate posterior predictive remaining counts N_s - N_s(tau) ~ NegativeBinomial(alpha + N_s(tau), (beta + F_s) / (beta + 1)).",
-      "exact_q05": [
-        88.0,
-        81.0,
-        78.0,
-        67.0,
-        40.0
-      ],
-      "exact_q50": [
-        94.0,
-        90.0,
-        91.0,
-        85.0,
-        67.0
-      ],
-      "exact_q95": [
-        101.0,
-        101.0,
-        106.0,
-        108.0,
-        103.0
-      ],
-      "observed_to_date": [
-        80,
-        65,
-        50,
-        30,
-        10
-      ],
+      "exact_q05": [88, 81, 78, 67, 40],
+      "exact_q50": [94, 90, 91, 85, 67],
+      "exact_q95": [101, 101, 106, 108, 103],
+      "observed_to_date": [80, 65, 50, 30, 10],
       "prior_rate": 0.01,
-      "prior_shape": 1.0
+      "prior_shape": 1
     },
     "stationary_off_truth": {
-      "atol": 1.0e-6,
+      "atol": 1e-06,
       "completeness_by_horizon_0_to_D": [
-        0.022383259775475443,
-        0.12598846424906954,
-        0.26983225590825605,
-        0.416122190798836,
-        0.5476111606787297,
-        0.658158240459707,
-        0.7472802850465147,
-        0.8170888662627827,
-        0.8706319330377253,
-        0.9110468975242666,
-        0.9411703685049155,
-        0.9633954872863472,
-        0.9796560245644292,
-        0.9914691631586061,
-        1.0
+        0.0223832597755,
+        0.125988464249,
+        0.269832255908,
+        0.416122190799,
+        0.547611160679,
+        0.65815824046,
+        0.747280285047,
+        0.817088866263,
+        0.870631933038,
+        0.911046897524,
+        0.941170368505,
+        0.963395487286,
+        0.979656024564,
+        0.991469163159,
+        1
       ],
       "description": "DIC Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
       "max_delay_D": 14,
       "pmf_d0_to_D": [
-        0.022383259775475443,
-        0.10360520447359409,
-        0.1438437916591865,
-        0.14628993489057995,
-        0.13148896987989372,
-        0.11054707978097722,
-        0.08912204458680772,
-        0.06980858121626798,
-        0.053543066774942694,
-        0.04041496448654125,
-        0.030123470980648936,
-        0.02222511878143163,
-        0.016260537278082077,
-        0.011813138594176875,
-        0.008530836841393885
+        0.0223832597755,
+        0.103605204474,
+        0.143843791659,
+        0.146289934891,
+        0.13148896988,
+        0.110547079781,
+        0.0891220445868,
+        0.0698085812163,
+        0.0535430667749,
+        0.0404149644865,
+        0.0301234709806,
+        0.0222251187814,
+        0.0162605372781,
+        0.0118131385942,
+        0.00853083684139
       ]
     }
   },
@@ -184,36 +103,36 @@
     "dataset": "N1_stationary_overdispersed.csv",
     "formulation_note": "Cell-wise NB2 delta_ll applies to the cell-wise independent NB2 formulation only; NB-total times multinomial or Dirichlet-multinomial models have a different NB delta_ll, while Poisson delta_ll is identical under both cell-wise and total-times-multinomial formulations.",
     "n_observed_cells": 525,
-    "nb2_cellwise_delta_ll_a_minus_b": -329.27838744914493,
-    "nb2_cellwise_delta_ll_a_minus_c": 399.8012312804851,
+    "nb2_cellwise_delta_ll_a_minus_b": -329.278387449,
+    "nb2_cellwise_delta_ll_a_minus_c": 399.80123128,
     "points": [
       {
         "delay_family": "Gamma",
-        "lambda_const": 80.0,
+        "lambda_const": 80,
         "name": "theta_a",
-        "phi_cell": 5.0,
+        "phi_cell": 5,
         "scale": 2.5,
-        "shape": 2.0
+        "shape": 2
       },
       {
         "delay_family": "Gamma",
-        "lambda_const": 120.0,
+        "lambda_const": 120,
         "name": "theta_b",
-        "phi_cell": 3.0,
-        "scale": 3.0,
+        "phi_cell": 3,
+        "scale": 3,
         "shape": 1.5
       },
       {
         "delay_family": "Gamma",
-        "lambda_const": 60.0,
+        "lambda_const": 60,
         "name": "theta_c",
-        "phi_cell": 8.0,
+        "phi_cell": 8,
         "scale": 1.8,
         "shape": 2.5
       }
     ],
-    "poisson_delta_ll_a_minus_b": 68.65464596503443,
-    "poisson_delta_ll_a_minus_c": 144.97447248651406,
+    "poisson_delta_ll_a_minus_b": 68.654645965,
+    "poisson_delta_ll_a_minus_c": 144.974472487,
     "rtol": 0.0001
   }
 }

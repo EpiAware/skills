@@ -28,6 +28,7 @@
     }
   },
   "fixture_id": "S3_age_stratified_sparse",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Stratified Poisson convolution D_{t,g} ~ Poisson(p_g * u_{t,g}) across age strata g (Reich et al. 2012; Verity et al. 2020).",
   "relative_cfr_invariance_note": "Scaling all observed cases by a constant ascertainment factor alpha leaves relative CFR ratios p_g / p_ref invariant (Reich et al. 2012).",
   "strata": ["0-19", "20-49", "50-69", "70+"],

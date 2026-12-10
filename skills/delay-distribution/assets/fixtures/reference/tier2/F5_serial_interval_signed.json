@@ -1,5 +1,6 @@
 {
   "fixture_id": "F5_serial_interval_signed",
+  "fixture_schema_version": "1.0",
   "negative_controls": [
     {
       "label": "single_censored_ignores_primary",

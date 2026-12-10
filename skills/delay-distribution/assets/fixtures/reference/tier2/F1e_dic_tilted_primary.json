@@ -1,5 +1,6 @@
 {
   "fixture_id": "F1e_dic_tilted_primary",
+  "fixture_schema_version": "1.0",
   "negative_controls": [
     {
       "label": "uniform_primary_ignores_tilt",

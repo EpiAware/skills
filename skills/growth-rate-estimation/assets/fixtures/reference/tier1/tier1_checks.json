@@ -14,6 +14,7 @@
     "doubling_days_at_r_010": 6.931472,
     "r": 0.1
   },
+  "fixture_schema_version": "1.0",
   "nb2_likelihood_delta_toy": {
     "delta_loglik_b_minus_a": 0.064726,
     "phi": 6.0,

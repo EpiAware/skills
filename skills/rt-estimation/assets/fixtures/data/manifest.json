@@ -7,6 +7,7 @@
     "tier1_model": "Deterministic mean recursion from explicit seed_history_oldest_first.",
     "two_step_window_convention": "Re-index trailing-window estimates to the window midpoint before Tier 2 scoring."
   },
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "T": 75,
@@ -143,7 +144,7 @@
         0.99281306,
         0.99586275,
         0.99819998,
-        1.0
+        1
       ],
       "truncation_cdf_renormalised_at_D": true,
       "truncation_max_lag": 21,

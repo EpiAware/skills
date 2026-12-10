@@ -1,5 +1,6 @@
 {
   "fixture_id": "C1_dic_daily_short",
+  "fixture_schema_version": "1.0",
   "negative_controls": [
     {
       "label": "single_censored_ignores_primary",

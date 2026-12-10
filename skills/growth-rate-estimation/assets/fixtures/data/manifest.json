@@ -5,6 +5,7 @@
     "growth_rate_units": "per day (natural log scale)",
     "wallinga_lipsitch_formula": "R = 1 / sum_{l=1..L} g_l * exp(-r * l)"
   },
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "file": "data/G1_overdispersed_changing_growth.csv",

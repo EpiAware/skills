@@ -1,4 +1,5 @@
 {
+  "fixture_schema_version": "1.0",
   "fixture_id": "E2_relative_scores_and_missingness",
   "tolerances": {
     "atol": 0.0001,

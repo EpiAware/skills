@@ -99,6 +99,7 @@
     }
   },
   "fixture_id": "C3_rcens_dic",
+  "fixture_schema_version": "1.0",
   "negative_controls": [
     {
       "label": "drop_right_censored_no_truncation",

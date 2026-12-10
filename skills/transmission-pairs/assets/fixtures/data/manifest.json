@@ -1,4 +1,5 @@
 {
+  "fixture_schema_version": "1.0",
   "fixtures": {
     "P1_signed_dic_pairs": {
       "csv": "P1_signed_dic_pairs.csv",

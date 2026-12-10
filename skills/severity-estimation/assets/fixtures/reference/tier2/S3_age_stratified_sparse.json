@@ -1,5 +1,6 @@
 {
   "fixture_id": "S3_age_stratified_sparse",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "naive_unadjusted_70_plus": {
       "cfr": 0.07976827094,

@@ -72,6 +72,7 @@
     }
   },
   "fixture_id": "F5_serial_interval_signed",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Signed-support continuous-time DIC F_S(S_U - P_L) - F_S(S_L - P_L) without clamping negative differences at 0; U ~ Uniform(0, 1).",
   "tier": 1
 }

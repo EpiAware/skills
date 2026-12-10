@@ -1,6 +1,7 @@
 {
   "continuous_time_note": "Users fitting exact continuous-time survival or right-truncated models with zero censoring width should treat interval widths w_P, w_S -> 0.",
   "csv_columns": ["id", "p_lower", "p_upper", "s_lower", "s_upper", "is_right_censored", "obs_cutoff"],
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "ascertainment": "complete",

@@ -6,7 +6,7 @@ canonical static fixtures (`S1`–`S3`).
 """
 module SeverityEstimationFixtures
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using CensoredDistributions: primary_censored
 using Distributions: Gamma, Poisson, Uniform, ccdf, cdf, logpdf, mean, std,
     truncated
@@ -46,8 +46,15 @@ function _sorted_json_string(val, indent::Int = 0)::String
 end
 
 function _write_json(path::AbstractString, obj)
+    payload = if obj isa AbstractDict && !haskey(obj, "fixture_schema_version")
+        merged = Dict{String, Any}(string(k) => v for (k, v) in obj)
+        merged["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+        merged
+    else
+        obj
+    end
     open(path, "w") do io
-        write(io, _sorted_json_string(obj, 0))
+        write(io, _sorted_json_string(payload, 0))
         write(io, "\n")
     end
     return path
@@ -518,7 +525,7 @@ function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
 end
 
 """
-    generate_severity_estimation_fixtures(fixtures_dir::AbstractString) -> String
+    generate_severity_estimation_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> String
 
 Deterministically generate the static canonical CSV/JSON fixtures (`S1`–`S3`),
 Tier 1/Tier 2 reference files, and `SHA256SUMS` manifest for the
@@ -526,6 +533,7 @@ Tier 1/Tier 2 reference files, and `SHA256SUMS` manifest for the
 
 # Arguments
 - `fixtures_dir::AbstractString`: Target fixture directory (typically `skills/severity-estimation/assets/fixtures`).
+- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for release seed rotation.
 
 # Returns
 - `String`: Path to the generated `SHA256SUMS` file.
@@ -538,7 +546,10 @@ mktempdir() do dir
 end
 ```
 """
-function generate_severity_estimation_fixtures(fixtures_dir::AbstractString)::String
+function generate_severity_estimation_fixtures(
+        fixtures_dir::AbstractString;
+        seed_salt::Int = 0,
+    )::String
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
     t2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -546,14 +557,16 @@ function generate_severity_estimation_fixtures(fixtures_dir::AbstractString)::St
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    rng = MersenneTwister(_SEED)
+    eff_seed = _SEED + seed_salt
+    rng = MersenneTwister(eff_seed)
     fx1 = _generate_s1(rng, data_dir, t1_dir, t2_dir)
     fx2 = _generate_s2(rng, data_dir, t1_dir, t2_dir)
     fx3 = _generate_s3(rng, data_dir, t1_dir, t2_dir)
 
     manifest = Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "schema_version" => "1.0",
-        "seed" => _SEED,
+        "seed" => eff_seed,
         "conventions" => Dict(
             "onset_to_death_pmf_lag0" => "0-indexed discrete delay PMF on lags 0..D summing to 1.0.",
             "s2_outcome_coding" => "outcome in {death, recovered, censored}; outcome_day blank when censored at obs_cutoff.",

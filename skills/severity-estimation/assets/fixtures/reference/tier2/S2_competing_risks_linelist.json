@@ -1,5 +1,6 @@
 {
   "fixture_id": "S2_competing_risks_linelist",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "naive_cumulative_D_over_N": {
       "cfr": 0.059,

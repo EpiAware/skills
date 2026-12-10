@@ -29,7 +29,7 @@ using Random: AbstractRNG, MersenneTwister, randperm
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean, median
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 
 const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 202605
@@ -441,6 +441,7 @@ function _tier1_spec(s::_ForecastScenario, sim)::Dict{String, Any}
             "a_minus_c" => round(ta["loglik_obs"] - tc["loglik_obs"]; digits = 6),
         ),
         "deterministic_mean_recursion" => true,
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "id" => s.id,
         "seed_history_oldest_first" => _round_vec(sim.seed_history, 4),
         "trajectories" => Dict{String, Any}("a" => ta, "b" => tb, "c" => tc),
@@ -491,8 +492,8 @@ function _constant_r_continuation_baseline(
     return X_daily
 end
 
-function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
-    rng = MersenneTwister(_COMMITTED_SEED + length(s.id) * 97)
+function _tier2_spec(s::_ForecastScenario, sim; eff_seed::Int = _COMMITTED_SEED)::Dict{String, Any}
+    rng = MersenneTwister(eff_seed + length(s.id) * 97)
     ref_forecasts = Dict{String, Any}()
     neg_controls = Dict{String, Any}()
     hard_criteria = Dict{String, Any}()
@@ -638,7 +639,7 @@ function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
             sim.y_future_daily,
             sim.y_future_weekly;
             shuffle_weeks = true,
-            rng = MersenneTwister(_COMMITTED_SEED + 777),
+            rng = MersenneTwister(eff_seed + 777),
         )
         hard_criteria = Dict{String, Any}(
             "cov90_daily_min" => 0.75,
@@ -680,8 +681,9 @@ function _tier2_spec(s::_ForecastScenario, sim)::Dict{String, Any}
             "negative_controls" => neg_controls,
             "reference_forecasts" => ref_forecasts,
         ),
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "id" => s.id,
-        "seed" => _COMMITTED_SEED,
+        "seed" => eff_seed,
         "truth" => Dict{String, Any}(
             "R_true" => _round_vec(s.R_true, 4),
             "mu_full" => _round_vec(sim.mu_full, 4),
@@ -711,7 +713,7 @@ function _write_json(path::AbstractString, obj)
 end
 
 """
-    generate_epidemic_forecasting_fixtures(fixtures_dir::AbstractString) -> Vector{String}
+    generate_epidemic_forecasting_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> Vector{String}
 
 Deterministically generate all static CSV, JSON, and `SHA256SUMS` verification
 fixtures for the `epidemic-forecasting` skill under `fixtures_dir`.
@@ -719,6 +721,8 @@ fixtures for the `epidemic-forecasting` skill under `fixtures_dir`.
 # Arguments
 - `fixtures_dir::AbstractString`: Target fixture directory (typically
   `skills/epidemic-forecasting/assets/fixtures`).
+- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
+  release seed rotation.
 
 # Returns
 - `Vector{String}`: Paths of all generated files including `SHA256SUMS`.
@@ -736,8 +740,10 @@ end
 ```
 """
 function generate_epidemic_forecasting_fixtures(
-        fixtures_dir::AbstractString
+        fixtures_dir::AbstractString;
+        seed_salt::Int = 0,
     )::Vector{String}
+    eff_seed = _COMMITTED_SEED + seed_salt
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
     t2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -749,11 +755,17 @@ function generate_epidemic_forecasting_fixtures(
     manifest_entries = Dict{String, Any}[]
 
     for s in _build_scenarios()
-        sim = _simulate_scenario(s, _COMMITTED_SEED)
+        sim = _simulate_scenario(s, eff_seed)
         csv_rel = "data/$(s.id).csv"
         push!(written, _write_csv(joinpath(fixtures_dir, csv_rel), sim.y_obs))
         push!(written, _write_json(joinpath(t1_dir, "$(s.id).json"), _tier1_spec(s, sim)))
-        push!(written, _write_json(joinpath(t2_dir, "$(s.id).json"), _tier2_spec(s, sim)))
+        push!(
+            written,
+            _write_json(
+                joinpath(t2_dir, "$(s.id).json"),
+                _tier2_spec(s, sim; eff_seed = eff_seed),
+            ),
+        )
 
         entry = Dict{String, Any}(
             "H" => s.H,
@@ -788,6 +800,7 @@ function generate_epidemic_forecasting_fixtures(
             "quantile_grid" => [0.01, 0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975, 0.99],
             "strict_origin_cutoff" => "Observable CSVs contain days 1..T_obs only; forecast targets are completed counts over days T_obs+1..T_obs+H.",
         ),
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "fixtures" => manifest_entries,
         "schema_version" => 1,
     )
