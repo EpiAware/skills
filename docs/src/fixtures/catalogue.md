@@ -25,6 +25,16 @@ Generated with `CensoredDistributions.jl` and cross-checked between `AnalyticalS
 | `F1e_dic_tilted_primary` | Wide exposure under fast growth | Exponentially tilted 7-day primary window | Uniform within-window primary assumption |
 | `F5_serial_interval_signed` | Negative-capable serial intervals | Signed-support daily DIC | Dropping or clamping negative serial intervals |
 
+## Growth-Rate Estimation (`growth-rate-estimation`)
+
+Generated with an analytical-Hessian NB2 second-order random-walk Laplace smoother and exact 1-indexed discrete Wallinga and Lipsitch inversion.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `G1_overdispersed_changing_growth` | Mandatory | Smoothly changing `r(t)` with NB2 overdispersion | Raw daily log ratios, Poisson interval under-coverage |
+| `G2_realtime_truncated_growth` | Real-time truncation | Ongoing growth at cutoff with incomplete recent days | Unadjusted right-truncation collapse, naive 14-day OLS |
+| `G3_wallinga_lipsitch_conversion` | Converting `r` to `R` | Empirical non-Gamma discrete GI across `r` from `-0.10` to `0.20` | Continuous Gamma approximation, SI substitution, lag-0 shift |
+
 ## Rt Estimation (`rt-estimation`)
 
 Generated with `ComposableRecurrences.jl` and `CensoredDistributions.jl`, calibrated across 50 seeds for generative smoothers and midpoint-centred two-step methods.

@@ -1,0 +1,30 @@
+{
+  "conventions": {
+    "doubling_time_formula": "ln(2) / r(t) (report r(t) directly when 95% CI spans 0)",
+    "gi_indexing": "lag-1-first (g_0 = 0, lags 1..L summing to 1)",
+    "growth_rate_units": "per day (natural log scale)",
+    "wallinga_lipsitch_formula": "R = 1 / sum_{l=1..L} g_l * exp(-r * l)"
+  },
+  "fixtures": [
+    {
+      "file": "data/G1_overdispersed_changing_growth.csv",
+      "id": "G1_overdispersed_changing_growth",
+      "rows": 70,
+      "trigger": "Mandatory baseline for changing growth rate and overdispersion"
+    },
+    {
+      "file": "data/G2_realtime_truncated_growth.csv",
+      "id": "G2_realtime_truncated_growth",
+      "rows": 56,
+      "trigger": "Real-time right-truncated count stream at observation cutoff"
+    },
+    {
+      "file": "data/G3_wallinga_lipsitch_conversion.csv",
+      "id": "G3_wallinga_lipsitch_conversion",
+      "pmf_file": "data/G3_gi_pmf.csv",
+      "rows": 8,
+      "trigger": "Converting estimated r(t) to R(t) via discrete generation interval"
+    }
+  ],
+  "skill": "growth-rate-estimation"
+}

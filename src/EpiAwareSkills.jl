@@ -982,6 +982,7 @@ end
 
 include("scaffold.jl")
 include("fixtures/linelist_data_audit.jl")
+include("fixtures/growth_rate_estimation.jl")
 include("fixtures/delay_distribution.jl")
 include("fixtures/rt_estimation.jl")
 include("fixtures/nowcasting.jl")
