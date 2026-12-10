@@ -15,12 +15,12 @@ using Distributions:
     Gamma, LogNormal, Normal, Uniform, UnivariateDistribution, Weibull, ccdf, cdf,
     mean, quantile, std
 using FiniteDiff: FiniteDiff
-using FlexiChains: Extra
-using ForwardDiff: value
+using FlexiChains: Extra, parameters, rhat, subset_parameters
+using ForwardDiff: ForwardDiff
 using JSON: JSON
 using Printf: @printf
 using Random: Xoshiro
-using Statistics: median, var
+using Statistics: median
 using Wren: Wren, @observe, @vn, @wren, nuts
 using Wren.Dists: Normal as WNormal
 
@@ -60,6 +60,11 @@ function _primary_event(wp::Float64, r_tilt::Float64)
     return ExponentiallyTilted(0.0, wp, r_tilt)
 end
 
+# Dual-generic aggregated likelihood for Wren.nuts. Kept local rather than
+# delegating to DelayDistributionFixtures._cells_loglik because dev/calibration
+# pins CensoredDistributions v0.2.11 for Wren/FlexiChains 0.7 compatibility, and
+# v0.2.11 primary_censored does not accept v0.2.22's `method = AnalyticalSolver()`
+# keyword argument used in DelayDistributionFixtures._cells_loglik.
 function _dataset_loglik(
         dist::UnivariateDistribution,
         data::DelayDataset,
@@ -88,16 +93,16 @@ function _dataset_loglik(
     @inbounds for c in data.cells
         if c.rc_idx > 0
             sv = rc_vals[c.rc_idx]
-            value(sv) > 1.0e-300 || return T(-Inf)
+            sv > 1.0e-300 || return T(-Inf)
             ll += c.cnt * log(sv)
         elseif is_truncated
             denom = cdf_vals[c.denom_idx]
             num = cdf_vals[c.hi_idx] - cdf_vals[c.lo_idx]
-            (value(denom) > 1.0e-300 && value(num) > 1.0e-300) || return T(-Inf)
+            (denom > 1.0e-300 && num > 1.0e-300) || return T(-Inf)
             ll += c.cnt * log(num / denom)
         else
             num = cdf_vals[c.hi_idx] - cdf_vals[c.lo_idx]
-            value(num) > 1.0e-300 || return T(-Inf)
+            num > 1.0e-300 || return T(-Inf)
             ll += c.cnt * log(num)
         end
     end
@@ -234,23 +239,6 @@ end
     @observe cells ~ DelayCellsDist(Normal(mu, exp(log_sd)), r_tilt, is_truncated, true)
 end
 
-function _split_rhat(draws::AbstractMatrix{<:Real})::Float64
-    n_iter, n_chains = size(draws)
-    half = div(n_iter, 2)
-    chains = Matrix{Float64}(undef, half, 2 * n_chains)
-    for c in 1:n_chains
-        chains[:, 2 * c - 1] = Float64.(draws[1:half, c])
-        chains[:, 2 * c] = Float64.(draws[(half + 1):(2 * half), c])
-    end
-    m = size(chains, 2)
-    chain_means = [sum(@view(chains[:, j])) / half for j in 1:m]
-    chain_vars = [var(@view(chains[:, j])) for j in 1:m]
-    w = sum(chain_vars) / m
-    b = half * var(chain_means)
-    var_hat = ((half - 1) / half) * w + b / half
-    return w > 0.0 ? sqrt(var_hat / w) : 1.0
-end
-
 function _sample_family(
         family::AbstractString,
         data::DelayDataset;
@@ -341,7 +329,8 @@ function _sample_family(
         "q50" => Float64[quantile(d, 0.5) for d in dists],
         "q95" => Float64[quantile(d, 0.95) for d in dists],
     )
-    max_rhat = max(_split_rhat(p1), _split_rhat(p2))
+    rh = rhat(subset_parameters(ch))
+    max_rhat = maximum(Float64(rh[p]) for p in parameters(ch))
     n_div = sum(ch[Extra(:is_divergent)])
     return (; summaries, max_rhat, n_div, p1_draws = vec(Float64.(p1)))
 end

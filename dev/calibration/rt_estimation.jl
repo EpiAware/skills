@@ -1,44 +1,36 @@
 # Maintainer-only 50-seed calibration script for `rt-estimation` Tier 2 bands.
 # Not executed during `Pkg.test()` / CI.
 #
-# Usage (from repository root, with ForwardDiff and SpecialFunctions available
-# in an ad-hoc calibration environment alongside the package dependencies):
-#   julia --project=. dev/calibration/rt_estimation.jl
+# Usage (from repository root):
+#   julia --project=dev/calibration -e 'using Pkg; Pkg.instantiate()'
+#   julia --project=dev/calibration dev/calibration/rt_estimation.jl
 
-using CensoredDistributions: double_interval_censored
+# Stack the repository root on `LOAD_PATH` so `EpiAwareSkills` and its
+# dependencies load cleanly alongside `dev/calibration/Project.toml`.
+const _REPO_ROOT = dirname(dirname(@__DIR__))
+if !(_REPO_ROOT in LOAD_PATH)
+    push!(LOAD_PATH, _REPO_ROOT)
+end
+
 using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
-using Distributions: Gamma, LogNormal, NegativeBinomial, pdf, quantile
+using Distributions: Gamma, NegativeBinomial, Poisson, logpdf
 using EpiAwareSkills: EpiAwareSkills
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: I, Symmetric, cholesky, diag, dot, eigen
 using Optim: LBFGS, Optim, optimize
-using Random: MersenneTwister
-using SpecialFunctions: loggamma
 using Statistics: cor, mean, median
 
 const _MOD = EpiAwareSkills.RtEstimationFixtures
 const _CR = ComposableRecurrences
-
-function _nb2_logpdf_ad(y::Int, mu::T, phi::T) where {T <: Real}
-    mu_safe = max(mu, T(1.0e-12))
-    phi_safe = max(phi, T(1.0e-6))
-    log_denom = log(phi_safe + mu_safe)
-    return loggamma(y + phi_safe) - loggamma(phi_safe) - loggamma(y + 1) +
-        phi_safe * (log(phi_safe) - log_denom) +
-        y * (log(mu_safe) - log_denom)
-end
-
-function _poisson_logpdf_ad(y::Int, mu::T) where {T <: Real}
-    mu_safe = max(mu, T(1.0e-12))
-    return y * log(mu_safe) - mu_safe - loggamma(y + 1)
-end
+const _VALID_MODEL_TYPES = (:rw1, :rw2, :ar1, :gp)
+const _VALID_OBS_TYPES = (:nb, :poisson)
 
 function _forward_ad(
         R::AbstractVector{T},
         log_I0::T,
-        gi::Vector{Float64},
-        w::Vector{Float64};
-        completeness::Union{Nothing, Vector{Float64}} = nothing,
+        gi::AbstractVector{<:Real},
+        w::AbstractVector{<:Real};
+        completeness::Union{Nothing, AbstractVector{<:Real}} = nothing,
         dow_mult::Union{Nothing, AbstractVector{T}} = nothing,
     ) where {T <: Real}
     h_len = max(length(gi), length(w) - 1)
@@ -74,13 +66,23 @@ function _matern32_prec(T::Int, alpha::Float64, ell::Float64)
 end
 
 function fit_generative_eb(
-        y::Vector{Int},
-        gi::Vector{Float64},
-        w::Vector{Float64};
+        y::AbstractVector{<:Integer},
+        gi::AbstractVector{<:Real},
+        w::AbstractVector{<:Real};
         completeness = nothing,
         model_type::Symbol = :rw1,
         obs_type::Symbol = :nb,
         fit_dow::Bool = false,
+    )
+    model_type in _VALID_MODEL_TYPES || throw(
+        ArgumentError(
+            "Unsupported model_type=$(repr(model_type)); expected one of $_VALID_MODEL_TYPES",
+        ),
+    )
+    obs_type in _VALID_OBS_TYPES || throw(
+        ArgumentError(
+            "Unsupported obs_type=$(repr(obs_type)); expected one of $_VALID_OBS_TYPES",
+        ),
     )
     T = length(y)
     log_y_init = log(max(mean(y[1:min(7, T)]), 1.0))
@@ -90,10 +92,8 @@ function fit_generative_eb(
         [(0.05, 0.94), (0.1, 0.94), (0.16, 0.94), (0.12, 0.85)]
     elseif model_type == :rw2
         [(0.01, 0.0), (0.025, 0.0), (0.06, 0.0), (0.12, 0.0)]
-    elseif model_type == :gp
-        [(0.35, 10.0), (0.45, 14.0), (0.45, 22.0), (0.35, 30.0)]
     else
-        [(1.0, 0.0)]
+        [(0.35, 10.0), (0.45, 14.0), (0.45, 22.0), (0.35, 30.0)]
     end
 
     idx = T + 1
@@ -117,6 +117,7 @@ function fit_generative_eb(
             log_R = theta[1:T]
             R = exp.(log_R)
             log_I0 = theta[T + 1]
+            (all(isfinite, R) && isfinite(log_I0)) || return S(Inf)
             dow_mult = nothing
             lp = zero(S)
             if fit_dow
@@ -134,14 +135,20 @@ function fit_generative_eb(
                 dow_mult = dow_mult,
             )
             if obs_type == :nb
-                phi = exp(theta[idx_phi])
+                phi = max(exp(theta[idx_phi]), S(1.0e-6))
+                isfinite(phi) || return S(Inf)
                 for t in 1:T
-                    lp += _nb2_logpdf_ad(y[t], fwd.mu_t[t], phi)
+                    mu = max(fwd.mu_t[t], S(1.0e-12))
+                    p = phi / (phi + mu)
+                    (isfinite(p) && zero(p) < p <= one(p)) || return S(Inf)
+                    lp += logpdf(NegativeBinomial(phi, p), y[t])
                 end
                 lp += -S(0.5) * ((theta[idx_phi] - log(15.0)) / 1.5)^2
             else
                 for t in 1:T
-                    lp += _poisson_logpdf_ad(y[t], fwd.mu_t[t])
+                    mu = max(fwd.mu_t[t], S(1.0e-12))
+                    isfinite(mu) || return S(Inf)
+                    lp += logpdf(Poisson(mu), y[t])
                 end
             end
             lp += -S(0.5) * ((log_I0 - log_y_init) / 1.5)^2
@@ -243,9 +250,9 @@ function fit_generative_eb(
 end
 
 function fit_rl_cori_centred(
-        y::Vector{Int},
-        gi::Vector{Float64},
-        w::Vector{Float64};
+        y::AbstractVector{<:Integer},
+        gi::AbstractVector{<:Real},
+        w::AbstractVector{<:Real};
         tau::Int = 7,
         n_iter::Int = 20,
     )
@@ -305,7 +312,7 @@ function fit_rl_cori_centred(
     return (; R_hat)
 end
 
-function crossing_time(R::Vector{Float64}; search_range = 15:65)
+function crossing_time(R::AbstractVector{<:Real}; search_range = 15:65)
     for t in search_range
         if R[t] >= 1.0 && R[t + 1] < 1.0
             return t + (R[t] - 1.0) / (R[t] - R[t + 1])

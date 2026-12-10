@@ -1,13 +1,12 @@
-using CensoredDistributions: CensoredDistributions, primary_censored,
-    interval_censored, ExponentiallyTilted
-using ComposableRecurrences: ComposableRecurrences
-using Distributions: Distributions, Gamma, LogNormal, NegativeBinomial, Normal,
-    Poisson, Uniform, cdf, ccdf, logpdf, mean, quantile, std, truncated
+using CensoredDistributions: ExponentiallyTilted, primary_censored
+using ComposableRecurrences: Convolution, Recurrence
+using Distributions: Gamma, LogNormal, NegativeBinomial, Normal, Poisson,
+    Uniform, ccdf, cdf, fit_mle, logpdf, mean, std, truncated
 using JSON: JSON
-using Optim: Optim, LBFGS, optimize
+using Optim: LBFGS, Optim, optimize
 using Printf: @sprintf
-using ScoringRules: ScoringRules, crps, es, vs
-using Statistics: mean as stat_mean, quantile as stat_quantile
+using ScoringRules: crps, es, quantile_score, vs
+using Statistics: mean as stat_mean
 
 function _read_csv_rows(path::AbstractString)
     lines = readlines(path)
@@ -114,9 +113,7 @@ function _verify_delay_fixtures(root::AbstractString)
 
             # Negative control: midpoint + 0.5 continuous fit must fail Tier 2 tolerance.
             mids = [max((parse(Float64, r["s_lower"]) - parse(Float64, r["p_lower"])) + 0.5, 1.0e-6) for r in rows]
-            ml_mid = stat_mean(log.(mids))
-            sd_mid = sqrt(stat_mean((log.(mids) .- ml_mid) .^ 2))
-            d_mid = LogNormal(ml_mid, sd_mid)
+            d_mid = fit_mle(LogNormal, mids)
             z_mid = abs(mean(d_mid) - Float64(ref_mle["mean"])) / Float64(ref_mle["se"]["mean"])
             push!(
                 out,
@@ -171,7 +168,11 @@ function _verify_delay_fixtures(root::AbstractString)
     return out
 end
 
-function _nb2_loglik(y::Vector{Int}, mu::Vector{Float64}, phi::Float64)
+function _nb2_loglik(
+        y::AbstractVector{<:Integer},
+        mu::AbstractVector{<:Real},
+        phi::Real,
+    )
     ll = 0.0
     for (yi, mi) in zip(y, mu)
         m = max(mi, 1.0e-12)
@@ -182,46 +183,25 @@ function _nb2_loglik(y::Vector{Int}, mu::Vector{Float64}, phi::Float64)
 end
 
 function _rt_expected_counts(
-        R::Vector{Float64},
-        seed_hist::Vector{Float64},
-        gi_lag1::Vector{Float64},
-        obs_lag0::Vector{Float64};
-        trunc_cdf::Union{Nothing, Vector{Float64}} = nothing,
-        dow::Union{Nothing, Vector{Int}} = nothing,
-        dow_mult::Union{Nothing, Vector{Float64}} = nothing,
+        R::AbstractVector{<:Real},
+        seed_hist::AbstractVector{<:Real},
+        gi_lag1::AbstractVector{<:Real},
+        obs_lag0::AbstractVector{<:Real};
+        trunc_cdf::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        dow::Union{Nothing, AbstractVector{<:Integer}} = nothing,
+        dow_mult::Union{Nothing, AbstractVector{<:Real}} = nothing,
     )
     T = length(R)
-    H = length(seed_hist)
-    L_gi = length(gi_lag1)
-    L_w = length(obs_lag0)
-    I_all = Vector{Float64}(undef, H + T)
-    I_all[1:H] .= seed_hist
-    for t in 1:T
-        idx = H + t
-        inf_press = 0.0
-        for l in 1:L_gi
-            inf_press += gi_lag1[l] * I_all[idx - l]
-        end
-        I_all[idx] = R[t] * inf_press
+    I_t = Recurrence(gi_lag1)(R; history = seed_hist)
+    mu = Convolution(obs_lag0)(I_t; history = seed_hist)
+    if trunc_cdf !== nothing
+        comp = [T - t >= length(trunc_cdf) ? 1.0 : trunc_cdf[T - t + 1] for t in 1:T]
+        mu = mu .* comp
     end
-    mu = Vector{Float64}(undef, T)
-    for t in 1:T
-        idx = H + t
-        s = 0.0
-        for l in 0:(L_w - 1)
-            s += obs_lag0[l + 1] * I_all[idx - l]
-        end
-        if trunc_cdf !== nothing
-            lag = T - t
-            comp = lag >= length(trunc_cdf) ? 1.0 : trunc_cdf[lag + 1]
-            s *= comp
-        end
-        if dow !== nothing && dow_mult !== nothing
-            s *= dow_mult[dow[t]]
-        end
-        mu[t] = s
+    if dow !== nothing && dow_mult !== nothing
+        mu = [mu[t] * dow_mult[dow[t]] for t in 1:T]
     end
-    return I_all[(H + 1):end], mu
+    return I_t, mu
 end
 
 function _verify_rt_fixtures(root::AbstractString)
@@ -338,7 +318,7 @@ function _verify_nowcasting_fixtures(root::AbstractString)
     t1 = JSON.parse(read(joinpath(base, "reference", "tier1", "tier1_checks.json"), String))
     out = Vector{Dict{String, Any}}()
 
-    # Tier 1a: 5x4 conditioned chain-ladder identity + stationary DIC completeness.
+    # Tier 1a: 5x4 conditioned chain-ladder identity + stationary double-interval-censored completeness.
     toy = t1["tier1a_completeness"]["conditioned_chain_ladder_toy"]
     toy_rows = toy["rows_t1_to_t5"]
     mat = Matrix{Union{Missing, Float64}}(missing, 5, 4)
@@ -366,7 +346,7 @@ function _verify_nowcasting_fixtures(root::AbstractString)
         ),
     )
 
-    # Stationary DIC Gamma(2.0, 2.5) truncated on [0, 14] (upper = 15.0).
+    # Stationary double-interval-censored Gamma(2.0, 2.5) truncated on [0, 14] (upper = 15.0).
     stat_ref = t1["tier1a_completeness"]["stationary_off_truth"]
     pc_stat = truncated(primary_censored(Gamma(2.0, 2.5), Uniform(0.0, 1.0)); upper = 15.0)
     pmf_stat = [cdf(pc_stat, d + 1.0) - cdf(pc_stat, Float64(d)) for d in 0:14]
@@ -494,11 +474,7 @@ function _verify_nowcasting_fixtures(root::AbstractString)
     return out
 end
 
-function _wis_q5(y::Float64, q05::Float64, q25::Float64, q50::Float64, q75::Float64, q95::Float64)
-    is90 = (q95 - q05) + (2.0 / 0.1) * max(q05 - y, 0.0) + (2.0 / 0.1) * max(y - q95, 0.0)
-    is50 = (q75 - q25) + (2.0 / 0.5) * max(q25 - y, 0.0) + (2.0 / 0.5) * max(y - q75, 0.0)
-    return (0.5 * abs(y - q50) + 0.25 * is50 + 0.05 * is90) / 2.5
-end
+const _E2_WIS_QUANTILES = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
 
 function _verify_forecast_eval_fixtures(root::AbstractString)
     base = joinpath(root, "skills", "forecast-evaluation", "assets", "fixtures")
@@ -582,13 +558,16 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
     for r in e2_fc_rows
         tid = parse(Int, r["target_id"])
         y = e2_obs[tid]
-        w = _wis_q5(
+        w = 2.0 * quantile_score(
+            _E2_WIS_QUANTILES,
+            [
+                parse(Float64, r["q05"]),
+                parse(Float64, r["q25"]),
+                parse(Float64, r["q50"]),
+                parse(Float64, r["q75"]),
+                parse(Float64, r["q95"]),
+            ],
             y,
-            parse(Float64, r["q05"]),
-            parse(Float64, r["q25"]),
-            parse(Float64, r["q50"]),
-            parse(Float64, r["q75"]),
-            parse(Float64, r["q95"]),
         )
         d = get!(wis_by_model, r["model"], Dict{Int, Float64}())
         d[tid] = w
