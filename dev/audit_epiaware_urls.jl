@@ -10,8 +10,18 @@ module EpiawareUrlAudit
     using Downloads: Downloads
 
     const TRANSIENT_STATUSES = (408, 429, 500, 502, 503, 504)
+    const _VALUE_FLAGS = (
+        "--skill-dir",
+        "--retries",
+        "--retry-delay",
+        "--timeout",
+        "--summary-file",
+    )
+    const FetchResult = NamedTuple{
+        (:status, :error), Tuple{Union{Nothing, Int}, Union{Nothing, String}},
+    }
 
-    const _EPIAWE_URL_RE = r"https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/[^\s`'\"<>()\[\]]+"
+    const _EPIAWARE_URL_RE = r"https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/[^\s`'\"<>()\[\]]+"
     const _STABLE_PREFIX_RE = r"^(https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/(?:[^?#]*/)?stable)(?:/|$|#|\?)"
 
     struct UrlReference
@@ -89,8 +99,12 @@ module EpiawareUrlAudit
     references for every `https://*.epiaware.org/...` and `https://epiaware.org/...`
     `stable/` URL. Relative file paths always use POSIX `/` separators.
     """
-    function extract_epiaware_stable_urls(skill_dir::AbstractString)::Vector{UrlReference}
-        isdir(skill_dir) || throw(ArgumentError("Skill directory not found: $skill_dir"))
+    function extract_epiaware_stable_urls(
+            skill_dir::AbstractString,
+        )::Vector{UrlReference}
+        if !isdir(skill_dir)
+            throw(ArgumentError("Skill directory not found: $skill_dir"))
+        end
         seen = Set{Tuple{String, String}}()
         refs = UrlReference[]
         for (dir, dirs, filenames) in walkdir(skill_dir)
@@ -100,7 +114,7 @@ module EpiawareUrlAudit
                 path = joinpath(dir, fname)
                 rel = replace(relpath(path, skill_dir), '\\' => '/')
                 text = read(path, String)
-                for m in eachmatch(_EPIAWE_URL_RE, text)
+                for m in eachmatch(_EPIAWARE_URL_RE, text)
                     url = String(rstrip(m.match, ('.', ',', ';', ':')))
                     occursin(_STABLE_PREFIX_RE, url) || continue
                     key = (rel, url)
@@ -116,15 +130,12 @@ module EpiawareUrlAudit
     end
 
     """
-        default_fetch(url::AbstractString; timeout::Real = 20.0)
+        default_fetch(url::AbstractString; timeout::Real = 20.0) -> FetchResult
 
     Perform an HTTP `GET` request using Julia's `Downloads` stdlib, discarding the
     response body and returning `(; status, error)`.
     """
-    function default_fetch(
-            url::AbstractString;
-            timeout::Real = 20.0,
-        )::NamedTuple{(:status, :error), Tuple{Union{Nothing, Int}, Union{Nothing, String}}}
+    function default_fetch(url::AbstractString; timeout::Real = 20.0)::FetchResult
         try
             resp = Downloads.request(
                 url;
@@ -196,27 +207,17 @@ module EpiawareUrlAudit
         refs = extract_epiaware_stable_urls(skill_dir)
         unique_stable = sort!(collect(Set(r.url for r in refs)))
         unique_llms = sort!(collect(Set(llms_txt_url(u) for u in unique_stable)))
+        check_one(u) = check_url_with_retries(
+            u;
+            fetcher = fetcher,
+            retries = retries,
+            retry_delay = retry_delay,
+            timeout = timeout,
+            sleep_fn = sleep_fn,
+        )
 
-        stable_results = UrlCheckResult[
-            check_url_with_retries(
-                u;
-                fetcher = fetcher,
-                retries = retries,
-                retry_delay = retry_delay,
-                timeout = timeout,
-                sleep_fn = sleep_fn,
-            ) for u in unique_stable
-        ]
-        llms_results = UrlCheckResult[
-            check_url_with_retries(
-                u;
-                fetcher = fetcher,
-                retries = retries,
-                retry_delay = retry_delay,
-                timeout = timeout,
-                sleep_fn = sleep_fn,
-            ) for u in unique_llms
-        ]
+        stable_results = UrlCheckResult[check_one(u) for u in unique_stable]
+        llms_results = UrlCheckResult[check_one(u) for u in unique_llms]
         return AuditReport(String(skill_dir), refs, stable_results, llms_results)
     end
 
@@ -400,7 +401,7 @@ module EpiawareUrlAudit
             elseif arg == "--require-llms"
                 require_llms = true
                 i += 1
-            elseif arg in ("--skill-dir", "--retries", "--retry-delay", "--timeout", "--summary-file")
+            elseif arg in _VALUE_FLAGS
                 i < n || throw(ArgumentError("Missing value for $arg"))
                 val = String(args[i + 1])
                 if arg == "--skill-dir"
