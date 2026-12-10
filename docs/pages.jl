@@ -31,6 +31,10 @@ pages = [
     "Home" => "index.md",
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
+        "Worked walkthroughs" => [
+            "Delay to Rt handoff" => "tutorials/walkthroughs/delay-to-rt.md",
+            "Nowcasting to evaluation" => "tutorials/walkthroughs/nowcast-to-evaluation.md",
+        ],
     ],
     "Reference" => [
         "Public API" => "lib/public.md",
@@ -53,6 +57,7 @@ pages = [
     "Development" => [
         "Overview" => "developer/index.md",
         "Contributing" => "developer/contributing.md",
+        "Authoring skills and governance" => "developer/authoring-skills.md",
         "Release process" => "developer/release-process.md",
     ],
     "Release notes" => "release-notes.md",
