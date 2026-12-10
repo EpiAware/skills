@@ -1,8 +1,9 @@
 # Upstream Delay/Nowcast Contract and Stage 05 Export Format
 
-## 1. Consuming Upstream `delay-distribution` Outputs
+## 1. Consuming Upstream `transmission-pairs` and `delay-distribution` Outputs
 
-`delay-distribution` Stage 05 typically estimates observable clinical or surveillance delays (incubation period, serial interval, or onset-to-report delay) rather than the latent generation interval directly unless infection-time pairs are observed.
+Consume generation-interval PMFs and draws (`gi-handoff.json` and `gi-posterior-draws.csv`) from `transmission-pairs` Stage 05 when infection or transmission-pair data exist.
+Consume observable clinical or surveillance delays (incubation period, onset-to-hospitalisation, or onset-to-report) from `delay-distribution` Stage 05.
 
 ### Generation Interval Input
 

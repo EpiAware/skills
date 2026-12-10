@@ -14,7 +14,8 @@ Complete `references/growth-rate-checklist.md` and record final outputs in `grow
 
 ## 2. Visualisations
 
-- Plot observed counts against posterior predictive count bands on both linear and log scales.
+- Follow the no-median credible-ribbon and thinned trajectory-draw convention in `rt-estimation` Stage 05 across count, `r(t)`, and `R(t)` fan plots.
+- Plot observed counts against posterior predictive count ribbons on both linear and log scales.
 - Plot `r(t)` over time with a horizontal reference line at `r = 0` and shaded uncertainty ribbons.
 - When `R(t)` is reported, plot `R(t)` with a horizontal reference line at `R = 1` alongside a sensitivity overlay if generation-interval uncertainty is material.
 

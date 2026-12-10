@@ -1,6 +1,6 @@
 ---
 name: delay-distribution
-description: Estimates epidemiological delay distributions (incubation period, serial interval, onset-to-event) from linelist data with double interval censoring, right truncation, right censoring, and growth-rate effects. Use when auditing delay data, specifying or verifying delay models in any language or inference method, fitting delay distributions, or reporting per Charniga et al. (2024). Do not use for time-varying reproduction number (Rt) estimation, reporting-triangle nowcasting, or forecast scoring.
+description: Estimates epidemiological delay distributions (incubation period, serial interval, onset-to-event) from linelist data with double interval censoring, right truncation, right censoring, and growth-rate effects. Use when auditing delay data, specifying or verifying delay models in any language or inference method, fitting delay distributions, or reporting per Charniga et al. (2024). Do not use for raw linelist cleaning (use linelist-data-audit), transmission pairs or multi-infector clusters (use transmission-pairs), Rt estimation, nowcasting, or forecast scoring.
 license: MIT
 ---
 

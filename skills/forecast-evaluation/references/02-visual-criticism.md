@@ -18,7 +18,8 @@ Stop if the evaluation truth cutoff or vintage filter is still undefined.
 
 ## Steps
 
-1. Plot predictive fans (100 to 200 sample trajectories where available, 50% and 90% intervals, and medians) against both data as of the origin cutoff (dashed or grey) and matured or common-vintage observations (solid black or red).
+1. Plot predictive fans following the no-median credible-ribbon and thinned trajectory-draw convention in `rt-estimation` Stage 05 against both data as of the origin cutoff (dashed or grey) and matured or common-vintage observations (solid black or red).
+   Omit trajectory draws only for quantile-only hub submissions where sample paths are unavailable.
    Mark each origin with a vertical reference line and shade periods that were still maturing at the origin.
 2. Render every fan and interval figure on both the natural scale and the `log(y + 1)` scale.
    Cap the natural vertical axis near the 90th to 99th predictive upper bound so extreme tails do not flatten the series.

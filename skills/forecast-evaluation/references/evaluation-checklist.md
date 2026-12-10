@@ -16,4 +16,4 @@ Use `✅` (complete), `🟡` (partial or caveated), or `❌` (not done), erring 
 | Subgroup slices defined strictly at origin or pre-specified (no realised-outcome slicing, `twcrps`/`twes` if extremes emphasised) | | | |
 | Fair estimator used when draw counts `m` differ, and paired differences block-bootstrapped over origins for model claims | | | |
 | Calibration reported via 50% and 90% coverage, Funk discrete bias, and Czado non-randomised PIT | | | |
-| Residual limitations and upstream handoff notes (`rt-estimation` or `nowcasting`) documented | | | |
+| Residual limitations and upstream handoff notes (`epidemic-forecasting`, `rt-estimation`, `growth-rate-estimation`, or `nowcasting`) documented | | | |

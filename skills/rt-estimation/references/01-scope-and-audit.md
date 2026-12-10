@@ -22,12 +22,13 @@ Do not write model code or read `assets/fixtures/reference/` during this stage.
 
 1. **Define the target estimand**.
    Record whether the analysis targets the instantaneous reproduction number $R_t$ (recommended for real-time tracking), the retrospective case reproduction number $R_c$, or the exponential growth rate $r_t$.
+   Route to `growth-rate-estimation` when a generation-interval-free exponential growth rate $r_t$ is the primary estimand.
    Never conflate $R_t$ with $r_t$ or with raw case ratios $C_t / C_{t-1}$.
 2. **Classify the incidence stream and time axis**.
    Identify the observation event (`infection`, `symptom_onset`, `test_specimen`, `report_date`, `hospitalisation`, or `death`).
    Confirm the time unit (daily vs weekly) and record whether counts are indexed by report date or by a reference date subject to incomplete reporting at the cutoff date $T$.
 3. **Audit upstream delay inputs**.
-   If `delay-distribution` Stage 05 outputs exist, ingest them via `references/delay-handoff-contract.md`.
+   Ingest upstream generation intervals from `transmission-pairs` Stage 05 (`gi-handoff.json`) and clinical or reporting delays from `delay-distribution` Stage 05 via `references/delay-handoff-contract.md`.
    Record the generation-interval (GI) source (`literature`, `SI_proxy_with_variance_caveat`, or `infection_time_pairs`), its maximum lag $L$, and confirm day-0 mass is zero (`g_0 = 0`, lags `1..L`, summing to `1`).
    Record the infection-to-observation delay PMF (`w_0..w_{L_w-1}`, lag-0-first, summing to `1`) and note whether it combines multiple delays (e.g. incubation plus onset-to-report).
    If counts are indexed by reference date near cutoff $T$, record the reporting-delay CDF $F_{\text{rep}}(T - t)$ or ingest completed-count draws from `nowcasting` Stage 05.

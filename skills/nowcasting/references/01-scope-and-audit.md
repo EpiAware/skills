@@ -3,6 +3,7 @@
 ## Entry Gate
 
 Confirm the user's goal is real-time nowcasting of incomplete surveillance counts by reference date.
+Route raw uncleaned case linelists to `linelist-data-audit` before building the reporting triangle.
 Create `nowcast-analysis-log.md` in the user's project if it does not exist.
 
 ## Steps

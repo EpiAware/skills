@@ -32,5 +32,5 @@ If the user asks only to verify pair code (Stage 03) or audit reporting (Stage 0
 ## Hard Guardrails
 
 - Never inspect `assets/fixtures/reference/tier2/` before committing blind Stage 03 estimates to `transmission-pairs-analysis-log.md`.
-- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `5ce890cc194cce3b00ecf2890cf1aeb48e9f83c3da3c1a3714bfa15db6ed1282`).
+- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `dfc9fb3818e3df0d0de0445c769ca3ed1d115a9a12286fd2d0a00152930e5a83`).
 - Never discard, clamp, or re-order negative serial intervals by onset date, and never force a language or inference package on the user.

@@ -16,7 +16,8 @@ Verify that `workflow-log.md` records completed Stage 1 modular DAGs and Stage 2
    Use domain-informed priors (widened appropriately across pathogens) or weakly informative regularising priors; avoid flat uniform priors in multi-parameter models.
    Simulate synthetic trajectories from the prior before viewing real data and inspect visual prior predictive overlays ([Gabry et al. 2019](https://doi.org/10.1111/rssa.12378)) to verify realistic epidemic scales and catch prior-data conflict early.
 3. **Validate computation before fitting real data**.
-   Test parameter recovery on known synthetic scenarios ([Bouman et al. 2024](https://doi.org/10.1371/journal.pcbi.1011575)) and delegate single-domain submodels to their canonical verification fixtures in `delay-distribution`, `nowcasting`, or `rt-estimation`.
+   Test parameter recovery on known synthetic scenarios ([Bouman et al. 2024](https://doi.org/10.1371/journal.pcbi.1011575)).
+   Delegate single-domain submodels to their canonical verification fixtures in `linelist-data-audit`, `delay-distribution`, `transmission-pairs`, `nowcasting`, `growth-rate-estimation`, `rt-estimation`, `severity-estimation`, `epidemic-forecasting`, or `forecast-evaluation`.
    For newly composed joint submodels, run simulation-based calibration (SBC) rank checks ([Talts et al. 2018](https://arxiv.org/abs/1804.06788)) to verify unbiased posterior computation across prior draws.
    Diagnose poor mixing via non-centred reparameterisation, submodel inspection, or multi-chain multimodality checks before touching real outbreak data.
 4. **Critique fitted models via predictive checks, identifiability, and conflict detection**.

@@ -22,7 +22,7 @@ Consult [modelling-pitfalls.md](modelling-pitfalls.md) when diagnosing tail inst
    - Fit every candidate family declared in Stage 02 using the verified delay module.
    - Where right truncation applies, fit both the truncation-adjusted model and an unadjusted doubly interval-censored comparator so both can be reported per Charniga Table 2.
    - Fit planned subgroup or hierarchical models jointly where sample size supports them.
-     For multiple-infector serial intervals, run a sensitivity fit restricting to high-confidence pairs (Charniga Table 3).
+     Route multiple-infector serial-interval clusters and high-confidence-pair sensitivity fits to `transmission-pairs`.
 3. **Audit convergence and scaling diagnostics**.
    - **Bayesian MCMC**: check $\hat{R} < 1.05$ (target `< 1.01`), bulk and tail ESS (`>= 400`), divergent transitions (`0`, or investigate and reparameterise via non-centred / log-mean-log-shape transforms), E-BFMI, and visual trace plots.
    - **Frequentist MLE**: check optimiser convergence flags, positive-definite Hessian at the optimum, and agreement from multiple dispersed starting points.
