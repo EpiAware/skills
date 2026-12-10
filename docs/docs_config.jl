@@ -232,6 +232,7 @@ const BENCHMARK_PAGES = Pair{String, Any}[]
 const PACKAGE_SECTIONS = Pair{String, Any}[
     "Skills" => [
         "Overview" => "skills/index.md",
+        "Modelling workflow" => "skills/modelling-workflow.md",
         "Linelist data audit" => "skills/linelist-data-audit.md",
         "Delay distributions" => "skills/delay-distribution.md",
         "Transmission pairs" => "skills/transmission-pairs.md",

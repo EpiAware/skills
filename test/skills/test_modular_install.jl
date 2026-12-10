@@ -11,6 +11,7 @@
     expected_skills = Set(
         [
             "linelist-data-audit",
+            "modelling-workflow",
             "delay-distribution",
             "rt-estimation",
             "nowcasting",
@@ -38,7 +39,7 @@
     @test bundle["source"] == "./"
     @test haskey(bundle, "version")
     @test haskey(bundle, "author")
-    @test Set(string.(bundle["skills"])) == Set("./skills/" .* collect(res.checked_skills))
+    @test Set(string.(bundle["skills"])) == Set("./skills/" .* collect(installed_skills))
 
     for skill in expected_skills
         @test haskey(plugins, skill)
