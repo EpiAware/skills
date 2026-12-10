@@ -112,20 +112,22 @@ for (fx in manifest$fixtures) {
   passed <- ok_ab && ok_ac
   detail <- sprintf("Tier1 delta_ll err=(%.2e, %.2e)", abs((lla - llb) - ref_ab), abs((lla - llc) - ref_ac))
 
-  # Cross-check primarycensored::pprimarycensored on C1 if installed.
-  if (fid == "C1_dic_daily_short" && has_primarycensored) {
-    pc_pmf <- primarycensored::dprimarycensored(
-      0:8,
-      pdist = plnorm,
-      meanlog = t1$eval_points$theta_a$params$meanlog,
-      sdlog = t1$eval_points$theta_a$params$sdlog,
-      pwindow = 1,
-      swindow = 1,
-      D = Inf
-    )
-    ok_pc <- max(abs(pc_pmf - t1$canonical_checks_at_theta_a$pmf)) < 1e-6
-    passed <- passed && ok_pc
-    detail <- paste0(detail, sprintf("; primarycensored PMF max_err=%.2e", max(abs(pc_pmf - t1$canonical_checks_at_theta_a$pmf))))
+  # Cross-check primarycensored::dprimarycensored on C1 if installed, and always run base-R Tier 2 + negative control.
+  if (fid == "C1_dic_daily_short") {
+    if (has_primarycensored) {
+      pc_pmf <- primarycensored::dprimarycensored(
+        0:8,
+        pdist = plnorm,
+        meanlog = t1$eval_points$theta_a$params$meanlog,
+        sdlog = t1$eval_points$theta_a$params$sdlog,
+        pwindow = 1,
+        swindow = 1,
+        D = Inf
+      )
+      ok_pc <- max(abs(pc_pmf - t1$canonical_checks_at_theta_a$pmf)) < 1e-6
+      passed <- passed && ok_pc
+      detail <- paste0(detail, sprintf("; primarycensored PMF max_err=%.2e", max(abs(pc_pmf - t1$canonical_checks_at_theta_a$pmf))))
+    }
 
     # Tier 2 MLE via stats::optim.
     fit <- optim(c(0.0, log(0.8)), function(par) {

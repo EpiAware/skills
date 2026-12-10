@@ -1,5 +1,7 @@
 #!/usr/bin/env Rscript
-Sys.setenv(PATH = paste("/usr/local/bin:/usr/bin:/bin", Sys.getenv("PATH"), sep = ":"))
+if (.Platform$OS.type == "unix") {
+  Sys.setenv(PATH = paste("/usr/local/bin:/usr/bin:/bin", Sys.getenv("PATH"), sep = ":"))
+}
 suppressPackageStartupMessages({
   library(jsonlite)
   library(cmdstanr)

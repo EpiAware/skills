@@ -81,9 +81,10 @@
         @test occursin("Rscript", txt)
     end
 
-    @testset "Standalone Julia user verification suite (all 17 fixtures + negative controls)" begin
+    @testset "Standalone Julia user verification suite and runner formatter" begin
         # Verify standalone script never imports internal EpiAwareSkills fixture generators.
         script_path = joinpath(xl_dir, "julia", "verify_julia_fixtures.jl")
+        runner_path = joinpath(xl_dir, "run_matrix.jl")
         src_txt = read(script_path, String)
         @test !occursin("EpiAwareSkills", src_txt)
         @test !occursin("DelayDistributionFixtures", src_txt)
@@ -91,10 +92,23 @@
         @test !occursin("NowcastingFixtures", src_txt)
         @test !occursin("ForecastEvaluationFixtures", src_txt)
 
-        # Execute under root `--project=.` just as a standalone skill user does.
-        cmd = `$(Base.julia_cmd()) --project=$root $script_path $root`
-        raw = read(cmd, String)
-        results = EpiAwareSkills.JSON.parse(raw)
+        # Single subprocess using the active Pkg.test() sandbox load path + root Project.toml
+        # so downgrade-compat and fresh CI runners resolve without a second cold Julia start.
+        proj = isfile(joinpath(root, "Manifest.toml")) ? root : Base.active_project()
+        snippet = """
+        include($(repr(runner_path)))
+        res = run_cross_language_matrix($(repr(root)); languages = ["julia"])
+        md = format_matrix_markdown(res)
+        println(JSON.json(Dict("results" => res, "markdown" => md)))
+        """
+        cmd = addenv(
+            `$(Base.julia_cmd()) --project=$proj -e $snippet`,
+            "JULIA_LOAD_PATH" => join([proj, Base.active_project(), "@stdlib"], Sys.iswindows() ? ";" : ":"),
+        )
+        payload = EpiAwareSkills.JSON.parse(read(cmd, String))
+        results = payload["results"]
+        md = string(payload["markdown"])
+
         @test results isa AbstractVector
         @test length(results) >= 17
 
@@ -128,20 +142,7 @@
         for r in results
             @test r["passed"] === true
         end
-    end
 
-    @testset "Runner markdown matrix formatter" begin
-        runner_path = joinpath(xl_dir, "run_matrix.jl")
-        snippet = """
-        include($(repr(runner_path)))
-        sample = [
-            Dict("language" => "julia", "domain" => "delay-distribution", "fixture" => "C1_dic_daily_short", "kind" => "positive", "passed" => true, "detail" => "ok"),
-            Dict("language" => "r", "domain" => "delay-distribution", "fixture" => "C1_dic_daily_short", "kind" => "negative_control", "passed" => true, "detail" => "midpoint rejected"),
-        ]
-        print(format_matrix_markdown(sample))
-        """
-        cmd = `$(Base.julia_cmd()) --project=$root -e $snippet`
-        md = read(cmd, String)
         @test occursin("| Language | Domain | Fixture | Kind | Status | Detail |", md)
         @test occursin("C1_dic_daily_short", md)
         @test occursin("PASS", md)

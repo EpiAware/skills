@@ -41,6 +41,8 @@ model {
       log_p_interval = log_diff_exp(log_p_hi, log_p_lo);
     }
     if (is_truncated == 1) {
+      // Conditional-on-latent-p_time truncation (accurate for daily w_P = 1 on C4;
+      // wide w_P near cutoff T requires marginal primary-censored CDF F_PC(T - P_L)).
       real log_denom = lognormal_lcdf(obs_cutoff[i] - p_time[i] | meanlog, sdlog);
       target += log_p_interval - log_denom;
     } else {
