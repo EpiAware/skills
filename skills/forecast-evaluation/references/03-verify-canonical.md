@@ -44,7 +44,7 @@ Run `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and record the pass 
    - Check `es` with `d = 1` equals `crps`.
    - Check `crps` of a point mass at `x` equals `|x - y|`.
    - Check `vs(X + c, y + c) == vs(X, y)` while `es(X + c, y)` changes.
-   - Check `WIS` with normalisation `(K + 0.5)^(-1)` and median weight `0.5` approaches `crps` as `K` increases.
+   - Check `WIS` with normalisation `(K + 0.5)^(-1)` and median weight `0.5` approaches `crps` as `K` increases on equally spaced quantile levels `tau_j = j / (2K + 2)` (standard hub levels do not converge to `crps`).
    - Check the collective relative score of the baseline against itself equals `1.0`.
 
 ## Exit Gate

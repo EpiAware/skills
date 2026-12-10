@@ -20,6 +20,7 @@ All scoring rules below follow the lower-is-better (negative orientation) conven
   ```
 
   WIS has no EDF/fair distinction and reduces to $|y - q_{0.5}|$ when $K = 0$.
+  WIS approaches CRPS as $K$ increases only on equally spaced quantile levels $\tau_j = j / (2K + 2)$, not on standard hub interval sets.
 
 ## Multivariate Trajectory Scores (`d × m` matrix $X$, vector $y$)
 
