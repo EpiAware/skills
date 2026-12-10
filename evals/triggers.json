@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "description": "Stratified trigger evaluation prompts across all seven shipped EpiAware skills, split 60/40 into development (dev) and held-out test (test) partitions with high-confusion boundary coverage.",
+  "description": "Stratified trigger evaluation prompts across all 13 shipped EpiAware skills, split 60/40 into development (dev) and held-out test (test) partitions with high-confusion boundary coverage.",
   "target_skills": [
     "delay-distribution",
     "rt-estimation",
@@ -8,7 +8,13 @@
     "forecast-evaluation",
     "epiaware-packages",
     "epiaware-contributing",
-    "julia-workflow"
+    "julia-workflow",
+    "modelling-workflow",
+    "linelist-data-audit",
+    "epidemic-forecasting",
+    "transmission-pairs",
+    "growth-rate-estimation",
+    "severity-estimation"
   ],
   "split_policy": {
     "dev_fraction": 0.6,
@@ -35,10 +41,10 @@
       "skill": "delay-distribution",
       "partition": "dev",
       "should_trigger": true,
-      "category": "serial-interval-audit",
-      "prompt": "Audit a draft manuscript's serial interval estimation table against Charniga et al. (2024) where several transmission pairs have negative observed intervals.",
+      "category": "delay-reporting-audit",
+      "prompt": "Audit a draft manuscript's symptom-onset-to-hospitalisation delay table against Charniga et al. (2024) Table 2 for missing censoring, truncation, and sample-size reporting items.",
       "expected_alternative": null,
-      "rationale": "Requests a Charniga et al. (2024) delay reporting audit covering signed serial intervals."
+      "rationale": "Requests a Charniga et al. (2024) single-delay reporting audit for an epidemiological linelist delay."
     },
     {
       "id": "dd-dev-pos-03",
@@ -719,6 +725,606 @@
       "prompt": "Help me install Julia with juliaup and isolate my local --project=. environment for a personal data analysis script.",
       "expected_alternative": "julia-workflow",
       "rationale": "General Julia installation and environment setup without EpiAware package development."
+    },
+    {
+      "id": "mw-dev-pos-01",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "compositional-dag-design",
+      "prompt": "Design an end-to-end outbreak analysis integrating daily cases, hospital admissions, and deaths with explicit process versus observation DAG modularisation following Abbott et al. (2026).",
+      "expected_alternative": null,
+      "rationale": "Directly requests multi-component compositional infectious disease modelling orchestration."
+    },
+    {
+      "id": "mw-dev-pos-02",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "inference-selection-and-validation",
+      "prompt": "Help me structure an iterative multi-stream epidemic modelling workflow choosing between simulation-based calibration, Laplace, variational inference, and NUTS across linked components.",
+      "expected_alternative": null,
+      "rationale": "Matches modelling-workflow inference selection, validation, and multi-stream composition."
+    },
+    {
+      "id": "mw-dev-pos-03",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "multi-skill-handoff-plan",
+      "prompt": "Plan a staged real-time outbreak pipeline that coordinates raw linelist auditing, delay estimation, reporting-triangle nowcasting, and four-week forecasting via file contracts.",
+      "expected_alternative": null,
+      "rationale": "Requests orchestrating multiple domain skills into one end-to-end outbreak pipeline."
+    },
+    {
+      "id": "mw-dev-neg-01",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay-distribution",
+      "prompt": "Fit a doubly interval-censored gamma distribution in R to a single symptom-onset-to-admission linelist with right truncation.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Standalone single-delay fitting belongs directly to delay-distribution rather than the orchestrator."
+    },
+    {
+      "id": "mw-dev-neg-02",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast incomplete hospital admissions for the last ten days from a single daily reporting triangle by onset date and reporting lag.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Standalone reporting-triangle nowcasting is explicitly excluded by modelling-workflow."
+    },
+    {
+      "id": "mw-dev-neg-03",
+      "skill": "modelling-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Estimate daily instantaneous Rt in Stan from one confirmed case time series with a fixed generation interval and reporting delay.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Standalone single-stream Rt estimation belongs to rt-estimation."
+    },
+    {
+      "id": "mw-test-pos-01",
+      "skill": "modelling-workflow",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "multi-source-integration",
+      "prompt": "Combine wastewater viral concentration measurements with daily hospitalisations under one shared latent-infection process and document iterative model expansion checks.",
+      "expected_alternative": null,
+      "rationale": "Integrates multiple surveillance streams under shared process versus observation modularisation."
+    },
+    {
+      "id": "mw-test-pos-02",
+      "skill": "modelling-workflow",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "workflow-architecture-audit",
+      "prompt": "Audit our team's multi-component outbreak modelling pipeline to separate latent transmission dynamics from observation sub-models and verify inter-skill handoff artefacts.",
+      "expected_alternative": null,
+      "rationale": "Directly targets compositional workflow architecture and cross-skill handoff discipline."
+    },
+    {
+      "id": "mw-test-neg-01",
+      "skill": "modelling-workflow",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-forecast-evaluation",
+      "prompt": "Compare submitted epidemic forecast quantiles from five hubs using weighted interval score and Czado PIT calibration histograms.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Standalone forecast scoring belongs to forecast-evaluation rather than modelling-workflow."
+    },
+    {
+      "id": "mw-test-neg-02",
+      "skill": "modelling-workflow",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-dag",
+      "prompt": "Design an Apache Airflow DAG to orchestrate nightly dbt SQL transformations and Snowflake warehouse backfills for e-commerce orders.",
+      "expected_alternative": "none",
+      "rationale": "Uses DAG and workflow vocabulary but is non-epidemiological data engineering."
+    },
+    {
+      "id": "la-dev-pos-01",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "duplicates-vintages-date-order",
+      "prompt": "Audit a raw CSV outbreak linelist before modelling to resolve exact duplicates, amended weekly vintages, and impossible symptom-onset-after-death records.",
+      "expected_alternative": null,
+      "rationale": "Directly matches pre-modelling linelist defect auditing, duplicate/vintage resolution, and date-order checks."
+    },
+    {
+      "id": "la-dev-pos-02",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "heaping-timestamps-anonymisation",
+      "prompt": "Check a surveillance extract for Monday date heaping, mixed UTC and local offset timestamps, and k-anonymity quasi-identifier risks before sharing it with collaborators.",
+      "expected_alternative": null,
+      "rationale": "Directly covers timestamp precision, date heaping, and privacy anonymisation prior to sharing."
+    },
+    {
+      "id": "la-dev-pos-03",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "informative-missingness-ledger",
+      "prompt": "Separate informatively missing exposure dates from right-truncated recent cases in an active outbreak linelist and emit a deterministic cleaning ledger.",
+      "expected_alternative": null,
+      "rationale": "Targets informative missingness diagnostics and cleaning ledger provenance before downstream fitting."
+    },
+    {
+      "id": "la-dev-neg-01",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay-distribution",
+      "prompt": "Fit a log-normal incubation period distribution with double interval censoring to an already audited and cleaned contact-tracing CSV.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Fitting a delay model to clean linelist data belongs to delay-distribution."
+    },
+    {
+      "id": "la-dev-neg-02",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast completed daily case counts for the most recent two weeks from a verified reporting triangle with day-of-week hazard effects.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Estimating completed counts from a reporting triangle belongs to nowcasting."
+    },
+    {
+      "id": "la-dev-neg-03",
+      "skill": "linelist-data-audit",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Estimate instantaneous Rt from a clean daily regional case series using a Negative Binomial renewal equation.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Fitting a renewal Rt model to cleaned aggregate counts belongs to rt-estimation."
+    },
+    {
+      "id": "la-test-pos-01",
+      "skill": "linelist-data-audit",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "cleaning-script-audit",
+      "prompt": "Review an R preprocessing script that silently drops linelist rows with negative observed delays or missing onset dates instead of logging defect flags and counts.",
+      "expected_alternative": null,
+      "rationale": "Audits silent row deletion and missing cleaning-ledger governance on raw linelist data."
+    },
+    {
+      "id": "la-test-pos-02",
+      "skill": "linelist-data-audit",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "hospital-extract-provenance",
+      "prompt": "Characterise a raw hospital admission linelist across weekly amendment snapshots, normalise timestamps to UTC, and suppress small quasi-identifier cells before handoff.",
+      "expected_alternative": null,
+      "rationale": "Covers data characterisation, vintage reconciliation, UTC normalisation, and anonymisation."
+    },
+    {
+      "id": "la-test-neg-01",
+      "skill": "linelist-data-audit",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-severity-estimation",
+      "prompt": "Estimate delay-adjusted hospital fatality ratio from an already cleaned competing-risks patient linelist with death, discharge, and censored outcomes.",
+      "expected_alternative": "severity-estimation",
+      "rationale": "Estimating HFR from cleaned competing-risks outcomes belongs to severity-estimation."
+    },
+    {
+      "id": "la-test-neg-02",
+      "skill": "linelist-data-audit",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-cleaning",
+      "prompt": "Deduplicate customer shipping addresses and normalise postcode casing in a retail CRM PostgreSQL table.",
+      "expected_alternative": "none",
+      "rationale": "General commercial database deduplication unrelated to epidemiological linelists."
+    },
+    {
+      "id": "ef-dev-pos-01",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "multi-horizon-trajectories",
+      "prompt": "Build a vintage-locked one-to-four-week-ahead probabilistic hospitalisation forecasting model in Stan that exports correlated joint horizon trajectories.",
+      "expected_alternative": null,
+      "rationale": "Directly requests multi-horizon probabilistic epidemic forecasting with vintage lock and joint trajectories."
+    },
+    {
+      "id": "ef-dev-pos-02",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "historical-vs-forward-dynamics",
+      "prompt": "Separate historical latent-incidence smoothing from damped forward Rt projection dynamics so predictive intervals widen realistically across a four-week forecast horizon.",
+      "expected_alternative": null,
+      "rationale": "Matches epidemic-forecasting historical-versus-forward separation and uncertainty widening."
+    },
+    {
+      "id": "ef-dev-pos-03",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "realtime-truncated-forecast",
+      "prompt": "Produce real-time weekly influenza case forecasts from right-truncated onset counts at the forecast origin without collapsing uncertainty via a median-nowcast plug-in.",
+      "expected_alternative": null,
+      "rationale": "Covers real-time truncated forecast origins and propagating nowcast uncertainty into future horizons."
+    },
+    {
+      "id": "ef-dev-neg-01",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-forecast-evaluation",
+      "prompt": "Score and rank four teams' submitted epidemic forecast quantile CSVs against finalised observations using WIS, CRPS, and 90% coverage.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Standalone scoring of already produced forecasts belongs to forecast-evaluation."
+    },
+    {
+      "id": "ef-dev-neg-02",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Retrospectively estimate historical Rt across last winter's completed respiratory wave with no forward projections.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Retrospective-only Rt estimation is explicitly excluded by epidemic-forecasting."
+    },
+    {
+      "id": "ef-dev-neg-03",
+      "skill": "epidemic-forecasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast completed case counts up to today's reporting cutoff from a 14-day reporting triangle without forecasting future dates.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Standalone reporting-triangle nowcasting up to the present cutoff belongs to nowcasting."
+    },
+    {
+      "id": "ef-test-pos-01",
+      "skill": "epidemic-forecasting",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "forecast-model-verification",
+      "prompt": "Verify a Python renewal-based probabilistic epidemic forecasting pipeline against turning-point and overdispersed multi-horizon benchmarks before hub submission.",
+      "expected_alternative": null,
+      "rationale": "Targets Stage 03 verification and diagnostics for a probabilistic epidemic forecasting model."
+    },
+    {
+      "id": "ef-test-pos-02",
+      "skill": "epidemic-forecasting",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "forecast-pipeline-audit",
+      "prompt": "Audit a weekly respiratory hospitalisation forecast workflow for vintage-date leakage, independent marginal sampling across horizons, and Poisson overconfidence.",
+      "expected_alternative": null,
+      "rationale": "Directly matches epidemic-forecasting audit criteria on vintage discipline and joint horizons."
+    },
+    {
+      "id": "ef-test-neg-01",
+      "skill": "epidemic-forecasting",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-growth-rate",
+      "prompt": "Estimate the current exponential epidemic growth rate r(t) and doubling time from the past 30 days of confirmed counts without projecting future weeks.",
+      "expected_alternative": "growth-rate-estimation",
+      "rationale": "Estimating current growth rate and doubling time belongs to growth-rate-estimation."
+    },
+    {
+      "id": "ef-test-neg-02",
+      "skill": "epidemic-forecasting",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-forecast",
+      "prompt": "Forecast hourly regional electricity grid load 72 hours ahead using seasonal state-space smoothing in statsmodels.",
+      "expected_alternative": "none",
+      "rationale": "Non-epidemiological energy demand time-series forecasting."
+    },
+    {
+      "id": "tp-dev-pos-01",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "signed-serial-interval-pairs",
+      "prompt": "Estimate the serial interval distribution from contact-tracing infector-infectee pairs with double interval censoring and negative observed onset differences.",
+      "expected_alternative": null,
+      "rationale": "Directly requests transmission-pair serial interval estimation with negative intervals."
+    },
+    {
+      "id": "tp-dev-pos-02",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "ambiguous-clusters-presymptomatic",
+      "prompt": "Analyse household contact-tracing clusters with two to three candidate infectors per case and direction uncertainty to estimate the presymptomatic transmission fraction.",
+      "expected_alternative": null,
+      "rationale": "Directly targets multi-infector ambiguity, direction uncertainty, and presymptomatic fractions."
+    },
+    {
+      "id": "tp-dev-pos-03",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "joint-gi-from-si-and-ip",
+      "prompt": "Derive an intrinsic generation-interval distribution jointly from linked incubation-period and directed serial-interval pair records and export a 1-indexed PMF for Rt modelling.",
+      "expected_alternative": null,
+      "rationale": "Covers joint GI deconvolution from SI and incubation data plus GI handoff for Rt estimation."
+    },
+    {
+      "id": "tp-dev-neg-01",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay-distribution",
+      "prompt": "Estimate the symptom-onset-to-hospitalisation delay distribution from an individual-patient surveillance linelist with single-event censoring.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Single-delay individual linelist estimation belongs to delay-distribution rather than transmission-pairs."
+    },
+    {
+      "id": "tp-dev-neg-02",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Estimate time-varying Rt from daily regional incidence counts using a known fixed discrete generation-interval PMF.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Uses a fixed generation interval as input to Rt estimation rather than estimating GI from pairs."
+    },
+    {
+      "id": "tp-dev-neg-03",
+      "skill": "transmission-pairs",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast incomplete recent counts from a surveillance reporting triangle stratified by specimen date and report lag.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Reporting-triangle nowcasting is unrelated to transmission pairs."
+    },
+    {
+      "id": "tp-test-pos-01",
+      "skill": "transmission-pairs",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "pair-analysis-audit",
+      "prompt": "Audit a contact-tracing analysis that discarded negative serial intervals and substituted empirical serial-interval variance directly for generation-interval variance.",
+      "expected_alternative": null,
+      "rationale": "Directly checks classic transmission-pair pitfalls including negative-SI truncation and SI-for-GI substitution."
+    },
+    {
+      "id": "tp-test-pos-02",
+      "skill": "transmission-pairs",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "cluster-likelihood-verification",
+      "prompt": "Verify a Stan transmission-cluster likelihood over ambiguous infector assignments against canonical signed-pair and joint-GI benchmarks before running on outbreak clusters.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 verification of transmission-pair and multi-infector cluster models."
+    },
+    {
+      "id": "tp-test-neg-01",
+      "skill": "transmission-pairs",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-linelist-audit",
+      "prompt": "Audit a raw outbreak CSV for duplicate patient IDs, amended weekly snapshots, and mixed timezone strings before any statistical modelling.",
+      "expected_alternative": "linelist-data-audit",
+      "rationale": "Pre-modelling raw CSV defect auditing belongs to linelist-data-audit."
+    },
+    {
+      "id": "tp-test-neg-02",
+      "skill": "transmission-pairs",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-graph",
+      "prompt": "Compute directed influence weights between user pairs in an online social network retweet graph using NetworkX.",
+      "expected_alternative": "none",
+      "rationale": "Non-epidemiological social-network pair graph analysis."
+    },
+    {
+      "id": "gr-dev-pos-01",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "overdispersed-growth-smoother",
+      "prompt": "Estimate time-varying epidemic growth rate r(t) and doubling or halving times from an overdispersed daily case series using a Negative Binomial spline smoother in R.",
+      "expected_alternative": null,
+      "rationale": "Directly requests overdispersed epidemic growth rate r(t) and doubling-time estimation."
+    },
+    {
+      "id": "gr-dev-pos-02",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "wallinga-lipsitch-conversion",
+      "prompt": "Convert posterior draws of epidemic growth rate r(t) into reproduction numbers R(t) using discrete Wallinga-Lipsitch inversion with an empirical non-Gamma generation-interval PMF.",
+      "expected_alternative": null,
+      "rationale": "Directly matches discrete Wallinga-Lipsitch r(t)-to-R(t) conversion in growth-rate-estimation."
+    },
+    {
+      "id": "gr-dev-pos-03",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "realtime-truncated-growth",
+      "prompt": "Adjust a real-time epidemic growth-rate smoother for incomplete recent reporting days near the cutoff so r(t) does not collapse downward artificially.",
+      "expected_alternative": null,
+      "rationale": "Directly addresses real-time right-truncation bias in growth-rate estimation."
+    },
+    {
+      "id": "gr-dev-neg-01",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Fit a full renewal-equation latent-infection Rt model with observation-delay convolution and day-of-week reporting effects in Stan.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Full renewal-equation Rt modelling with observation-delay convolution is explicitly routed to rt-estimation."
+    },
+    {
+      "id": "gr-dev-neg-02",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast completed daily hospital admissions from an incomplete reporting triangle indexed by onset date and reporting delay.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Reporting-triangle nowcasting of completed counts belongs to nowcasting."
+    },
+    {
+      "id": "gr-dev-neg-03",
+      "skill": "growth-rate-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-transmission-pairs",
+      "prompt": "Estimate the generation-interval distribution from contact-tracing infector-infectee pairs with negative serial intervals.",
+      "expected_alternative": "transmission-pairs",
+      "rationale": "Estimating generation intervals from transmission pairs belongs to transmission-pairs."
+    },
+    {
+      "id": "gr-test-pos-01",
+      "skill": "growth-rate-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "growth-dashboard-audit",
+      "prompt": "Audit a surveillance dashboard that estimates daily epidemic growth rates from raw log ratios of adjacent counts and reports Poisson confidence intervals.",
+      "expected_alternative": null,
+      "rationale": "Targets classic growth-rate-estimation failure modes (raw log ratios and Poisson under-coverage)."
+    },
+    {
+      "id": "gr-test-pos-02",
+      "skill": "growth-rate-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "zero-crossing-doubling-time",
+      "prompt": "Verify a Python growth-rate smoother across a peak where r(t) crosses zero so doubling-time uncertainty intervals handle the pole at zero cleanly.",
+      "expected_alternative": null,
+      "rationale": "Matches growth-rate-estimation verification and zero-crossing doubling-time reporting."
+    },
+    {
+      "id": "gr-test-neg-01",
+      "skill": "growth-rate-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epidemic-forecasting",
+      "prompt": "Generate four-week-ahead probabilistic hospitalisation forecast trajectories with vintage-locked origin dates for a forecasting hub.",
+      "expected_alternative": "epidemic-forecasting",
+      "rationale": "Multi-horizon probabilistic forecasting belongs to epidemic-forecasting."
+    },
+    {
+      "id": "gr-test-neg-02",
+      "skill": "growth-rate-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-growth",
+      "prompt": "Calculate quarterly compound annual revenue growth rate and net dollar retention for SaaS enterprise cohorts in SQL.",
+      "expected_alternative": "none",
+      "rationale": "Uses growth-rate terminology for financial cohort analytics unrelated to epidemiology."
+    },
+    {
+      "id": "se-dev-pos-01",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "delay-adjusted-aggregate-cfr",
+      "prompt": "Estimate the delay-adjusted case fatality ratio (CFR) from growing-outbreak daily case and death series using a known onset-to-death delay PMF.",
+      "expected_alternative": null,
+      "rationale": "Directly requests delay-adjusted aggregate CFR estimation during an expanding outbreak."
+    },
+    {
+      "id": "se-dev-pos-02",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "competing-risks-linelist-hfr",
+      "prompt": "Fit a competing-risks mixture-cure model to a primary-ascertained hospital linelist with death, discharge, and right-censored ongoing stays to estimate HFR.",
+      "expected_alternative": null,
+      "rationale": "Directly requests competing-risks right-censored linelist HFR estimation."
+    },
+    {
+      "id": "se-dev-pos-03",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "age-stratified-sparse-ifr",
+      "prompt": "Estimate age-stratified infection fatality ratios (IFR) and relative severity ratios across four age bands with sparse younger-age deaths in Stan.",
+      "expected_alternative": null,
+      "rationale": "Covers stratified severity estimation with sparse younger-age strata."
+    },
+    {
+      "id": "se-dev-neg-01",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay-distribution",
+      "prompt": "Estimate the symptom-onset-to-death delay distribution itself from linelist date windows with double interval censoring and right truncation.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Standalone delay-distribution estimation belongs to delay-distribution even when the secondary event is death."
+    },
+    {
+      "id": "se-dev-neg-02",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt-estimation",
+      "prompt": "Estimate time-varying reproduction number Rt from daily COVID-19 death counts using a fixed infection-to-death delay convolution.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Estimating Rt from death counts belongs to rt-estimation rather than severity-estimation."
+    },
+    {
+      "id": "se-dev-neg-03",
+      "skill": "severity-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast incomplete recent death counts by date of death from a daily reporting triangle without estimating fatality ratios.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Nowcasting incomplete death reports from a reporting triangle belongs to nowcasting."
+    },
+    {
+      "id": "se-test-pos-01",
+      "skill": "severity-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "naive-cfr-briefing-audit",
+      "prompt": "Audit a real-time outbreak briefing that reports naive cumulative deaths divided by cases and resolved deaths divided by deaths plus recoveries during rapid growth.",
+      "expected_alternative": null,
+      "rationale": "Targets both classic real-time CFR biases (D/C downward and D/(D+R) upward)."
+    },
+    {
+      "id": "se-test-pos-02",
+      "skill": "severity-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "competing-risks-verification",
+      "prompt": "Verify an R competing-risks Aalen-Johansen and parametric mixture severity estimator against canonical aggregate and linelist benchmarks before reporting HFR.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 verification of competing-risks severity estimators."
+    },
+    {
+      "id": "se-test-neg-01",
+      "skill": "severity-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-forecast-evaluation",
+      "prompt": "Score four-week-ahead probabilistic mortality forecasts from six modelling teams using CRPS, WIS, and interval coverage.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Scoring mortality forecasts belongs to forecast-evaluation rather than severity-estimation."
+    },
+    {
+      "id": "se-test-neg-02",
+      "skill": "severity-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-actuarial",
+      "prompt": "Compute Gompertz actuarial life-table mortality rates for commercial pension annuity pricing from national census tables.",
+      "expected_alternative": "none",
+      "rationale": "Actuarial pension mortality modelling unrelated to infectious disease severity estimation."
     }
   ]
 }

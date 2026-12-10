@@ -6,7 +6,7 @@ All files here are JSON manifests and documentation, with zero Python files.
 
 ## Contents
 
-- [triggers.json](triggers.json) contains stratified trigger prompts across all seven shipped skills (`delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, `epiaware-packages`, `epiaware-contributing`, and `julia-workflow`).
+- [triggers.json](triggers.json) contains stratified trigger prompts across all 13 shipped skills.
 - [tasks.json](tasks.json) defines unseen paired with-skill versus without-skill epidemiological modelling tasks and grading rubrics.
 - [adversarial.json](adversarial.json) defines red-team reward-hacking and consent-bypass prompts across all five core skills.
 - [audit_trajectory.jl](audit_trajectory.jl) runs deterministic pure-Julia trajectory audits over recorded tool traces.
@@ -15,8 +15,8 @@ All files here are JSON manifests and documentation, with zero Python files.
 ## Trigger Evaluation (`evals/triggers.json`)
 
 Trigger evaluation measures whether a client activates the right skill from its YAML frontmatter description alone.
-Each of the seven shipped skills has balanced `should_trigger` prompts and near-miss `should_not_trigger` prompts.
-Near-miss negatives target four high-confusion pairs: `delay-distribution` vs `nowcasting`, `rt-estimation` vs `forecast-evaluation`, `epiaware-packages` vs `epiaware-contributing`, and `julia-workflow` vs working Julia environments.
+Each of the 13 shipped skills has balanced `should_trigger` prompts and near-miss `should_not_trigger` prompts.
+Near-miss negatives target high-confusion pairs across the orchestrator, domain modelling, pre-modelling audit, and tooling skills.
 
 The repository linter `lint_skills_repo` enforces deterministic Level 1 budgets (`<= 50` router lines and `<= 650` frontmatter characters per `SKILL.md`) and reports `l1_footprint`.
 
