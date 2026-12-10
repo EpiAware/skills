@@ -2,15 +2,15 @@
   "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
   "canonical_checks_at_theta_a": {
     "pmf": [
-      0.10016475420262,
+      0.100164754203,
       0.450727716956,
-      0.27109181950855,
-      0.10431078174521,
-      0.040837763629594,
-      0.017167793517827,
-      0.0077448216994787,
-      0.0037171848811612,
-      0.0018815845467375
+      0.271091819509,
+      0.104310781745,
+      0.0408377636296,
+      0.0171677935178,
+      0.00774482169948,
+      0.00371718488116,
+      0.00188158454674
     ],
     "s_grid": [
       0,
@@ -26,11 +26,11 @@
   },
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": -62.905131412861,
-    "delta_ll_a_minus_c": 467.14660550375,
-    "ll_a": -1219.034014962,
-    "ll_b": -1156.1288835492,
-    "ll_c": -1686.1806204658
+    "delta_ll_a_minus_b": -62.9051314129,
+    "delta_ll_a_minus_c": 467.146605504,
+    "ll_a": -1219.03401496,
+    "ll_b": -1156.12888355,
+    "ll_c": -1686.18062047
   },
   "eval_points": {
     "theta_a": {

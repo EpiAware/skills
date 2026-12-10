@@ -5,21 +5,21 @@
       {
         "p_lower": 0,
         "p_upper": 7,
-        "prob": 0.084307281838793,
+        "prob": 0.0843072818388,
         "s_lower": 3,
         "s_upper": 4
       },
       {
         "p_lower": 0,
         "p_upper": 1,
-        "prob": 0.88161501288044,
+        "prob": 0.88161501288,
         "s_lower": 0,
         "s_upper": 7
       },
       {
         "p_lower": 1,
         "p_upper": 5,
-        "prob": 0.20416683889659,
+        "prob": 0.204166838897,
         "s_lower": 1.5,
         "s_upper": 4.5
       }
@@ -27,11 +27,11 @@
   },
   "contains_truth": false,
   "dataset_loglik": {
-    "delta_ll_a_minus_b": 46.344009538938,
-    "delta_ll_a_minus_c": 26.557258576161,
-    "ll_a": -1323.7913196015,
-    "ll_b": -1370.1353291404,
-    "ll_c": -1350.3485781776
+    "delta_ll_a_minus_b": 46.3440095389,
+    "delta_ll_a_minus_c": 26.5572585762,
+    "ll_a": -1323.7913196,
+    "ll_b": -1370.13532914,
+    "ll_c": -1350.34857818
   },
   "eval_points": {
     "theta_a": {

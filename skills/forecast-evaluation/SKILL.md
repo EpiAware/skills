@@ -25,7 +25,7 @@ Read only one reference file at a time.
 - Visualisation gallery and plot checks: [references/visualisation-checklist.md](references/visualisation-checklist.md) (read during Stage 2)
 - Scoring formulae and pitfalls: [references/scoring-guide.md](references/scoring-guide.md) (read during Stages 3 and 4)
 - Evaluation reporting checklist: [references/evaluation-checklist.md](references/evaluation-checklist.md) (read during Stages 1 and 5)
-- Canonical static fixtures: [assets/fixtures/README.md](assets/fixtures/README.md) (read during Stage 3, verify `assets/fixtures/SHA256SUMS` digest `d7959564a0454b7c41bf42eea6afa4b0fd091c217bae8214cb5b1884a5efafd6`, then run `shasum -a 256 -c assets/fixtures/SHA256SUMS`)
+- Canonical static fixtures: [assets/fixtures/README.md](assets/fixtures/README.md) (read during Stage 3, verify `assets/fixtures/SHA256SUMS` digest `94c74d0f40df6d2927bc0d8c4fde2e9525c32b96b469557a9431a2fa102c0e6b`, then run `shasum -a 256 -c assets/fixtures/SHA256SUMS`)
 
 ## Fast-Entry Rule
 

@@ -240,8 +240,8 @@ end
         stat_F = Float64.(
             t1["tier1a_completeness"]["stationary_off_truth"]["completeness_by_horizon_0_to_D"]
         )
-        @test isapprox(sum(stat_w), 1.0; atol = 1.0e-12)
-        @test maximum(abs.(cumsum(stat_w) .- stat_F)) < 1.0e-12
+        @test isapprox(sum(stat_w), 1.0; atol = 1.0e-10)
+        @test maximum(abs.(cumsum(stat_w) .- stat_F)) < 1.0e-10
 
         toy = t1["tier1a_completeness"]["conditioned_chain_ladder_toy"]
         exact_cl = Float64.(toy["exact_conditioned_pmf"])

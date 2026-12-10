@@ -190,7 +190,7 @@ function _write_json(io::IO, val, indent::Int = 0)::Nothing
         if isnan(val) || isinf(val)
             write(io, "null")
         else
-            @printf(io, "%.14g", Float64(val))
+            @printf(io, "%.12g", Float64(val))
         end
     elseif val isa AbstractString || val isa Symbol
         write(io, _json_escape(string(val)))
