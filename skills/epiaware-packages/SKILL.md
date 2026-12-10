@@ -1,6 +1,6 @@
 ---
 name: epiaware-packages
-description: Routes users and agents to the right EpiAware Julia package, live stable documentation, and per-package extension gotchas without mirroring API tables. Use when a user opts into implementing or cross-checking epidemiological models with EpiAware Julia packages. Do not use for non-Julia stacks, method-neutral problem auditing before a user chooses EpiAware, or package-maintainer CI scaffolding (use epiaware-contributing).
+description: Routes users and agents to the right EpiAware Julia package, live documentation, and per-package extension gotchas without mirroring API tables. Use when a user opts into implementing or cross-checking epidemiological models with EpiAware Julia packages. Do not use for non-Julia stacks, method-neutral problem auditing before a user chooses EpiAware, or package-maintainer CI scaffolding (use epiaware-contributing).
 license: MIT
 ---
 
@@ -29,7 +29,7 @@ Never load all ten cards at once, and never rely on memorised legacy `EpiAware.j
 
 Follow these steps before writing package code.
 
-1. Open the package card and fetch `<site>/stable/llms.txt` (when available) or the linked `stable/` documentation page.
+1. Open the package card and fetch `<docs-root>/llms.txt` (when available) or the linked `stable/` or `dev/` documentation page.
 2. Check the installed package version in the user's project with `Pkg.status()`.
 3. Inspect live signatures with `@doc Pkg.sym`, `names(Pkg)`, or `pkgdir(Pkg)` instead of guessing APIs.
 4. Read the installed package's `[extensions]` table in `joinpath(pkgdir(Pkg), "Project.toml")` to see which `using` triggers activate which methods.

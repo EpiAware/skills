@@ -35,7 +35,7 @@
         ),
         "references/composed-distributions.md" => (
             "ComposedDistributions.jl",
-            "https://composeddistributions.epiaware.org/stable/",
+            "https://composeddistributions.epiaware.org/dev/",
         ),
         "references/convolved-distributions.md" => (
             "ConvolvedDistributions.jl",
@@ -43,7 +43,7 @@
         ),
         "references/modified-distributions.md" => (
             "ModifiedDistributions.jl",
-            "https://modifieddistributions.epiaware.org/stable/",
+            "https://modifieddistributions.epiaware.org/dev/",
         ),
         "references/lowered-distributions.md" => (
             "LoweredDistributions.jl",
@@ -59,7 +59,7 @@
         ),
         "references/composable-recurrences.md" => (
             "ComposableRecurrences.jl",
-            "https://composablerecurrences.epiaware.org/stable/",
+            "https://composablerecurrences.epiaware.org/dev/",
         ),
         "references/composable-turing-id-models.md" => (
             "ComposableTuringIDModels.jl",

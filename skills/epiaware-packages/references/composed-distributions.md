@@ -1,6 +1,6 @@
 # `ComposedDistributions.jl`
 
-- Stable docs: `https://composeddistributions.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
+- Live docs: `https://composeddistributions.epiaware.org/dev/` (`getting-started/` and `llms.txt` when published; `stable/` is not yet deployed).
 - GitHub: `https://github.com/EpiAware/ComposedDistributions.jl` (MIT licence).
 
 ## Package Boundary

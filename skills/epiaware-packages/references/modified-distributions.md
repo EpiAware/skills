@@ -1,6 +1,6 @@
 # `ModifiedDistributions.jl`
 
-- Stable docs: `https://modifieddistributions.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
+- Live docs: `https://modifieddistributions.epiaware.org/dev/` (`getting-started/` and `llms.txt` when published; no tagged release yet).
 - GitHub: `https://github.com/EpiAware/ModifiedDistributions.jl` (MIT licence).
 
 ## Package Boundary
