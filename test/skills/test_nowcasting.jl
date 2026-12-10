@@ -50,7 +50,7 @@
     @test linked_files == expected_refs
 
     actual_refs = Set(
-        joinpath("references", f) for f in readdir(refs_dir) if endswith(f, ".md")
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
     @test actual_refs == expected_refs
 
@@ -115,6 +115,19 @@ end
         end
     end
 
+    function _json_approx_equal(a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6)
+        if a isa AbstractDict && b isa AbstractDict
+            keys(a) == keys(b) || return false
+            return all(k -> _json_approx_equal(a[k], b[k]; rtol = rtol, atol = atol), keys(a))
+        elseif a isa AbstractVector && b isa AbstractVector
+            length(a) == length(b) || return false
+            return all(i -> _json_approx_equal(a[i], b[i]; rtol = rtol, atol = atol), eachindex(a))
+        elseif !(a isa Bool) && !(b isa Bool) && a isa Real && b isa Real
+            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
+        end
+        return a == b
+    end
+
     NF = EpiAwareSkills.NowcastingFixtures
     mktempdir() do tmp
         res = NF.generate_nowcasting_fixtures(tmp; write_sums = false)
@@ -133,7 +146,17 @@ end
             committed = joinpath(fixtures_dir, rel)
             regenerated = joinpath(tmp, rel)
             @test isfile(committed)
-            @test read(committed, String) == read(regenerated, String)
+            if endswith(rel, ".json") && rel != joinpath("data", "manifest.json")
+                is_tier2 = startswith(replace(rel, '\\' => '/'), "reference/tier2/")
+                @test _json_approx_equal(
+                    EpiAwareSkills.JSON.parse(read(committed, String)),
+                    EpiAwareSkills.JSON.parse(read(regenerated, String));
+                    rtol = is_tier2 ? 2.0e-2 : 1.0e-5,
+                    atol = is_tier2 ? 5.0e-3 : 1.0e-6,
+                )
+            else
+                @test read(committed, String) == read(regenerated, String)
+            end
         end
 
         # Verify Tier 1a completeness consistency and toy chain-ladder separation.

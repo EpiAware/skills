@@ -54,7 +54,7 @@
     @test linked_files == expected_refs
 
     actual_refs = Set(
-        joinpath("references", f) for f in readdir(refs_dir) if endswith(f, ".md")
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
     @test actual_refs == expected_refs
 
