@@ -1,0 +1,50 @@
+name: Cross-language fixture verification
+
+on:
+  schedule:
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: "Comma-separated languages to run (julia, r, or julia,r)"
+        required: false
+        default: "julia,r"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Julia
+        uses: julia-actions/setup-julia@v2
+        with:
+          version: "1"
+
+      - name: Instantiate Julia project
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Setup R
+        if: contains(inputs.languages || 'julia,r', 'r')
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install R verification packages
+        if: contains(inputs.languages || 'julia,r', 'r')
+        run: |
+          Rscript -e 'install.packages(c("jsonlite", "scoringRules"), repos = "https://cloud.r-project.org")'
+
+      - name: Run cross-language matrix
+        run: |
+          LANGS="${{ inputs.languages || 'julia,r' }}"
+          julia --project=. dev/cross_language/run_matrix.jl --only="${LANGS}" | tee matrix.md
+          cat matrix.md >> "$GITHUB_STEP_SUMMARY"

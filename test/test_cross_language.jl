@@ -82,18 +82,19 @@
     end
 
     @testset "Standalone Julia user verification suite (all 17 fixtures + negative controls)" begin
-        mod = Module(:CrossLanguageJuliaSandbox)
-        Base.include(mod, joinpath(xl_dir, "julia", "verify_julia_fixtures.jl"))
-
         # Verify standalone script never imports internal EpiAwareSkills fixture generators.
-        src_txt = read(joinpath(xl_dir, "julia", "verify_julia_fixtures.jl"), String)
+        script_path = joinpath(xl_dir, "julia", "verify_julia_fixtures.jl")
+        src_txt = read(script_path, String)
         @test !occursin("EpiAwareSkills", src_txt)
         @test !occursin("DelayDistributionFixtures", src_txt)
         @test !occursin("RtEstimationFixtures", src_txt)
         @test !occursin("NowcastingFixtures", src_txt)
         @test !occursin("ForecastEvaluationFixtures", src_txt)
 
-        results = Base.invokelatest(mod.run_julia_suite, root)
+        # Execute under root `--project=.` just as a standalone skill user does.
+        cmd = `$(Base.julia_cmd()) --project=$root $script_path $root`
+        raw = read(cmd, String)
+        results = EpiAwareSkills.JSON.parse(raw)
         @test results isa AbstractVector
         @test length(results) >= 17
 
@@ -130,29 +131,20 @@
     end
 
     @testset "Runner markdown matrix formatter" begin
-        rmod = Module(:CrossLanguageRunnerSandbox)
-        Base.include(rmod, joinpath(xl_dir, "run_matrix.jl"))
+        runner_path = joinpath(xl_dir, "run_matrix.jl")
+        snippet = """
+        include($(repr(runner_path)))
         sample = [
-            Dict(
-                "language" => "julia",
-                "domain" => "delay-distribution",
-                "fixture" => "C1_dic_daily_short",
-                "kind" => "positive",
-                "passed" => true,
-                "detail" => "ok",
-            ),
-            Dict(
-                "language" => "r",
-                "domain" => "delay-distribution",
-                "fixture" => "C1_dic_daily_short",
-                "kind" => "negative_control",
-                "passed" => true,
-                "detail" => "midpoint rejected",
-            ),
+            Dict("language" => "julia", "domain" => "delay-distribution", "fixture" => "C1_dic_daily_short", "kind" => "positive", "passed" => true, "detail" => "ok"),
+            Dict("language" => "r", "domain" => "delay-distribution", "fixture" => "C1_dic_daily_short", "kind" => "negative_control", "passed" => true, "detail" => "midpoint rejected"),
         ]
-        md = Base.invokelatest(rmod.format_matrix_markdown, sample)
+        print(format_matrix_markdown(sample))
+        """
+        cmd = `$(Base.julia_cmd()) --project=$root -e $snippet`
+        md = read(cmd, String)
         @test occursin("| Language | Domain | Fixture | Kind | Status | Detail |", md)
         @test occursin("C1_dic_daily_short", md)
         @test occursin("PASS", md)
+        @test !occursin("| FAIL |", md)
     end
 end
