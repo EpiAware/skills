@@ -9,6 +9,7 @@
 
     expected_skills = Set(
         [
+            "linelist-data-audit",
             "delay-distribution",
             "rt-estimation",
             "nowcasting",
