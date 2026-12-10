@@ -36,6 +36,12 @@ res = lint_skills_repo()
 
 When updating a fixture generator, re-run the matching generator, update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `Pkg.test()` before committing.
 
+## Calibration Scripts
+
+Non-CI calibration scripts live under `dev/calibration/` and are not executed during `Pkg.test()`.
+Use `dev/calibration/delay_distribution.jl` with its isolated `dev/calibration/Project.toml` environment (`Wren.jl` NUTS) to reproduce Bayesian tolerance calibration across `C1`–`C4`, `F1e`, and `F5`.
+Use `dev/calibration/rt_estimation.jl` to reproduce multi-seed smoother calibration for `rt-estimation`.
+
 ## Fixture Generator Submodules
 
 ```@docs
