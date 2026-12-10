@@ -31,6 +31,18 @@ To run some items, filter them by file or name.
 julia --project=test -e 'using TestItemRunner; @run_package_tests filter = ti -> occursin("my_feature", ti.filename)'
 ```
 
+## Add a new skill
+
+Scaffold a new domain skill, test stub, and docs page from the template, then regenerate `.claude-plugin/marketplace.json`.
+
+```sh
+julia --project=. -e 'using EpiAwareSkills; scaffold_skill("my-domain"); sync_skill_manifests()'
+```
+
+Pass `kind = :tooling` for lightweight workflow skills.
+After rebasing onto `main`, run `julia --project=. -e 'using EpiAwareSkills; sync_skill_manifests()'` to regenerate `.claude-plugin/marketplace.json` deterministically.
+Register the new docs page under `PACKAGE_SECTIONS` in `docs/docs_config.jl` when adding a documentation entry.
+
 ## Format and pre-commit
 
 Code is formatted with [Runic](https://github.com/fredrikekre/Runic.jl), from its own environment in `test/formatter`.
