@@ -31,3 +31,7 @@ Every CSV under `data/` uses four columns: `reference_date,report_date,delay,cou
    Total-NB times multinomial models run Poisson Tier 1b and skip cell-wise NB2 Tier 1b.
 3. Fit your unmodified nowcast implementation blindly to all triggered CSVs in `data/` and commit your test script, priors, and outputs to `nowcast-analysis-log.md` and git before opening `reference/tier2/`.
 4. Verify all four Tier 2 hard criteria (monotonicity, mean WIS, covered-days count plus 90% interval width range, and active-window relative bias plus mean implied completeness error, plus explicit completeness error when $F_s$ is exposed).
+
+## Multi-Paradigm Calibration
+
+Maintainers can reproduce the 50-seed multi-paradigm calibration (empirical conditioned delay ratios, non-parametric GAM/NB, joint parametric/hazard NB, and negative controls) and Bayesian NUTS (`Wren.jl`) checks using `dev/calibration/nowcasting.jl` with `dev/calibration/Project.toml`.

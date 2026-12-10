@@ -17,9 +17,9 @@
         proj = Pkg.TOML.parsefile(proj_path)
         @test haskey(proj, "deps")
         @test haskey(proj["deps"], "Wren")
-        @test haskey(proj["deps"], "EpiAwareSkills")
-        @test haskey(proj, "sources")
-        @test proj["sources"]["EpiAwareSkills"]["path"] == "../.."
+        @test haskey(proj["deps"], "ADTypes")
+        @test haskey(proj["deps"], "ForwardDiff")
+        @test haskey(proj["deps"], "FlexiChains")
         @test haskey(proj, "compat")
         @test haskey(proj["compat"], "Wren")
 
