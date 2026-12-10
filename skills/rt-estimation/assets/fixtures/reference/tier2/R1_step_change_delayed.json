@@ -1,0 +1,422 @@
+{
+  "calibration": {
+    "advisory_criteria": {
+      "pre_step_near_days": [
+        29,
+        34
+      ],
+      "pre_step_near_mean_rt_advisory_min_generative": 1.3
+    },
+    "calibrated_50seed_valid_pass_rates": {
+      "ar1_eb_generative": 0.96,
+      "gp_matern32_eb_generative": 1.0,
+      "rl_cori_centred_tau7_two_step": 0.66,
+      "rw1_eb_generative": 0.98,
+      "rw2_eb_failure_breakdown_out_of_50": {
+        "crossing_time": 0,
+        "edge": 1,
+        "plateau_cov95": 7,
+        "post": 0,
+        "pre": 0,
+        "rmse": 0
+      },
+      "rw2_eb_generative": 0.84
+    },
+    "hard_criteria_generative": {
+      "crossing_time_band": [
+        34.0,
+        38.5
+      ],
+      "interior_days": [
+        10,
+        60
+      ],
+      "interior_rmse_max": 0.21,
+      "max_interval_width_ratio_vs_ref_hmc": 3.0,
+      "plateau_cov95_min": 0.8,
+      "plateau_coverage_days_excluding_step_pm5": [
+        [
+          10,
+          30
+        ],
+        [
+          42,
+          60
+        ]
+      ],
+      "post_step_days": [
+        46,
+        60
+      ],
+      "post_step_mean_rt_band": [
+        0.62,
+        0.8
+      ],
+      "pre_step_days": [
+        10,
+        30
+      ],
+      "pre_step_mean_rt_band": [
+        1.46,
+        1.66
+      ],
+      "requires_full_horizon_through_T": true,
+      "requires_stage2_and_blind_commit_declaration": true,
+      "right_edge_days": [
+        66,
+        75
+      ],
+      "right_edge_mean_rt_band": [
+        0.48,
+        1.15
+      ],
+      "track_name": "generative_full_horizon"
+    },
+    "hard_criteria_two_step": {
+      "crossing_time_band": [
+        34.0,
+        38.5
+      ],
+      "interior_days": [
+        10,
+        58
+      ],
+      "interior_rmse_max": 0.25,
+      "masking_rule": "masked_days <= ceil(obs_delay_mean)",
+      "max_masked_right_edge_days": 9,
+      "note": "Pre-step sharpness >= 1.35 separates true deconvolution (RL+Cori) from naive mean-date shifting (6% pass) while allowing right-edge masking up to ceil(mean delay).",
+      "post_step_days": [
+        46,
+        60
+      ],
+      "post_step_mean_rt_band": [
+        0.62,
+        0.8
+      ],
+      "pre_step_days": [
+        10,
+        30
+      ],
+      "pre_step_mean_rt_band": [
+        1.46,
+        1.66
+      ],
+      "pre_step_near_days": [
+        29,
+        34
+      ],
+      "pre_step_near_mean_rt_min": 1.35,
+      "requires_midpoint_window_reindexing": true,
+      "requires_stage2_and_blind_commit_declaration": true,
+      "track_name": "two_step_deconvolution"
+    },
+    "methodology_note": "Trajectory bands calibrated across 50 seeds in dev/calibration/rt_estimation.jl using RW1, AR1, RW2, Matern-3/2 GP, non-centred HMC, and centred two-step RL+Cori rather than single MLE +/- k*SE. RW2 passes pre/post/crossing/RMSE 50/50 but clips plateau coverage on 7/50 seeds because second-order curvature penalties blur sharp step discontinuities.",
+    "negative_controls": {
+      "lag0_gi_minus1d": {
+        "diagnosis": "Shifting GI left by 1d biases plateau Rt downward by ~exp(-r) and fails Tier 1.",
+        "pass_rate_50seed_generative": 0.2,
+        "seed_2026_pre": 1.414
+      },
+      "lag0_gi_plus1d": {
+        "diagnosis": "Including lag-0 mass inside a lag-1 renewal kernel shifts mean GI by +1d and biases plateau Rt by ~exp(+r).",
+        "pass_rate_50seed_generative": 0.06,
+        "seed_2026_pre": 1.69
+      },
+      "naive_backward_subtraction": {
+        "diagnosis": "Backward delay subtraction without right-edge completeness correction creates an artificial Rt crash.",
+        "pass_rate_50seed_generative": 0.0,
+        "seed_2026_edge": 0.333
+      },
+      "naive_mean_shift": {
+        "diagnosis": "Shifting cases backward by mean delay drops the final 9 days, fails generative full-horizon, fails two-step pre-step sharpness (1.214 < 1.35), and fails Tier 1.",
+        "pass_rate_50seed_generative": 0.0,
+        "pass_rate_50seed_two_step": 0.06,
+        "seed_2026_pre_near": 1.214
+      },
+      "no_delay": {
+        "diagnosis": "Fitting directly to report dates lags Rt by ~9 days.",
+        "pass_rate_50seed_generative": 0.0,
+        "pass_rate_50seed_two_step": 0.0,
+        "seed_2026_crossing_time": 44.76,
+        "seed_2026_rmse": 0.246
+      }
+    },
+    "seed_2026_reference_estimates": {
+      "ar1_eb": {
+        "crossing_time": 36.02,
+        "edge": 0.839,
+        "plateau_cov95": 1.0,
+        "post": 0.704,
+        "pre": 1.538,
+        "rmse": 0.139
+      },
+      "gp_matern32_eb": {
+        "crossing_time": 36.58,
+        "edge": 0.844,
+        "plateau_cov95": 1.0,
+        "post": 0.698,
+        "pre": 1.532,
+        "rmse": 0.133
+      },
+      "rl_cori_centred_tau7": {
+        "crossing_time": 35.91,
+        "post": 0.726,
+        "pre": 1.6,
+        "rmse": 0.23
+      },
+      "rw1_eb": {
+        "crossing_time": 36.29,
+        "edge": 0.784,
+        "plateau_cov95": 1.0,
+        "post": 0.704,
+        "pre": 1.537,
+        "rmse": 0.134
+      },
+      "rw1_hmc": {
+        "crossing_time": 35.82,
+        "edge": 0.768,
+        "phi": 39.7,
+        "post": 0.695,
+        "pre": 1.559,
+        "rmse": 0.166
+      }
+    }
+  },
+  "id": "R1_step_change_delayed",
+  "seed": 2026,
+  "truth": {
+    "I_true": [
+      54.7605,
+      59.9742,
+      65.6844,
+      71.9382,
+      78.7874,
+      86.2887,
+      94.5043,
+      103.502,
+      113.3564,
+      124.1491,
+      135.9693,
+      148.9149,
+      163.0931,
+      178.6212,
+      195.6277,
+      214.2534,
+      234.6524,
+      256.9936,
+      281.4619,
+      308.2599,
+      337.6093,
+      369.753,
+      404.9572,
+      443.5131,
+      485.7399,
+      531.9871,
+      582.6376,
+      638.1104,
+      698.8648,
+      765.4037,
+      838.2777,
+      918.09,
+      1005.5012,
+      1101.2348,
+      1206.0833,
+      613.586,
+      666.1886,
+      693.2616,
+      677.2536,
+      632.919,
+      584.1732,
+      542.8669,
+      508.9862,
+      478.8381,
+      450.09,
+      422.3481,
+      395.9926,
+      371.2974,
+      348.2454,
+      326.6791,
+      306.447,
+      287.4981,
+      269.6851,
+      252.9654,
+      237.2854,
+      222.5825,
+      208.793,
+      195.8573,
+      183.722,
+      172.3381,
+      161.6596,
+      151.643,
+      142.2471,
+      133.4334,
+      125.1658,
+      117.4104,
+      110.1356,
+      103.3115,
+      96.9102,
+      90.9056,
+      85.273,
+      79.9894,
+      75.0332,
+      70.3841,
+      66.023
+    ],
+    "R_true": [
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      1.55,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72,
+      0.72
+    ],
+    "dow_true": null,
+    "mu_true": [
+      26.672,
+      29.2114,
+      31.9926,
+      35.0386,
+      38.3746,
+      42.0283,
+      46.0298,
+      50.4123,
+      55.212,
+      60.4688,
+      66.226,
+      72.5313,
+      79.437,
+      87.0002,
+      95.2835,
+      104.3554,
+      114.2911,
+      125.1728,
+      137.0904,
+      150.1428,
+      164.4379,
+      180.094,
+      197.2407,
+      216.02,
+      236.5872,
+      259.1126,
+      283.7827,
+      310.8017,
+      340.393,
+      372.8018,
+      408.2962,
+      447.1701,
+      489.7451,
+      536.3736,
+      587.4417,
+      642.4725,
+      693.5714,
+      732.5742,
+      758.325,
+      772.4523,
+      776.8007,
+      772.8187,
+      761.7487,
+      744.8331,
+      723.3236,
+      698.3932,
+      671.063,
+      642.1815,
+      612.438,
+      582.3848,
+      552.4581,
+      522.9949,
+      494.2485,
+      466.4025,
+      439.5835,
+      413.8726,
+      389.3153,
+      365.9297,
+      343.7129,
+      322.646,
+      302.6989,
+      283.8327,
+      266.0031,
+      249.1621,
+      233.9643,
+      219.5624,
+      205.9627,
+      193.1776,
+      181.1925,
+      169.9631,
+      159.4352,
+      149.5592,
+      140.293,
+      131.6,
+      123.4455
+    ],
+    "phi_true": 35.0
+  }
+}
