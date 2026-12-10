@@ -105,22 +105,25 @@
       "mean_crps": 66.47588567857142,
       "mean_implied_completeness_err": 0.13449924501754343,
       "mean_log1p_crps": 0.4356252213081705,
+      "mean_log1p_wis": 0.3917873283713478,
       "mean_width_90": 135.17142857142855,
       "mean_wis": 60.34725838509318,
       "min_q05_minus_observed": 1.0,
       "n_active_days": 7,
       "rel_bias": -0.41180327868852457,
-      "rel_mae": 0.41180327868852457
+      "rel_mae": 0.41180327868852457,
+      "variogram_score": 602.4247241379039,
+      "variogram_score_log1p": 8.202847007721452
     },
     "stationary_joint_nb": {
       "active_completeness_est": [
-        0.8196822966251699,
-        0.7604803884213672,
-        0.684640167813479,
-        0.5876401552460709,
-        0.4638942330138491,
-        0.3067952399475642,
-        0.11022169714616002
+        0.8196823094357395,
+        0.760480416060894,
+        0.6846402162542797,
+        0.5876402303878588,
+        0.4638943378014433,
+        0.3067953658145934,
+        0.11022178827006283
       ],
       "active_median": [
         206.0,
@@ -137,14 +140,14 @@
         121.95,
         120.0,
         98.0,
-        63.0,
+        63.95,
         62.0
       ],
       "active_q95": [
         227.0,
         204.0,
         173.0,
-        184.0,
+        183.04999999999995,
         168.0,
         147.0,
         159.0
@@ -152,18 +155,21 @@
       "coverage_50": 0.14285714285714285,
       "coverage_90": 0.2857142857142857,
       "covered_90_days": 2,
-      "energy_score": 218.95794214448688,
-      "energy_score_log1p": 1.2253082125200194,
-      "max_abs_completeness_err": 0.1885148205979113,
-      "mean_crps": 63.92111642857141,
+      "energy_score": 219.01560907158074,
+      "energy_score_log1p": 1.2257902342089286,
+      "max_abs_completeness_err": 0.1885149464649405,
+      "mean_crps": 63.940890035714276,
       "mean_implied_completeness_err": 0.09362526864272384,
-      "mean_log1p_crps": 0.36036246760186735,
-      "mean_width_90": 63.43571428571429,
-      "mean_wis": 59.987786956521745,
+      "mean_log1p_crps": 0.3605014472238127,
+      "mean_log1p_wis": 0.33421176031324845,
+      "mean_width_90": 63.16428571428571,
+      "mean_wis": 59.986350621118014,
       "min_q05_minus_observed": 14.0,
       "n_active_days": 7,
       "rel_bias": -0.34819672131147544,
-      "rel_mae": 0.34819672131147544
+      "rel_mae": 0.34819672131147544,
+      "variogram_score": 458.8872336804856,
+      "variogram_score_log1p": 2.868802324876753
     },
     "unadjusted_to_date": {
       "active_median": [
@@ -201,12 +207,15 @@
       "mean_crps": 132.85714285714286,
       "mean_implied_completeness_err": 0.5616513160505624,
       "mean_log1p_crps": 1.2803730502742436,
+      "mean_log1p_wis": 1.2803730502742436,
       "mean_width_90": 0.0,
       "mean_wis": 132.85714285714286,
       "min_q05_minus_observed": 0.0,
       "n_active_days": 7,
       "rel_bias": -0.6098360655737705,
-      "rel_mae": 0.6098360655737705
+      "rel_mae": 0.6098360655737705,
+      "variogram_score": 832.17506206371,
+      "variogram_score_log1p": 23.5511392093532
     }
   },
   "observed_to_date_active": [
@@ -265,12 +274,15 @@
       "mean_crps": 24.79148282142855,
       "mean_implied_completeness_err": 0.010237023729151093,
       "mean_log1p_crps": 0.11215110512986672,
+      "mean_log1p_wis": 0.09974997011646773,
       "mean_width_90": 77.57857142857142,
       "mean_wis": 22.057216149068324,
       "min_q05_minus_observed": 19.0,
       "n_active_days": 7,
       "rel_bias": -0.1318032786885246,
-      "rel_mae": 0.15672131147540985
+      "rel_mae": 0.15672131147540985,
+      "variogram_score": 360.5432318123496,
+      "variogram_score_log1p": 1.373669330271857
     },
     "reference_dow_chain_ladder_all": {
       "active_completeness_est": [
@@ -318,12 +330,15 @@
       "mean_crps": 27.700073249999996,
       "mean_implied_completeness_err": 0.0011682447110444325,
       "mean_log1p_crps": 0.12591506954719048,
+      "mean_log1p_wis": 0.11329023512187662,
       "mean_width_90": 281.87142857142857,
       "mean_wis": 25.069595341614907,
       "min_q05_minus_observed": 9.0,
       "n_active_days": 7,
       "rel_bias": -0.0780327868852459,
-      "rel_mae": 0.16065573770491803
+      "rel_mae": 0.16065573770491803,
+      "variogram_score": 1060.6478915132589,
+      "variogram_score_log1p": 4.460134099201119
     },
     "reference_dow_chain_ladder_pooled_raw": {
       "active_completeness_est": [
@@ -371,22 +386,25 @@
       "mean_crps": 33.492322892857125,
       "mean_implied_completeness_err": 0.010338583514614086,
       "mean_log1p_crps": 0.15185880080995004,
+      "mean_log1p_wis": 0.13537174348853473,
       "mean_width_90": 240.36428571428564,
       "mean_wis": 29.912232608695653,
       "min_q05_minus_observed": 11.0,
       "n_active_days": 7,
       "rel_bias": -0.05508196721311475,
-      "rel_mae": 0.2439344262295082
+      "rel_mae": 0.2439344262295082,
+      "variogram_score": 809.3058610521315,
+      "variogram_score_log1p": 3.208101738893757
     },
     "reference_joint_dow_nb": {
       "active_completeness_est": [
-        0.8096512049520372,
-        0.7265388609538931,
-        0.6152423487614925,
-        0.4641997374261872,
-        0.26195604443887843,
-        0.10486270413113888,
-        0.03058643113023073
+        0.8096511970235911,
+        0.7265388558291402,
+        0.6152423376157624,
+        0.4641997273486815,
+        0.2619560455069393,
+        0.10486270846330029,
+        0.030586434762589917
       ],
       "active_median": [
         214.0,
@@ -420,26 +438,29 @@
       "covered_90_days": 7,
       "energy_score": 70.3040503593727,
       "energy_score_log1p": 0.30917713255929197,
-      "max_abs_completeness_err": 0.015194983984527566,
+      "max_abs_completeness_err": 0.015194982916466704,
       "mean_crps": 19.164244642857113,
       "mean_implied_completeness_err": -0.007738886890053228,
       "mean_log1p_crps": 0.08542838204477546,
+      "mean_log1p_wis": 0.075710245515801,
       "mean_width_90": 98.57857142857142,
       "mean_wis": 16.956677639751554,
       "min_q05_minus_observed": 22.0,
       "n_active_days": 7,
       "rel_bias": -0.08163934426229508,
-      "rel_mae": 0.13278688524590163
+      "rel_mae": 0.13278688524590163,
+      "variogram_score": 305.9629474332381,
+      "variogram_score_log1p": 1.2326754561968554
     },
     "reference_nonparametric_gam_dow_nb": {
       "active_completeness_est": [
-        0.8186292577602767,
-        0.7292143104728812,
-        0.6240720705332243,
-        0.4691680766521733,
-        0.26775756165031817,
-        0.11304715746357022,
-        0.0317285875298246
+        0.8186292508934726,
+        0.7292143067598584,
+        0.6240720541452475,
+        0.46916806211747775,
+        0.2677575357878936,
+        0.11304713523318358,
+        0.03172858103951237
       ],
       "active_median": [
         211.0,
@@ -471,28 +492,138 @@
       "coverage_50": 0.7142857142857143,
       "coverage_90": 0.8571428571428571,
       "covered_90_days": 6,
-      "energy_score": 77.66338051143211,
-      "energy_score_log1p": 0.34215052929331896,
-      "max_abs_completeness_err": 0.010962370412018085,
-      "mean_crps": 20.943252642857146,
+      "energy_score": 77.67484230610572,
+      "energy_score_log1p": 0.34219569251896514,
+      "max_abs_completeness_err": 0.01096236354521396,
+      "mean_crps": 20.946358857142858,
       "mean_implied_completeness_err": -0.0016589468394313017,
-      "mean_log1p_crps": 0.09359720084855419,
+      "mean_log1p_crps": 0.09361043782209201,
+      "mean_log1p_wis": 0.08294447492630046,
       "mean_width_90": 92.86428571428571,
       "mean_wis": 18.536571739130437,
       "min_q05_minus_observed": 20.0,
       "n_active_days": 7,
       "rel_bias": -0.10426229508196722,
-      "rel_mae": 0.13967213114754098
+      "rel_mae": 0.13967213114754098,
+      "variogram_score": 314.53778873091386,
+      "variogram_score_log1p": 1.2332974544870408
     }
   },
   "seed": 6007,
+  "stationary_conjugate_baseline": {
+    "active_completeness_est": [
+      0.8352367364439949,
+      0.7718947834993447,
+      0.7007652009444627,
+      0.5964582329192926,
+      0.47107438448740635,
+      0.30481283702126294,
+      0.09803439893386565
+    ],
+    "active_median": [
+      213.0,
+      184.0,
+      138.0,
+      150.0,
+      127.0,
+      62.0,
+      89.0
+    ],
+    "active_q05": [
+      203.0,
+      172.0,
+      127.0,
+      135.0,
+      109.0,
+      45.0,
+      52.0
+    ],
+    "active_q95": [
+      224.0,
+      196.0,
+      152.0,
+      167.0,
+      148.0,
+      85.0,
+      145.0
+    ],
+    "coverage_50": 0.14285714285714285,
+    "coverage_90": 0.2857142857142857,
+    "covered_90_days": 2,
+    "delay_pmf_est": [
+      0.09803439893386565,
+      0.2067784380873973,
+      0.1662615474661434,
+      0.1253838484318862,
+      0.10430696802517014,
+      0.071129582554882,
+      0.06334195294465017,
+      0.04060247688182406,
+      0.029481690118891013,
+      0.02573343663901062,
+      0.01661282729906577,
+      0.015995282447104575,
+      0.014082297490769724,
+      0.011105737683241745,
+      0.01114951499609762
+    ],
+    "description": "Stationary conjugate Gamma(1, 0.01)-Poisson baseline using conditioned delay PMF and ComposableRecurrences.jl transpose completeness F = delay'(ones(T)).",
+    "energy_score": 259.177346749575,
+    "energy_score_log1p": 1.6324284220306782,
+    "exact_active_median": [
+      213.0,
+      183.0,
+      138.0,
+      150.0,
+      127.0,
+      62.0,
+      90.0
+    ],
+    "exact_active_q05": [
+      203.0,
+      172.0,
+      126.0,
+      135.0,
+      109.0,
+      45.0,
+      52.0
+    ],
+    "exact_active_q95": [
+      224.0,
+      196.0,
+      151.0,
+      168.0,
+      147.0,
+      84.0,
+      143.0
+    ],
+    "max_abs_completeness_err": 0.19392335606400035,
+    "mean_crps": 74.15873060714293,
+    "mean_implied_completeness_err": 0.10312768542539999,
+    "mean_log1p_crps": 0.45755918202597085,
+    "mean_log1p_wis": 0.4382107385909594,
+    "mean_width_90": 39.142857142857146,
+    "mean_wis": 71.72876273291926,
+    "min_q05_minus_observed": 25.0,
+    "n_active_days": 7,
+    "prior_rate": 0.01,
+    "prior_shape": 1.0,
+    "rel_bias": -0.36852459016393446,
+    "rel_mae": 0.3724590163934426,
+    "variogram_score": 607.3139585411578,
+    "variogram_score_log1p": 5.545040098338396
+  },
   "tier2_pass_criteria": {
+    "collective_relative_score_rule": "Average first, then normalise (bar(S)_user / bar(S)_baseline, Pohle et al. 2026) against stationary_conjugate_baseline.",
     "interval_90_width_max": 360.0,
     "interval_90_width_min": 50.0,
     "max_abs_completeness_err": 0.1,
     "max_abs_mean_implied_completeness_err": 0.07,
     "max_abs_rel_bias": 0.18,
     "max_mean_wis": 50.0,
+    "max_rel_energy_score": 0.75,
+    "max_rel_mean_crps": 0.75,
+    "max_rel_mean_wis": 0.75,
     "min_covered_days": 4,
     "monotonicity": "All predictive quantiles (including q05) >= observed_to_date on every active day.",
     "n_active_days": 7

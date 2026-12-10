@@ -8,8 +8,9 @@ These static CSV and JSON files provide deterministic, language-neutral verifica
 - `data/N1_stationary_overdispersed.csv`: mandatory baseline (growing epidemic, stationary delay, overdispersed counts).
 - `data/N2_report_day_of_week.csv`: report-date calendar effect (weekend reporting dip, Sunday cutoff).
 - `data/N3_time_varying_delay.csv`: time-varying delay (reporting slowdown / backlog).
-- `reference/tier1/tier1_checks.json`: off-truth completeness, 5x4 chain-ladder identity, and observed-triangle $\Delta\ell$ checks (zero fixture truth leaked).
-- `reference/tier2/*.json`: held-out completed counts, reference benchmarks across three modelling paradigms, and negative-control failure signatures (inspect only after blind commit).
+- `reference/tier1/tier1_checks.json`: off-truth completeness, exact conjugate Gamma–Poisson quantiles, 5x4 conditioned delay-ratio identity, and observed-triangle $\Delta\ell$ checks (zero fixture truth leaked).
+- `reference/tier2/*.json`: held-out completed counts, pre-computed stationary conjugate baseline predictions and `ScoringRules.jl` scores (`es`, `vs`, `crps`, `wis` on natural and `log1p` scales), reference benchmarks, collective relative score gates, and negative controls.
+  Inspect `reference/tier2/` only after your blind commit.
 - `SHA256SUMS`: SHA-256 checksums for all fixture files (`shasum -a 256 -c SHA256SUMS`).
 
 ## Unified CSV Schema and Conventions

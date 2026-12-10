@@ -55,9 +55,9 @@
       "completeness_last_8_days": [
         0.8757251235907467,
         0.8122592629298757,
-        0.7280318844809306,
+        0.7280318844809305,
         0.6209005535079707,
-        0.49073966409678244,
+        0.4907396640967825,
         0.34116084494123533,
         0.18288874564490287,
         0.044010975053424745
@@ -97,6 +97,47 @@
       "description": "Logit hazard beta_d from Gamma(1.5, 2.0) DIC (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
       "eta_weekend": -1.0,
       "max_delay_D": 14
+    },
+    "stationary_conjugate_off_truth": {
+      "atol": 1.0e-12,
+      "completeness": [
+        0.85,
+        0.72,
+        0.55,
+        0.35,
+        0.15
+      ],
+      "description": "Exact Gamma(alpha=1, beta=0.01)-Poisson conjugate posterior predictive remaining counts N_s - N_s(tau) ~ NegativeBinomial(alpha + N_s(tau), (beta + F_s) / (beta + 1)).",
+      "exact_q05": [
+        88.0,
+        81.0,
+        78.0,
+        67.0,
+        40.0
+      ],
+      "exact_q50": [
+        94.0,
+        90.0,
+        91.0,
+        85.0,
+        67.0
+      ],
+      "exact_q95": [
+        101.0,
+        101.0,
+        106.0,
+        108.0,
+        103.0
+      ],
+      "observed_to_date": [
+        80,
+        65,
+        50,
+        30,
+        10
+      ],
+      "prior_rate": 0.01,
+      "prior_shape": 1.0
     },
     "stationary_off_truth": {
       "atol": 1.0e-6,

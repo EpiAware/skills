@@ -5,7 +5,7 @@
 Never compute delay PMFs from raw column sums ($\sum_t n_{t,d} / \sum_{t,d'} n_{t,d'}$) or by averaging row proportions across incomplete rows.
 Recent rows only observe short delays, and during epidemic growth they contain most of the observed cases.
 Raw column sums overweight $d = 0, 1, 2$, overestimate completeness $F_s$, and cause severe under-nowcasting (`N1` negative control).
-Always condition on the available reporting horizon $T - t$ (using conditioned chain-ladder ratios, joint observed-cell likelihoods over $t + d \le T$, or mature rows $t \le T - D$ when stationary).
+Always condition on the available reporting horizon $T - t$ (using conditioned right-truncated delay ratios, joint observed-cell likelihoods over $t + d \le T$, or mature rows $t \le T - D$ when stationary).
 
 ## 2. `max_delay` Off-by-One and Beyond-`D` Tail
 

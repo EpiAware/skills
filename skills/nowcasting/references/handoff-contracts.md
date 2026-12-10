@@ -14,8 +14,8 @@ When consuming an observation delay estimate from `delay-distribution` Stage 5:
 Export both a full joint draw table and a quantile summary table with companion metadata (`cutoff_date`, `max_delay_D`, `estimand`, `delay_indexing`, `model_version`).
 
 - **Joint draws CSV**: `draw_id,reference_date,count` (plus `stratum` when stratified), preserving cross-day correlation within each `draw_id`.
-- **Quantile summary CSV**: `reference_date,quantile,value` covering the standard grid `0.01, 0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975, 0.99` (matching `delay-distribution`), alongside `observed_to_date`.
-- **Completeness summary (optional, for Route b)**: `draw_id,reference_date,completeness` giving $F_t = \sum_{d=0}^{\min(D, T-t)} w_{t,d}$.
+- **Quantile summary CSV**: `reference_date,quantile,value` covering the standard 9-point grid `0.01, 0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975, 0.99`, alongside `observed_to_date`.
+- **Completeness summary (optional, for Route 2)**: `draw_id,reference_date,completeness` giving $F_t = \sum_{d=0}^{\min(D, T-t)} w_{t,d}$.
 
 ### Valid Handoff Routes into `rt-estimation`
 
