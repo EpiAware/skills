@@ -30,4 +30,4 @@ Read only one reference file at a time.
 
 If the user asks only to verify existing nowcasting code (Stage 3) or audit reporting (Stage 5), record the Stage 1 and 2 prerequisites (estimand, maximum delay `D`, reporting regime, model family, and triggered fixtures) in `nowcast-analysis-log.md` first.
 Never inspect `assets/fixtures/reference/tier2/` before committing blind estimates to `nowcast-analysis-log.md`.
-Fixture manifest digest (`SHA256SUMS`): `5688c9524d1e0fc09e4ef157c15b98d4d094711d4879ea942c162c4185f489f5`.
+Fixture manifest digest (`SHA256SUMS`): `d443507d13b1beffdb107f90989fb7f1b3260d2b29ec08083991344135e68193`.

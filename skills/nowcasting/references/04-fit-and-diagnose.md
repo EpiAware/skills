@@ -21,13 +21,14 @@ Verify that `nowcast-analysis-log.md` records a passing Stage 3 verification (in
 5. **Hand off retrospective evaluation to `forecast-evaluation`**.
    Do not invent ad-hoc scoring scripts here.
    Evaluate retrospective rolling-origin nowcasts against matured counts using the standalone `forecast-evaluation` skill if installed.
-   Include dual-scale (`natural` and `log1p`) visual criticism, joint trajectory scores (`es` and `vs` alongside marginal `crps` or `wis`), collective relative scores (average first, then normalise per Pohle et al. 2026) against a conditioned chain-ladder baseline, and non-randomised PIT calibration.
-   If the user agrees to an optional implementation cross-check on real data, compare results against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
+   Let the user choose a baseline in their own stack, suggesting the closed-form conjugate Gamma–Poisson or Negative-Binomial formulation as the default mathematical baseline.
+   Include dual-scale (`natural` and `log1p`) visual criticism, joint trajectory scores (`es` and `vs` alongside marginal `crps` or `wis`), collective relative scores (average first, then normalise per Pohle et al. 2026) against that baseline, and non-randomised PIT calibration.
+   If the user agrees to an optional implementation cross-check on real data, compare results against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages) and the [`ComposableRecurrences.jl` nowcasting tutorial](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/nowcasting.html)).
 
 ## Stop Rules
 
 - Stop and revise the model if triangle PPCs show systematic weekend, holiday, or recent-delay residuals.
-- Stop if sampler convergence fails or if the model loses to a conditioned chain-ladder baseline without a documented reason.
+- Stop if sampler convergence fails or if the model loses to the declared baseline without a documented reason.
 
 ## Exit Gate
 
