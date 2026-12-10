@@ -43,6 +43,18 @@ julia --project=test/formatter -e 'using Pkg; Pkg.instantiate(); using Runic; ex
 Run `pre-commit install` once so the hooks run on every commit.
 `task precommit` runs them on all files.
 
+## Validate cross-client manifests
+
+`Pkg.test()` validates Antigravity manifests, the Claude Code marketplace contract, `agentskills.io` structure, and Level 1 frontmatter budgets offline.
+Run the full validator locally, including `claude plugin validate --strict` and `skills` CLI per-skill isolation smoke tests, before changing manifests or skill routers.
+
+```sh
+julia --project=. dev/validate_cross_client.jl --with-cli
+```
+
+Omit `--with-cli` to run only the offline Julia checks.
+GitHub Actions runs this check on pull requests touching `skills/`, `plugin.json`, `.agents/`, or `.claude-plugin/` via `.github/workflows/skills-validate.yaml`.
+
 ## Build the docs
 
 Run `task docs-fast`, or `JULIA_NUM_THREADS=auto julia --project=docs docs/make.jl --skip-notebooks`.
