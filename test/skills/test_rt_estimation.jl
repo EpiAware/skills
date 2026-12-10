@@ -1,5 +1,5 @@
-@testitem "rt-estimation skill, fixtures, Tier 1 invariants, and parity" begin
-    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, verify_sha256sums
+@testitem "rt-estimation skill, fixtures, Tier 1 invariants, and parity" setup = [JsonParity] begin
+    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
     const JSON = EpiAwareSkills.JSON
@@ -8,11 +8,6 @@
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
 
     @testset "Skill structure and line budgets" begin
-        res = lint_skills_repo(root)
-        @test res.ok
-        @test isempty(res.errors)
-        @test "rt-estimation" in res.checked_skills
-
         router_lines = readlines(joinpath(skill_dir, "SKILL.md"))
         @test length(router_lines) <= 50
 
@@ -27,19 +22,6 @@
             @test isfile(stage_path)
             @test length(readlines(stage_path)) <= 80
         end
-    end
-
-    function _json_approx_equal(a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6)
-        if a isa AbstractDict && b isa AbstractDict
-            keys(a) == keys(b) || return false
-            return all(k -> _json_approx_equal(a[k], b[k]; rtol = rtol, atol = atol), keys(a))
-        elseif a isa AbstractVector && b isa AbstractVector
-            length(a) == length(b) || return false
-            return all(i -> _json_approx_equal(a[i], b[i]; rtol = rtol, atol = atol), eachindex(a))
-        elseif !(a isa Bool) && !(b isa Bool) && a isa Real && b isa Real
-            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
-        end
-        return a == b
     end
 
     @testset "SHA256SUMS pin, integrity, and deterministic regeneration parity" begin

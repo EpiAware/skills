@@ -1,13 +1,8 @@
 @testitem "nowcasting skill structure, frontmatter, and links" tags = [:skills] begin
-    using EpiAwareSkills: lint_skills_repo
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
     root = pkgdir(EpiAwareSkills)
-    res = lint_skills_repo(root)
-    @test res.ok
-    @test isempty(res.errors)
-    @test "nowcasting" in res.checked_skills
-
     skill_dir = joinpath(root, "skills", "nowcasting")
     skill_md = joinpath(skill_dir, "SKILL.md")
     refs_dir = joinpath(skill_dir, "references")
@@ -16,16 +11,10 @@
     @test isdir(refs_dir)
     @test length(readlines(skill_md)) <= 50
 
-    content = read(skill_md, String)
-    fm_match = match(r"\A---\n(.*?)\n---\n"s, content)
-    @test fm_match !== nothing
-    frontmatter = fm_match.captures[1]
-
-    @test occursin(r"^name:\s*nowcasting$"m, frontmatter)
-    @test occursin(r"^license:\s*MIT$"m, frontmatter)
-    @test occursin(r"Do not use"i, frontmatter)
-    @test !occursin(r"^disable-model-invocation:"m, frontmatter)
-    @test !occursin(r"^user-invocable:"m, frontmatter)
+    fm = EpiAwareSkills._parse_frontmatter(read(skill_md, String))
+    @test fm !== nothing
+    @test get(fm, "license", "") == "MIT"
+    @test occursin(r"Do not use"i, get(fm, "description", ""))
 
     expected_refs = Set(
         [
@@ -39,16 +28,6 @@
             "references/handoff-contracts.md",
         ]
     )
-
-    linked_files = Set{String}()
-    for m in eachmatch(r"\]\((references/[^)]+)\)", content)
-        rel = m.captures[1]
-        push!(linked_files, rel)
-        @test isfile(joinpath(skill_dir, rel))
-        @test count(==('/'), rel) == 1
-    end
-    @test linked_files == expected_refs
-
     actual_refs = Set(
         "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
@@ -91,15 +70,9 @@
     @test occursin("stationary_conjugate_baseline", verify_text)
     @test occursin("2612.07524", verify_text)
     @test occursin("conjugate", lowercase(fit_text))
-
-    for (r, _, files) in walkdir(skill_dir)
-        if r != skill_dir
-            @test !("SKILL.md" in files)
-        end
-    end
 end
 
-@testitem "nowcasting fixtures deterministic parity, Tier 1, and Tier 2" tags = [:skills] begin
+@testitem "nowcasting fixtures deterministic parity, Tier 1, and Tier 2" tags = [:skills] setup = [JsonParity] begin
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test
 
@@ -133,38 +106,10 @@ end
         end
     end
 
-    function _json_approx_equal(
-            a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6, exact_ints::Bool = false
-        )
-        if a isa AbstractDict && b isa AbstractDict
-            keys(a) == keys(b) || return false
-            return all(
-                k -> _json_approx_equal(
-                    a[k], b[k]; rtol = rtol, atol = atol, exact_ints = exact_ints
-                ),
-                keys(a),
-            )
-        elseif a isa AbstractVector && b isa AbstractVector
-            length(a) == length(b) || return false
-            return all(
-                i -> _json_approx_equal(
-                    a[i], b[i]; rtol = rtol, atol = atol, exact_ints = exact_ints
-                ),
-                eachindex(a),
-            )
-        elseif a isa Bool || b isa Bool
-            return a === b
-        elseif exact_ints && a isa Integer && b isa Integer
-            return a == b
-        elseif a isa Real && b isa Real
-            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
-        end
-        return a == b
-    end
-
+    # `_json_approx_equal` provided by `JsonParity`; scope nowcasting baseline exact keys.
     function _tier2_json_approx_equal(a, b)
         (a isa AbstractDict && b isa AbstractDict) || return false
-        keys(a) == keys(b) || return false
+        Set(string.(keys(a))) == Set(string.(keys(b))) || return false
         stochastic_keys = ("reference_estimators", "negative_controls")
         baseline_exact_keys = (
             "description",
@@ -179,24 +124,29 @@ end
             "n_active_days",
         )
         return all(keys(a)) do k
-            if k in stochastic_keys
-                _json_approx_equal(a[k], b[k]; rtol = 2.0e-2, atol = 5.0e-3)
-            elseif k == "stationary_conjugate_baseline"
-                ba, bb = a[k], b[k]
-                (ba isa AbstractDict && bb isa AbstractDict && keys(ba) == keys(bb)) ||
-                    return false
+            ks = string(k)
+            if ks in stochastic_keys
+                _json_approx_equal(a[k], b[ks]; rtol = 2.0e-2, atol = 5.0e-3)
+            elseif ks == "stationary_conjugate_baseline"
+                ba, bb = a[k], b[ks]
+                (
+                    ba isa AbstractDict &&
+                        bb isa AbstractDict &&
+                        Set(string.(keys(ba))) == Set(string.(keys(bb)))
+                ) || return false
                 all(keys(ba)) do bk
-                    if bk in baseline_exact_keys
+                    bks = string(bk)
+                    if bks in baseline_exact_keys
                         _json_approx_equal(
-                            ba[bk], bb[bk]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                            ba[bk], bb[bks]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
                         )
                     else
-                        _json_approx_equal(ba[bk], bb[bk]; rtol = 2.0e-2, atol = 5.0e-3)
+                        _json_approx_equal(ba[bk], bb[bks]; rtol = 2.0e-2, atol = 5.0e-3)
                     end
                 end
             else
                 _json_approx_equal(
-                    a[k], b[k]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                    a[k], b[ks]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
                 )
             end
         end

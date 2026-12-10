@@ -86,47 +86,8 @@ function _fe_iso_date_2026(day_of_year::Int)::String
     return @sprintf("2026-%02d-%02d", m, d)
 end
 
-function _fe_all_simple(x::AbstractVector)::Bool
-    for v in x
-        (v isa Number || v isa AbstractString || v isa Bool) || return false
-    end
-    return true
-end
-
-function _fe_to_json(x, indent::Int = 0)::String
-    pad = " "^indent
-    pad2 = " "^(indent + 2)
-    if x === nothing
-        return "null"
-    elseif x isa Bool
-        return x ? "true" : "false"
-    elseif x isa Integer
-        return string(x)
-    elseif x isa AbstractFloat
-        isfinite(x) || error("Non-finite float in JSON: $x")
-        return string(round(Float64(x); sigdigits = 12))
-    elseif x isa AbstractString || x isa Symbol
-        s = replace(string(x), "\\" => "\\\\", "\"" => "\\\"", "\n" => "\\n")
-        return "\"$s\""
-    elseif x isa AbstractVector
-        isempty(x) && return "[]"
-        if _fe_all_simple(x) && length(x) <= 10
-            return "[" * join(String[_fe_to_json(v, 0) for v in x], ", ") * "]"
-        end
-        items = String[pad2 * _fe_to_json(v, indent + 2) for v in x]
-        return "[\n" * join(items, ",\n") * "\n" * pad * "]"
-    elseif x isa NamedTuple
-        ks = keys(x)
-        isempty(ks) && return "{}"
-        lines = String[
-            pad2 * _fe_to_json(string(k), 0) * ": " *
-                _fe_to_json(getproperty(x, k), indent + 2)
-                for k in ks
-        ]
-        return "{\n" * join(lines, ",\n") * "\n" * pad * "}"
-    else
-        error("Unsupported JSON type: $(typeof(x))")
-    end
+function _fe_save_json(path::AbstractString, obj)::String
+    return parentmodule(@__MODULE__)._save_json(path, obj)
 end
 
 function _fe_score_unit(X::Matrix{Float64}, y::Vector{Float64})
@@ -361,7 +322,7 @@ function _generate(fixtures_dir::AbstractString)::String
             y_c = _fe_score_unit(X_unit, y_unit_c),
         ),
     )
-    write(joinpath(t1_dir, "E0_unit_kernel.json"), _fe_to_json(t1_unit) * "\n")
+    _fe_save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
 
     # E1: Correlated vs independent trajectories and natural vs log1p scale contrast.
     rng1 = MersenneTwister(20260120)
@@ -455,9 +416,9 @@ function _generate(fixtures_dir::AbstractString)::String
         ),
         models = e1_m,
     )
-    write(
+    _fe_save_json(
         joinpath(t2_dir, "E1_correlated_trajectories_and_scale.json"),
-        _fe_to_json(e1_ref) * "\n",
+        e1_ref,
     )
 
     # E2: Collective relative scores (Pohle et al. arXiv:2612.07524) and missingness.
@@ -555,9 +516,9 @@ function _generate(fixtures_dir::AbstractString)::String
         model_partial_buggy_unmatched_ratio_nat = mean(values(e2_scores["model_partial"])) /
             mean(values(e2_scores["baseline"])),
     )
-    write(
+    _fe_save_json(
         joinpath(t2_dir, "E2_relative_scores_and_missingness.json"),
-        _fe_to_json(e2_ref) * "\n",
+        e2_ref,
     )
 
     # E3: Calibration (coverage, Funk bias, Czado non-randomised PIT) and vintage discipline.
@@ -658,9 +619,9 @@ function _generate(fixtures_dir::AbstractString)::String
             unadjusted = _fe_summarise_e3(e3_data["unadjusted"], false),
         ),
     )
-    write(
+    _fe_save_json(
         joinpath(t2_dir, "E3_calibration_and_vintage_discipline.json"),
-        _fe_to_json(e3_ref) * "\n",
+        e3_ref,
     )
 
     manifest = (
@@ -703,7 +664,7 @@ function _generate(fixtures_dir::AbstractString)::String
             ),
         ],
     )
-    write(joinpath(data_dir, "manifest.json"), _fe_to_json(manifest) * "\n")
+    _fe_save_json(joinpath(data_dir, "manifest.json"), manifest)
 
     return write_sha256sums(fixtures_dir)
 end

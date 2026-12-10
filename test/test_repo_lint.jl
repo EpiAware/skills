@@ -240,3 +240,85 @@ end
         @test any(e -> occursin("Missing top-level version in Project.toml", e), res.errors)
     end
 end
+
+@testitem "Consolidated skill-structure invariants, docs prose, and shared JSON writer" begin
+    using EpiAwarePackageTools: EpiAwarePackageTools
+    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
+    using Test: @test, @testset
+
+    root = pkgdir(EpiAwareSkills)
+
+    @testset "Portable frontmatter allowlist and one-level-deep reference links" begin
+        mktempdir() do dir
+            write(joinpath(dir, "plugin.json"), "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n")
+            mkpath(joinpath(dir, ".agents"))
+            write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
+            mkpath(joinpath(dir, ".claude-plugin"))
+            write(
+                joinpath(dir, ".claude-plugin", "marketplace.json"),
+                "{\"name\":\"demo\",\"plugins\":[]}\n",
+            )
+            sdir = joinpath(dir, "skills", "demo")
+            mkpath(joinpath(sdir, "references", "sub"))
+            write(joinpath(sdir, "references", "guide.md"), "# Guide\n\nShort guide.\n")
+            write(joinpath(sdir, "references", "orphan.md"), "# Orphan\n\nUnlinked file.\n")
+            write(joinpath(sdir, "references", "sub", "deep.md"), "# Deep\n\nNested ref.\n")
+            write(
+                joinpath(sdir, "SKILL.md"),
+                """
+                ---
+                name: demo
+                description: Demo skill for consolidated lint assertions.
+                custom-key: not-portable
+                ---
+
+                # Demo
+
+                See [guide](references\\guide.md).
+                """,
+            )
+
+            res = lint_skills_repo(dir)
+            @test !res.ok
+            @test any(e -> occursin("custom-key", e), res.errors)
+            @test any(e -> occursin("orphan.md", e), res.errors)
+            @test any(e -> occursin("deep.md", e), res.errors)
+            @test any(e -> occursin("POSIX", e) || occursin("backslash", e), res.errors)
+        end
+    end
+
+    @testset "Docs prose checks across docs/src/**/*.md" begin
+        docs_src = joinpath(root, "docs", "src")
+        generated = Set(["index.md", "release-notes.md"])
+        checked = 0
+        for (dir, dirs, files) in walkdir(docs_src)
+            filter!(d -> d != "lib" && d != ".vitepress", dirs)
+            for f in sort(files)
+                endswith(f, ".md") || continue
+                rel = replace(relpath(joinpath(dir, f), docs_src), '\\' => '/')
+                rel in generated && continue
+                checked += 1
+                EpiAwarePackageTools.test_readme_prose(joinpath(dir, f))
+            end
+        end
+        @test checked >= 10
+    end
+
+    @testset "Shared deterministic sorted-key JSON writer" begin
+        @test isdefined(EpiAwareSkills, :_save_json)
+        mktempdir() do dir
+            p1 = joinpath(dir, "a.json")
+            p2 = joinpath(dir, "b.json")
+            d1 = Dict("z" => 1, "a" => [1, 2, 3], "m" => (b = true, c = nothing))
+            d2 = Dict("m" => (b = true, c = nothing), "z" => 1, "a" => [1, 2, 3])
+            EpiAwareSkills._save_json(p1, d1)
+            EpiAwareSkills._save_json(p2, d2)
+            @test read(p1, String) == read(p2, String)
+            parsed = EpiAwareSkills.JSON.parse(read(p1, String))
+            @test parsed["z"] == 1
+            @test parsed["a"] == [1, 2, 3]
+            @test parsed["m"]["b"] === true
+            @test parsed["m"]["c"] === nothing
+        end
+    end
+end

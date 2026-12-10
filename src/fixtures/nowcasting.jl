@@ -11,7 +11,6 @@ using ComposableRecurrences: Convolution, Derived, Increments, Normalised,
     Primary, Recurrence, Survival, TimeVarying, contributions
 using Distributions: Gamma, NegativeBinomial, Poisson, Uniform, logpdf, pdf,
     quantile, rate, shape
-using JSON: JSON
 using Optim: Optim, Brent, LBFGS, optimize
 using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, vs
@@ -1071,10 +1070,7 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
 end
 
 function _write_json(path::AbstractString, obj)
-    open(path, "w") do io
-        JSON.print(io, obj, 2)
-        println(io)
-    end
+    parentmodule(@__MODULE__)._save_json(path, obj)
     return nothing
 end
 
