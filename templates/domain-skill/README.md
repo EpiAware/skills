@@ -35,3 +35,10 @@ skills/<domain>/
 7. Keep package API guidance out of problem skills and point opt-in EpiAware users to the standalone `epiaware-packages` skill in Stages 02 and 04.
 8. Check algorithmic and statistical scaling across cases, time points, lags, and strata in Stages 02 and 04 without raw wall-clock speed benchmarks or GPU/AD checks.
 9. Use UK English, one sentence per line, no trailing whitespace, and no banned filler words.
+
+## Scaffolding and Manifest Sync
+
+Generate a new domain skill skeleton, test stub, and docs page with `EpiAwareSkills.scaffold_skill("my-domain")`.
+Regenerate `.claude-plugin/marketplace.json` deterministically with `EpiAwareSkills.sync_skill_manifests()`.
+After rebasing a skill branch onto `main`, rerun `EpiAwareSkills.sync_skill_manifests()` to resolve marketplace manifest drift cleanly in one command.
+`lint_skills_repo()` fails in CI when `.claude-plugin/marketplace.json` is out of sync with `skills/` or `Project.toml`.

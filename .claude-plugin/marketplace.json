@@ -20,13 +20,13 @@
       "strict": false,
       "skills": [
         "./skills/delay-distribution",
-        "./skills/rt-estimation",
-        "./skills/nowcasting",
+        "./skills/epiaware-contributing",
+        "./skills/epiaware-packages",
         "./skills/epidemic-forecasting",
         "./skills/forecast-evaluation",
-        "./skills/epiaware-packages",
         "./skills/julia-workflow",
-        "./skills/epiaware-contributing"
+        "./skills/nowcasting",
+        "./skills/rt-estimation"
       ],
       "category": "research"
     },
@@ -46,9 +46,9 @@
       "category": "research"
     },
     {
-      "name": "rt-estimation",
+      "name": "epiaware-contributing",
       "version": "0.1.0",
-      "description": "Method- and tool-neutral time-varying reproduction number (Rt) estimation grounded in Gostic et al. (2020) with static verification fixtures",
+      "description": "Lightweight signposting skill for developing and contributing to packages in the EpiAware Julia ecosystem",
       "author": {
         "name": "EpiAware",
         "url": "https://epiaware.org"
@@ -56,14 +56,14 @@
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/rt-estimation"
+        "./skills/epiaware-contributing"
       ],
-      "category": "research"
+      "category": "development"
     },
     {
-      "name": "nowcasting",
+      "name": "epiaware-packages",
       "version": "0.1.0",
-      "description": "Method- and tool-neutral real-time epidemiological nowcasting with reporting-triangle verification fixtures",
+      "description": "Progressive-disclosure routing and live documentation signposting for all ten EpiAware Julia modelling packages",
       "author": {
         "name": "EpiAware",
         "url": "https://epiaware.org"
@@ -71,7 +71,7 @@
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/nowcasting"
+        "./skills/epiaware-packages"
       ],
       "category": "research"
     },
@@ -106,21 +106,6 @@
       "category": "research"
     },
     {
-      "name": "epiaware-packages",
-      "version": "0.1.0",
-      "description": "Progressive-disclosure routing and live documentation signposting for all ten EpiAware Julia modelling packages",
-      "author": {
-        "name": "EpiAware",
-        "url": "https://epiaware.org"
-      },
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./skills/epiaware-packages"
-      ],
-      "category": "research"
-    },
-    {
       "name": "julia-workflow",
       "version": "0.1.0",
       "description": "Opt-in, consent-gated Julia toolchain setup covering juliaup, --project=. environments, and warm AgentREPL.jl MCP sessions",
@@ -136,9 +121,9 @@
       "category": "development"
     },
     {
-      "name": "epiaware-contributing",
+      "name": "nowcasting",
       "version": "0.1.0",
-      "description": "Lightweight signposting skill for developing and contributing to packages in the EpiAware Julia ecosystem",
+      "description": "Method- and tool-neutral real-time epidemiological nowcasting with reporting-triangle verification fixtures",
       "author": {
         "name": "EpiAware",
         "url": "https://epiaware.org"
@@ -146,9 +131,24 @@
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/epiaware-contributing"
+        "./skills/nowcasting"
       ],
-      "category": "development"
+      "category": "research"
+    },
+    {
+      "name": "rt-estimation",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral time-varying reproduction number (Rt) estimation grounded in Gostic et al. (2020) with static verification fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/rt-estimation"
+      ],
+      "category": "research"
     }
   ]
 }

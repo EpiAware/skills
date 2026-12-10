@@ -21,7 +21,8 @@ using SHA: sha256
 
 include("docstrings.jl")
 
-export lint_skills_repo, verify_sha256sums, write_sha256sums
+export lint_skills_repo, scaffold_skill, sync_skill_manifests, verify_sha256sums,
+    write_sha256sums
 
 # Matches EpiAwarePackageTools.BANNED_README_WORDS (stem-matched).
 const _BANNED_PROSE_WORDS = (
@@ -770,6 +771,7 @@ function lint_skills_repo(
             end
         end
     end
+    _check_marketplace_sync(root, parsed_manifests, checked_skills, errors)
 
     return (
         ok = isempty(errors),
@@ -778,6 +780,7 @@ function lint_skills_repo(
     )
 end
 
+include("scaffold.jl")
 include("fixtures/delay_distribution.jl")
 include("fixtures/rt_estimation.jl")
 include("fixtures/nowcasting.jl")
