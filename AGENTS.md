@@ -33,4 +33,6 @@ Follow [Roadmap #49](https://github.com/EpiAware/skills/issues/49) and the repos
 - Use `Wren.jl` (`https://github.com/JuliaBayes/Wren.jl`) in `dev/calibration/` for Julia-side Bayesian fixture calibration scripts (kept outside default CI).
 - Keep every skill as a flat `skills/<name>/SKILL.md` router (`<= 50` lines, portable `agentskills.io` frontmatter) with one-level-deep `references/`, `<domain>-analysis-log.md` gates, and no nested `SKILL.md`.
 - Keep canonical fixtures two-tier (`assets/fixtures/{data,reference/tier1,reference/tier2,SHA256SUMS}`) with off-truth Tier 1 checks, multi-paradigm Tier 2 recovery, negative controls, and commit-before-reveal logging.
+- Keep ground-truth values strictly inside `reference/tier2/` (enforced by truth-leak tests) and pin each fixture `SHA256SUMS` digest in its `SKILL.md`.
+- Create new skills with `EpiAwareSkills.scaffold_skill` once #50 lands.
 - Write all skill and docs prose in UK English, one sentence per line, under 40 words per sentence, with zero `EpiAwarePackageTools.BANNED_README_WORDS`.
