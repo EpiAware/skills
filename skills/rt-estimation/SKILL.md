@@ -22,7 +22,7 @@ Fast-entry to Stage 03 (code verification only) or Stage 05 (report audit only) 
 
 ## On-Demand References
 
-- Epidemiological pitfalls and Gostic et al. (2020) rules (read at Stage 01): [gostic-best-practices.md](references/gostic-best-practices.md).
+- Epidemiological pitfalls and Gostic et al. (2020, [doi:10.1371/journal.pcbi.1008409](https://doi.org/10.1371/journal.pcbi.1008409)) rules (read at Stage 01): [gostic-best-practices.md](references/gostic-best-practices.md).
 - Delay-distribution and nowcasting handoff contract (read at Stage 01 and Stage 05): [delay-handoff-contract.md](references/delay-handoff-contract.md).
 - Auditable 12-item $R_t$ checklist (read at Stage 05): [rt-checklist.md](references/rt-checklist.md).
 - Fixture schemas and applicability triggers (read at Stage 02, zero ground truth): [README.md](assets/fixtures/README.md).

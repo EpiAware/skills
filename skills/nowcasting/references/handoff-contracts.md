@@ -23,7 +23,7 @@ Export both a full joint draw table and a quantile summary table with companion 
 Fitting $R_t$ to the nowcast median discards reporting uncertainty precisely at the right edge, causing severe overconfidence in recent $R_t$.
 
 Use one of three valid routes instead:
-1. **Joint model**: fit the renewal process and reporting-triangle delay model simultaneously in one likelihood.
+1. **Joint model**: fit the renewal process and reporting-triangle delay model simultaneously in one likelihood ([Lison et al. 2024](https://doi.org/10.1371/journal.pcbi.1012021)).
 2. **Completeness inside the $R_t$ likelihood**: pass observed-to-date counts $N_t^{\text{obs}}$ together with reporting completeness $F_t$ (and its uncertainty) directly into the $R_t$ observation likelihood, matching `rt-estimation` fixture `R2`.
 3. **Propagation across nowcast draws**: refit or importance-weight the $R_t$ model across a sample of full joint nowcast draws `draw_id`, pooling the resulting $R_t$ posterior draws.
 

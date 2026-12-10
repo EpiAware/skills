@@ -15,7 +15,7 @@ If the user chooses EpiAware Julia packages to implement this model, load the `e
    Remaining Poisson reports then follow the exact sampler-free predictive distribution $N_s - N_s(T) \mid N_s(T) \sim \operatorname{NegativeBinomial}(\alpha + N_s(T), (\beta + F_s) / (\beta + 1))$.
    Never use unconditioned raw column sums or naive row proportions.
    Generative triangle models pair a smooth or mechanistic $\lambda_t$ with a delay distribution $w_{t,d}$ over $d = 0..D$ ([Höhle & an der Heiden 2014](https://doi.org/10.1111/biom.12194), [Günther et al. 2021](https://doi.org/10.1002/bimj.202000112), [Lison et al. 2024](https://doi.org/10.1371/journal.pcbi.1012021), [Wolffram et al. 2023](https://doi.org/10.1371/journal.pcbi.1011394)).
-   Use an overdispersed cell or total count observation model (typically Negative Binomial rather than Poisson).
+   Use an overdispersed cell or total count observation model, typically Negative Binomial rather than Poisson ([McGough et al. 2020](https://doi.org/10.1371/journal.pcbi.1007735)).
 2. **Place calendar and time-varying effects on the right axis**.
    Express report-date effects via discrete-time hazards $h_{s,d} = \operatorname{logit}^{-1}(\beta_d + \eta_{s+d})$ with $m_{s,d} = h_{s,d} \prod_{k < d} (1 - h_{s,k})$ and normalised $w_{s,d} = m_{s,d} / \sum_{j=0}^{D} m_{s,j}$.
    Avoid naive multiplicative scalers on $w_{s,d}$, which break $\sum_{d=0}^{D} w_{s,d} = 1$.

@@ -30,6 +30,7 @@ If the user chooses EpiAware Julia packages to implement this model, load the `e
    Never divide $y_t$ by $F_{\text{rep}}(T - t)$ and treat the result as complete data.
    Use a Negative Binomial observation model ($\text{Var}(C_t) = \mu_t + \mu_t^2 / \phi$) for overdispersed counts unless Poisson dispersion is empirically verified.
    Add cyclical day-of-week multipliers ($\sum_{k=1}^7 \omega_k = 7$) or weekly aggregation when Stage 01 detects reporting periodicity.
+   See [gostic-best-practices.md](gostic-best-practices.md) for why delay, truncation, and smoothing choices drive divergence between $R_t$ pipelines.
 3. **Declare one generic prior family**.
    Set weakly informative priors on the baseline $\log R$ level, smoothness scale $\sigma_R$, initial infection level $\log I_0$, and dispersion $\phi$ before inspecting any fixtures.
 4. **Run the algorithmic and statistical scaling check**.

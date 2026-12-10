@@ -1,6 +1,7 @@
 # Bias Decision Tree for Epidemiological Delay Distributions
 
-Adapted from Charniga et al. (2024, Fig 3 and Table 1, doi:10.1371/journal.pcbi.1012520, CC0 public domain).
+Adapted from Charniga et al. (2024, Fig 3 and Table 1, [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520), CC0 public domain).
+See also [Park et al. (2024)](https://doi.org/10.1101/2024.01.12.24301247) for a formal taxonomy of dynamical bias, right truncation, and double interval censoring across delay methods.
 Always model the forward delay distribution directly when primary and secondary event dates are available.
 
 ## Decision Tree
