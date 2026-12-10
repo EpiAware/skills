@@ -206,7 +206,12 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # The getting-started sub-group is always placed first. A Literate page is
 # named by its rendered `.md`, and its source is registered above by the same
 # relative path (`"getting-started/first-fit.jl"`).
-const TUTORIALS = Pair{String, Any}[]
+const TUTORIALS = Pair{String, Any}[
+    "Worked walkthroughs" => [
+        "Delay to Rt handoff" => "walkthroughs/delay-to-rt.md",
+        "Nowcasting to evaluation" => "walkthroughs/nowcast-to-evaluation.md",
+    ],
+]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
 const HOW_TO_GUIDES = Pair{String, Any}[]
@@ -247,7 +252,8 @@ const PACKAGE_SECTIONS = Pair{String, Any}[
 # this to add one page of the package's own after Contributing, e.g.
 # `"Adding a workaround" => "developer/adding-a-tool.md"`, relative to
 # `docs/src`. A `developer/faq.md` you write is listed last.
-const DEVELOPMENT_EXTEND_PAGE = nothing
+const DEVELOPMENT_EXTEND_PAGE =
+    "Authoring skills and governance" => "developer/authoring-skills.md"
 
 # The managed developer pages this package writes itself, by file name under
 # `docs/src/developer/`, e.g. `["contributing.md"]` to set its own
