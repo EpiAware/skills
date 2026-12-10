@@ -115,17 +115,85 @@ end
         end
     end
 
-    function _json_approx_equal(a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6)
+    function _json_approx_equal(
+            a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6, exact_ints::Bool = false
+        )
         if a isa AbstractDict && b isa AbstractDict
             keys(a) == keys(b) || return false
-            return all(k -> _json_approx_equal(a[k], b[k]; rtol = rtol, atol = atol), keys(a))
+            return all(
+                k -> _json_approx_equal(
+                    a[k], b[k]; rtol = rtol, atol = atol, exact_ints = exact_ints
+                ),
+                keys(a),
+            )
         elseif a isa AbstractVector && b isa AbstractVector
             length(a) == length(b) || return false
-            return all(i -> _json_approx_equal(a[i], b[i]; rtol = rtol, atol = atol), eachindex(a))
-        elseif !(a isa Bool) && !(b isa Bool) && a isa Real && b isa Real
+            return all(
+                i -> _json_approx_equal(
+                    a[i], b[i]; rtol = rtol, atol = atol, exact_ints = exact_ints
+                ),
+                eachindex(a),
+            )
+        elseif a isa Bool || b isa Bool
+            return a === b
+        elseif exact_ints && a isa Integer && b isa Integer
+            return a == b
+        elseif a isa Real && b isa Real
             return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
         end
         return a == b
+    end
+
+    function _tier2_json_approx_equal(a, b)
+        (a isa AbstractDict && b isa AbstractDict) || return false
+        keys(a) == keys(b) || return false
+        stochastic_keys = ("reference_estimators", "negative_controls")
+        return all(keys(a)) do k
+            if k in stochastic_keys
+                _json_approx_equal(a[k], b[k]; rtol = 2.0e-2, atol = 5.0e-3)
+            else
+                _json_approx_equal(
+                    a[k], b[k]; rtol = 1.0e-8, atol = 1.0e-10, exact_ints = true
+                )
+            end
+        end
+    end
+
+    # Guard against loose tolerance leaking outside stochastic Tier 2 blocks.
+    sample_t2 = Dict{String, Any}(
+        "tier2_pass_criteria" => Dict{String, Any}("max_mean_wis" => 56.0),
+        "completeness_active" => [0.5, 0.25],
+        "held_out_completed_counts_active" => [100, 200],
+        "reference_estimators" =>
+            Dict{String, Any}("oracle" => Dict{String, Any}("mean_wis" => 25.0)),
+        "negative_controls" =>
+            Dict{String, Any}("naive" => Dict{String, Any}("mean_wis" => 100.0)),
+    )
+    @test _tier2_json_approx_equal(sample_t2, deepcopy(sample_t2))
+    let drift_criteria = deepcopy(sample_t2)
+        drift_criteria["tier2_pass_criteria"]["max_mean_wis"] = 56.5
+        @test !_tier2_json_approx_equal(sample_t2, drift_criteria)
+    end
+    let drift_comp = deepcopy(sample_t2)
+        drift_comp["completeness_active"][1] = 0.505
+        @test !_tier2_json_approx_equal(sample_t2, drift_comp)
+    end
+    let drift_held_out = deepcopy(sample_t2)
+        drift_held_out["held_out_completed_counts_active"][1] = 101
+        @test !_tier2_json_approx_equal(sample_t2, drift_held_out)
+    end
+    let stochastic_ok = deepcopy(sample_t2)
+        stochastic_ok["reference_estimators"]["oracle"]["mean_wis"] = 25.25
+        stochastic_ok["negative_controls"]["naive"]["mean_wis"] = 101.0
+        @test _tier2_json_approx_equal(sample_t2, stochastic_ok)
+    end
+    let ref_too_far = deepcopy(sample_t2)
+        ref_too_far["reference_estimators"]["oracle"]["mean_wis"] = 27.0
+        @test !_tier2_json_approx_equal(sample_t2, ref_too_far)
+    end
+    let neg_too_far = deepcopy(sample_t2)
+        neg_too_far["negative_controls"]["naive"]["mean_wis"] = 105.0
+        @test !_tier2_json_approx_equal(sample_t2, neg_too_far)
     end
 
     NF = EpiAwareSkills.NowcastingFixtures
@@ -146,14 +214,17 @@ end
             committed = joinpath(fixtures_dir, rel)
             regenerated = joinpath(tmp, rel)
             @test isfile(committed)
-            if endswith(rel, ".json") && rel != joinpath("data", "manifest.json")
+            if endswith(rel, ".json")
+                committed_json = EpiAwareSkills.JSON.parse(read(committed, String))
+                regenerated_json = EpiAwareSkills.JSON.parse(read(regenerated, String))
                 is_tier2 = startswith(replace(rel, '\\' => '/'), "reference/tier2/")
-                @test _json_approx_equal(
-                    EpiAwareSkills.JSON.parse(read(committed, String)),
-                    EpiAwareSkills.JSON.parse(read(regenerated, String));
-                    rtol = is_tier2 ? 2.0e-2 : 1.0e-5,
-                    atol = is_tier2 ? 5.0e-3 : 1.0e-6,
-                )
+                if is_tier2
+                    @test _tier2_json_approx_equal(committed_json, regenerated_json)
+                else
+                    @test _json_approx_equal(
+                        committed_json, regenerated_json; rtol = 1.0e-5, atol = 1.0e-6
+                    )
+                end
             else
                 @test read(committed, String) == read(regenerated, String)
             end
