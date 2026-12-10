@@ -28,6 +28,7 @@ Confirm Stage 3 passed all `E0`–`E3` and property checks in `evaluation-analys
    Never take arithmetic or geometric means of pointwise score ratios $S(m_i, y_i) / S(b_i, y_i)$.
    Hub pairwise-tournament relative skill (geometric mean, across comparators, of ratios of mean scores on overlapping sets) also averages first and remains valid.
    Report matched target count `n` beside every relative score and separate partial-submission models.
+   Apply an "earn your complexity" gate requiring complex models to beat (`< 1.0`) the declared baseline, defaulting to conjugate Gamma–Poisson or Negative-Binomial or constant-`R_tau` continuation when unspecified.
 4. **Avoid the forecaster's dilemma (Lerch et al. 2017).**
    Slice scores by horizon, location, and strata defined strictly from origin-time information or a pre-specified calendar rule.
    Never slice proper scores by realised outcomes such as realised peaks.

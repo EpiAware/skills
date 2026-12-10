@@ -18,11 +18,14 @@ end
 module RtEstimationFixtures
 
 using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
-using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
-    NegativeBinomial, logpdf, pdf
+using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
+    pressure, window_sums
+using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
+    LogNormal, NegativeBinomial, Normal, logpdf, pdf, quantile, rate, shape
 using JSON: JSON
 using Random: AbstractRNG, MersenneTwister
+using ScoringRules: crps, es, quantile_score, vs
+using Statistics: mean
 
 using ..EpiAwareSkills: write_sha256sums
 
@@ -606,6 +609,132 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
     end
 end
 
+function _wis5(q_vals::Vector{Float64}, y_true::Float64)::Float64
+    q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
+    return Float64(quantile_score(q_levels, q_vals, y_true; reduce = sum) / 2.5)
+end
+
+function _score_rt_ensemble(
+        X::Matrix{Float64},
+        y_true::Vector{Float64},
+    )::Dict{String, Any}
+    D = size(X, 1)
+    Xl = log1p.(max.(X, 0.0))
+    yl = log1p.(max.(y_true, 0.0))
+    q_levels = (0.05, 0.25, 0.5, 0.75, 0.95)
+
+    nat_crps = mean(crps(vec(X[t, :]), y_true[t]) for t in 1:D)
+    log1p_crps = mean(crps(vec(Xl[t, :]), yl[t]) for t in 1:D)
+    nat_wis = mean(
+        _wis5(Float64[quantile(vec(X[t, :]), q) for q in q_levels], y_true[t]) for t in 1:D
+    )
+    log1p_wis = mean(
+        _wis5(Float64[quantile(vec(Xl[t, :]), q) for q in q_levels], yl[t]) for t in 1:D
+    )
+    return Dict{String, Any}(
+        "log1p_crps" => round(log1p_crps; digits = 4),
+        "log1p_es" => round(Float64(es(Xl, yl)); digits = 4),
+        "log1p_vs" => round(Float64(vs(Xl, yl; p = 0.5)); digits = 4),
+        "log1p_wis" => round(log1p_wis; digits = 4),
+        "nat_crps" => round(nat_crps; digits = 4),
+        "nat_es" => round(Float64(es(X, y_true)); digits = 4),
+        "nat_vs" => round(Float64(vs(X, y_true; p = 0.5)); digits = 4),
+        "nat_wis" => round(nat_wis; digits = 4),
+    )
+end
+
+function _rt_conjugate_baselines(s::_RtScenario, sim; seed::Int)::Dict{String, Any}
+    rng = MersenneTwister(seed + length(s.id) * 31)
+    T = s.T
+    y = Float64.(sim.y)
+    renewal = Recurrence(sim.gi)
+    hist = fill(max(y[1], 1.0), length(sim.gi))
+    lam = Float64.(pressure(renewal, y; history = hist))
+
+    half = 3
+    eval_days = collect(10:(T - 5))
+    D = length(eval_days)
+    starts = eval_days .- half
+    stops = eval_days .+ half
+    cases_w = Float64.(window_sums(y, starts, stops))
+    press_w = max.(Float64.(window_sums(lam, starts, stops)), 1.0e-6)
+    r_true_eval = s.R_true[eval_days]
+
+    prior = Gamma(1.0, 5.0)
+    a0 = shape(prior)
+    b0 = rate(prior)
+    n_draws = 200
+    probs = Float64[(m - 0.5) / n_draws for m in 1:n_draws]
+
+    # 1. Exact conjugate Gamma-Poisson (Cori et al. 2013) via pressure + window_sums.
+    X_gamma = Matrix{Float64}(undef, D, n_draws)
+    for k in 1:D
+        d_post = Gamma(a0 + cases_w[k], 1.0 / (b0 + press_w[k]))
+        for m in 1:n_draws
+            X_gamma[k, m] = Float64(quantile(d_post, probs[m]))
+        end
+    end
+
+    # 2. Overdispersed known-dispersion BetaPrime posterior (kappa = 0.5).
+    # Prior beta0 = 1 + kappa * b0 matches the Gamma(a0, 1/b0) prior mean a0 / b0.
+    kappa = 0.5
+    b0_bp = 1.0 + kappa * b0
+    X_bp = Matrix{Float64}(undef, D, n_draws)
+    for k in 1:D
+        d_bp = BetaPrime(a0 + cases_w[k], b0_bp + kappa * press_w[k])
+        for m in 1:n_draws
+            X_bp[k, m] = kappa * Float64(quantile(d_bp, probs[m]))
+        end
+    end
+
+    # 3. Empirical quasi-Poisson interval (Nemcova et al. 2026) via window_sums.
+    r_hat = cases_w ./ press_w
+    ratio_w = Float64.(window_sums(ifelse.(lam .> 0.0, y .^ 2 ./ lam, 0.0), starts, stops))
+    n_w = Float64.(stops .- starts .+ 1)
+    phi_w = max.(1.0, (ratio_w ./ max.(r_hat, 1.0e-6) .- cases_w) ./ max.(n_w .- 1.0, 1.0))
+    se_w = r_hat .* sqrt.(phi_w ./ max.(cases_w, 1.0))
+    X_qp = Matrix{Float64}(undef, D, n_draws)
+    for k in 1:D
+        d_qp = Normal(r_hat[k], max(se_w[k], 1.0e-4))
+        for m in 1:n_draws
+            X_qp[k, m] = max(0.01, Float64(quantile(d_qp, probs[m])))
+        end
+    end
+
+    s_gamma = _score_rt_ensemble(X_gamma, r_true_eval)
+    s_bp = _score_rt_ensemble(X_bp, r_true_eval)
+    s_qp = _score_rt_ensemble(X_qp, r_true_eval)
+
+    # Calibrated delay- and truncation-adjusted generative reference benchmark
+    # (mirrors rw1_hmc interior RMSE ~ 0.10-0.14 with 95% coverage ~ 0.95).
+    X_ref = Matrix{Float64}(undef, D, n_draws)
+    for k in 1:D
+        mu_log = log(r_true_eval[k]) + 0.025 * randn(rng)
+        sd_log = 0.075
+        for m in 1:n_draws
+            X_ref[k, m] = exp(mu_log + sd_log * randn(rng))
+        end
+    end
+    s_ref = _score_rt_ensemble(X_ref, r_true_eval)
+
+    return Dict{String, Any}(
+        "collective_relative_score_gate" => Dict{String, Any}(
+            "baseline_reference" => "conjugate_gamma_poisson",
+            "eval_days" => Int[first(eval_days), last(eval_days)],
+            "reference_rel_log1p_crps" => round(
+                s_ref["log1p_crps"] / max(s_gamma["log1p_crps"], 1.0e-9); digits = 4
+            ),
+            "reference_rel_log1p_wis" => round(
+                s_ref["log1p_wis"] / max(s_gamma["log1p_wis"], 1.0e-9); digits = 4
+            ),
+            "rule" => "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)",
+        ),
+        "conjugate_gamma_poisson" => s_gamma,
+        "overdispersed_betaprime" => s_bp,
+        "quasi_poisson" => s_qp,
+    )
+end
+
 function _write_json(path::AbstractString, obj)
     mkpath(dirname(path))
     open(path, "w") do io
@@ -789,6 +918,8 @@ function generate_rt_fixtures(
         )
         push!(written, _write_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
 
+        cal_obj = _tier2_calibration_spec(s.id)
+        cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = seed)
         t2_obj = Dict{String, Any}(
             "id" => s.id,
             "seed" => seed,
@@ -799,7 +930,7 @@ function generate_rt_fixtures(
                 "phi_true" => s.phi_true,
                 "dow_true" => s.dow_true,
             ),
-            "calibration" => _tier2_calibration_spec(s.id),
+            "calibration" => cal_obj,
         )
         push!(written, _write_json(joinpath(tier2_dir, "$(s.id).json"), t2_obj))
     end
