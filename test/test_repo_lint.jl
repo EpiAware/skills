@@ -113,3 +113,128 @@ end
     @test !isdefined(EpiAwareSkills, :_NowcastingFixtures)
     @test !isdefined(EpiAwareSkills, :generate_forecast_evaluation_fixtures)
 end
+
+@testitem "Manifest version sync with Project.toml" begin
+    using EpiAwareSkills: lint_skills_repo
+    using Test: @test
+
+    function _write_versioned_repo(
+            dir::AbstractString;
+            project_toml::AbstractString = "name = \"Demo\"\nversion = \"0.2.0\"\n",
+            plugin_json::AbstractString = "{\"name\":\"demo\",\"version\":\"0.2.0\"}\n",
+            marketplace_json::AbstractString = """
+            {
+              "name": "demo",
+              "version": "0.2.0",
+              "plugins": [
+                {"name": "demo", "version": "0.2.0", "strict": false, "skills": []}
+              ]
+            }
+            """,
+        )
+        write(joinpath(dir, "Project.toml"), project_toml)
+        write(joinpath(dir, "plugin.json"), plugin_json)
+        mkpath(joinpath(dir, ".agents"))
+        write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
+        mkpath(joinpath(dir, ".claude-plugin"))
+        write(joinpath(dir, ".claude-plugin", "marketplace.json"), marketplace_json)
+        return nothing
+    end
+
+    # Aligned versions pass (including trailing TOML comment).
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            project_toml = "name = \"Demo\"\nversion = \"0.2.0\" # release\n",
+        )
+        res = lint_skills_repo(dir)
+        @test res.ok
+        @test isempty(res.errors)
+    end
+
+    # Optional per-entry version omitted in marketplace.json passes when top-level aligns.
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            marketplace_json = """
+            {
+              "name": "demo",
+              "version": "0.2.0",
+              "plugins": [
+                {"name": "demo", "strict": false, "skills": []}
+              ]
+            }
+            """,
+        )
+        res = lint_skills_repo(dir)
+        @test res.ok
+        @test isempty(res.errors)
+    end
+
+    # Drifted plugin.json version fails.
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            plugin_json = "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n",
+        )
+        res = lint_skills_repo(dir)
+        @test !res.ok
+        @test any(
+            e -> occursin("plugin.json", e) && occursin("0.2.0", e),
+            res.errors,
+        )
+    end
+
+    # Drifted marketplace top-level and per-entry versions fail.
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            marketplace_json = """
+            {
+              "name": "demo",
+              "version": "0.1.0",
+              "plugins": [
+                {"name": "demo", "version": "0.1.0", "strict": false, "skills": []}
+              ]
+            }
+            """,
+        )
+        res = lint_skills_repo(dir)
+        @test !res.ok
+        @test any(
+            e -> occursin("Version mismatch in .claude-plugin/marketplace.json:", e),
+            res.errors,
+        )
+        @test any(
+            e -> occursin(".claude-plugin/marketplace.json plugin 'demo'", e),
+            res.errors,
+        )
+    end
+
+    # Missing versions in plugin.json and marketplace top-level fail.
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            plugin_json = "{\"name\":\"demo\"}\n",
+            marketplace_json = "{\"name\":\"demo\",\"plugins\":[]}\n",
+        )
+        res = lint_skills_repo(dir)
+        @test !res.ok
+        @test any(e -> occursin("Missing version in plugin.json", e), res.errors)
+        @test any(
+            e -> occursin("Missing top-level version in .claude-plugin/marketplace.json", e),
+            res.errors,
+        )
+    end
+
+    # Missing top-level version in Project.toml fails (subsection keys ignored).
+    mktempdir() do dir
+        _write_versioned_repo(
+            dir;
+            project_toml = "name = \"Demo\"\n\n[compat]\nversion = \"0.2.0\"\n",
+        )
+        res = lint_skills_repo(dir)
+        @test !res.ok
+        @test any(e -> occursin("Missing top-level version in Project.toml", e), res.errors)
+    end
+end
