@@ -1,0 +1,72 @@
+{
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "canonical_checks_at_theta_a": {
+    "pmf": [
+      0.00149348059701,
+      0.00979498874609,
+      0.0235308244471,
+      0.0406489318265,
+      0.0607395938608,
+      0.0844410003281,
+      0.113050066015,
+      0.139768023358,
+      0.136297193848,
+      0.113405870056,
+      0.0865016284553,
+      0.0624965054129,
+      0.0435142562756
+    ],
+    "s_grid": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": 30.8020605164,
+    "delta_ll_a_minus_c": 19.4461744621,
+    "ll_a": -1555.79913062,
+    "ll_b": -1586.60119113,
+    "ll_c": -1575.24530508
+  },
+  "eval_points": {
+    "theta_a": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.555555555556,
+        "scale": 1.8,
+        "shape": 2.2
+      }
+    },
+    "theta_b": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.714285714286,
+        "scale": 1.4,
+        "shape": 4
+      }
+    },
+    "theta_c": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.454545454545,
+        "scale": 2.2,
+        "shape": 2.5
+      }
+    }
+  },
+  "fixture_id": "F1e_dic_tilted_primary",
+  "likelihood_convention": "Exact continuous-time DIC with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
+  "tier": 1
+}

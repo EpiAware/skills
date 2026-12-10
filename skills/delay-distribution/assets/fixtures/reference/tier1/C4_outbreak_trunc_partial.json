@@ -1,0 +1,48 @@
+{
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "canonical_checks_at_theta_a": {
+    "partial_bin_D10_wS3": {
+      "pmf": [0.458082140891, 0.425643411987, 0.103203192575, 0.0130712545475],
+      "s_grid": [0, 3, 6, 9]
+    }
+  },
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": 66.9805121399,
+    "delta_ll_a_minus_c": 8.70338475954,
+    "ll_a": -698.962780624,
+    "ll_b": -765.943292764,
+    "ll_c": -707.666165384
+  },
+  "dataset_loglik_tilted_r_0.22": {
+    "ll_a": -695.793670731,
+    "ll_b": -770.663935479,
+    "ll_c": -704.641005275
+  },
+  "eval_points": {
+    "theta_a": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1,
+        "sdlog": 0.65
+      }
+    },
+    "theta_b": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1.6,
+        "sdlog": 0.4
+      }
+    },
+    "theta_c": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1.1,
+        "sdlog": 0.8
+      }
+    }
+  },
+  "fixture_id": "C4_outbreak_trunc_partial",
+  "likelihood_convention": "Forward DIC + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
+  "tier": 1
+}

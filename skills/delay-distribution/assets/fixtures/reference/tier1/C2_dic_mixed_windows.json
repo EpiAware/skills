@@ -1,0 +1,62 @@
+{
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "canonical_checks_at_theta_a": {
+    "records": [
+      {
+        "p_lower": 0,
+        "p_upper": 7,
+        "prob": 0.0843072818388,
+        "s_lower": 3,
+        "s_upper": 4
+      },
+      {
+        "p_lower": 0,
+        "p_upper": 1,
+        "prob": 0.88161501288,
+        "s_lower": 0,
+        "s_upper": 7
+      },
+      {
+        "p_lower": 1,
+        "p_upper": 5,
+        "prob": 0.204166838897,
+        "s_lower": 1.5,
+        "s_upper": 4.5
+      }
+    ]
+  },
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": 46.3440095389,
+    "delta_ll_a_minus_c": 26.5572585762,
+    "ll_a": -1323.7913196,
+    "ll_b": -1370.13532914,
+    "ll_c": -1350.34857818
+  },
+  "eval_points": {
+    "theta_a": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1.1,
+        "sdlog": 0.65
+      }
+    },
+    "theta_b": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1.7,
+        "sdlog": 0.4
+      }
+    },
+    "theta_c": {
+      "family": "LogNormal",
+      "params": {
+        "meanlog": 1.2,
+        "sdlog": 0.85
+      }
+    }
+  },
+  "fixture_id": "C2_dic_mixed_windows",
+  "likelihood_convention": "Exact continuous-time DIC F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
+  "tier": 1
+}

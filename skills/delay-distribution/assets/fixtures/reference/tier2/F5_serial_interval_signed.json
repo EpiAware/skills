@@ -1,0 +1,96 @@
+{
+  "fixture_id": "F5_serial_interval_signed",
+  "negative_controls": [
+    {
+      "label": "single_censored_ignores_primary",
+      "mean": 2.94374761838,
+      "q50": 2.94374761838,
+      "q95": 7.51721584607,
+      "sd": 2.78047125456,
+      "z_mean_vs_ref_mle": 5.05906960458,
+      "z_sd_vs_ref_mle": 0.21267545618
+    },
+    {
+      "label": "drop_negative_serial_intervals",
+      "mean": 3.1676300578,
+      "q50": 3.1676300578,
+      "q95": 6.82404339026,
+      "sd": 2.22294146576,
+      "z_mean_vs_ref_mle": 7.32433255467,
+      "z_sd_vs_ref_mle": -7.68014723062
+    },
+    {
+      "label": "clamp_negative_to_zero",
+      "mean": 2.74,
+      "q50": 2.74,
+      "q95": 6.57878968149,
+      "sd": 2.33381841313,
+      "z_mean_vs_ref_mle": 2.99753261092,
+      "z_sd_vs_ref_mle": -6.11048745053
+    }
+  ],
+  "primary_check": {
+    "approx_estimator_max_se": 1,
+    "bayesian_median_max_se": 1,
+    "ci95_endpoint_max_frac_of_ref_width": 0.25,
+    "ci95_endpoint_summaries": ["mean", "sd"],
+    "ci95_max_width_ratio": 3,
+    "ci95_width_only_summaries": ["q50", "q95"],
+    "mle_rtol": 0.001,
+    "scope": "user_chosen_family_only",
+    "summaries_checked": ["mean", "sd", "q50", "q95"]
+  },
+  "reference_mle_by_family": {
+    "Normal": {
+      "ci95": {
+        "mean": [2.2500363818, 2.63745411449],
+        "q50": [2.2500363818, 2.63745411449],
+        "q95": [6.69353391332, 7.29147217184],
+        "sd": [2.6270012912, 2.90389546448]
+      },
+      "ci95_width": {
+        "mean": 0.387417732689,
+        "q50": 0.387417732689,
+        "q95": 0.597938258522,
+        "sd": 0.276894173279
+      },
+      "family": "Normal",
+      "loglik": -1957.53526736,
+      "mean": 2.44374524814,
+      "params": {
+        "mean": 2.44374524814,
+        "sd": 2.76544837784
+      },
+      "q50": 2.44374524814,
+      "q95": 6.99250304258,
+      "sd": 2.76544837784,
+      "se": {
+        "mean": 0.0988328703345,
+        "q50": 0.0988328703345,
+        "q95": 0.152538072954,
+        "sd": 0.0706375666754
+      }
+    }
+  },
+  "secondary_truth_bands_rel": {
+    "mean": 0.12,
+    "q50": 0.12,
+    "q95": 0.1,
+    "sd": 0.1
+  },
+  "seed": 207,
+  "seed_max_z_vs_truth": 0.741369749176,
+  "true_dgp": {
+    "family": "Normal",
+    "params": {
+      "mean": 2.5,
+      "sd": 2.8
+    },
+    "summary": {
+      "mean": 2.5,
+      "q50": 2.5,
+      "q95": 7.10559015546,
+      "sd": 2.8
+    }
+  }
+}

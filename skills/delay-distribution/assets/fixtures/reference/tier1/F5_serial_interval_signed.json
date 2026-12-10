@@ -1,0 +1,77 @@
+{
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "canonical_checks_at_theta_a": {
+    "pmf": [
+      0.00664891129138,
+      0.0134095284577,
+      0.0245659174285,
+      0.0408801843359,
+      0.0617954296141,
+      0.0848528035306,
+      0.105838684032,
+      0.119920245127,
+      0.123427304298,
+      0.115398676951,
+      0.0980078412141,
+      0.0756119005344,
+      0.0529891714052,
+      0.0337325703083,
+      0.0195062664991,
+      0.0102460807249,
+      0.00488873168107
+    ],
+    "s_grid": [
+      -6,
+      -5,
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": 35.4133370887,
+    "delta_ll_a_minus_c": 86.7431275652,
+    "ll_a": -1988.41781284,
+    "ll_b": -2023.83114993,
+    "ll_c": -2075.16094041
+  },
+  "eval_points": {
+    "theta_a": {
+      "family": "Normal",
+      "params": {
+        "mean": 1.8,
+        "sd": 3.2
+      }
+    },
+    "theta_b": {
+      "family": "Normal",
+      "params": {
+        "mean": 3.3,
+        "sd": 2.4
+      }
+    },
+    "theta_c": {
+      "family": "Normal",
+      "params": {
+        "mean": 2,
+        "sd": 2
+      }
+    }
+  },
+  "fixture_id": "F5_serial_interval_signed",
+  "likelihood_convention": "Signed-support continuous-time DIC F_S(S_U - P_L) - F_S(S_L - P_L) without clamping negative differences at 0; U ~ Uniform(0, 1).",
+  "tier": 1
+}
