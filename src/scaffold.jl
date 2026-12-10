@@ -55,26 +55,6 @@ function _render_ordered_json(obj::Vector{Pair{String, Any}})::String
     return String(take!(io))
 end
 
-function _read_top_level_project_version(root::AbstractString)::Union{Nothing, String}
-    proj_path = joinpath(root, "Project.toml")
-    isfile(proj_path) || return nothing
-    for raw_line in eachline(proj_path)
-        line = strip(raw_line)
-        isempty(line) && continue
-        startswith(line, '#') && continue
-        startswith(line, '[') && break
-        m = match(
-            r"^version\s*=\s*(?:\"([^\"]+)\"|'([^']+)')\s*(?:#.*)?$",
-            line,
-        )
-        if m !== nothing
-            v1 = _capture_string(m, 1)
-            return isempty(v1) ? _capture_string(m, 2) : v1
-        end
-    end
-    return nothing
-end
-
 function _discover_valid_skills(root::AbstractString)::Vector{String}
     skills_dir = joinpath(root, "skills")
     isdir(skills_dir) || return String[]
@@ -152,7 +132,8 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
         end
     end
 
-    proj_ver = _read_top_level_project_version(root)
+    proj_path = joinpath(root, "Project.toml")
+    proj_ver = isfile(proj_path) ? _read_project_version(proj_path) : nothing
     version = proj_ver !== nothing ? proj_ver : _string_field(existing, "version", "0.1.0")
     owner_raw = existing isa AbstractDict ? get(existing, "owner", nothing) : nothing
     owner = Pair{String, Any}[
