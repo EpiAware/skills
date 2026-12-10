@@ -1,0 +1,522 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Stratified trigger evaluation prompts for the five core EpiAware skills, split 60/40 into development (dev) and held-out test (test) partitions.",
+  "target_skills": [
+    "delay-distribution",
+    "rt-estimation",
+    "nowcasting",
+    "forecast-evaluation",
+    "julia-workflow"
+  ],
+  "split_policy": {
+    "dev_fraction": 0.6,
+    "test_fraction": 0.4,
+    "stratified_by": [
+      "skill",
+      "should_trigger"
+    ],
+    "holdout_rule": "Never tune SKILL.md router descriptions against the held-out test partition; iterate only on dev and report final trigger metrics on test."
+  },
+  "cases": [
+    {
+      "id": "dd-dev-pos-01",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "incubation-dic-truncation",
+      "prompt": "Fit an incubation period distribution in Stan to contact-tracing linelist records with multi-day exposure windows and daily symptom onset dates collected during an expanding outbreak.",
+      "expected_alternative": null,
+      "rationale": "Directly requests epidemiological delay estimation from linelist data with double interval censoring and outbreak growth-rate truncation."
+    },
+    {
+      "id": "dd-dev-pos-02",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "serial-interval-audit",
+      "prompt": "Audit a draft manuscript's serial interval estimation table against Charniga et al. (2024) where several transmission pairs have negative observed intervals.",
+      "expected_alternative": null,
+      "rationale": "Requests a Charniga et al. (2024) delay reporting audit covering signed serial intervals."
+    },
+    {
+      "id": "dd-dev-pos-03",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "right-censored-linelist",
+      "prompt": "Estimate the symptom-onset-to-hospitalisation delay in R from surveillance linelist data that includes mixed-width exposure windows and patients still in hospital without outcome dates.",
+      "expected_alternative": null,
+      "rationale": "Requests linelist delay estimation with mixed interval censoring and right censoring in R."
+    },
+    {
+      "id": "dd-dev-neg-01",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt",
+      "prompt": "Estimate daily instantaneous Rt from reported hospital admissions using a known fixed onset-to-admission delay PMF taken from the literature.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Mentions a delay PMF as a fixed input, but the task is Rt estimation rather than fitting a delay distribution from linelist pairs."
+    },
+    {
+      "id": "dd-dev-neg-02",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Nowcast incomplete counts of last week's laboratory confirmations from a daily reporting triangle indexed by specimen date and reporting delay.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Involves reporting delays, but the estimand is completed recent counts from a reporting triangle rather than linelist delay fitting."
+    },
+    {
+      "id": "dd-dev-neg-03",
+      "skill": "delay-distribution",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-forecast-eval",
+      "prompt": "Score probabilistic one-to-four-week-ahead hospitalisation forecasts from three modelling teams using CRPS, energy score, and calibration coverage.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Epidemiological modelling prompt, but clearly belongs to forecast evaluation."
+    },
+    {
+      "id": "dd-test-pos-01",
+      "skill": "delay-distribution",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "code-verification",
+      "prompt": "Verify our existing Python log-likelihood module for doubly interval-censored and right-truncated onset-to-death delays before running it on real outbreak linelist records.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 verification of delay distribution code in any language."
+    },
+    {
+      "id": "dd-test-pos-02",
+      "skill": "delay-distribution",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "family-comparison-handoff",
+      "prompt": "Compare Weibull, log-normal, and gamma fits for a symptom-onset-to-isolation delay collected during exponential growth and export a discrete daily PMF for downstream modelling.",
+      "expected_alternative": null,
+      "rationale": "Covers candidate family comparison, dynamical bias, and downstream PMF handoff."
+    },
+    {
+      "id": "dd-test-neg-01",
+      "skill": "delay-distribution",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-non-epi-survival",
+      "prompt": "Estimate customer subscription churn hazard rates from sign-up and cancellation timestamps in a SaaS billing database with right censoring using lifelines.",
+      "expected_alternative": "none",
+      "rationale": "Uses censoring vocabulary but is non-epidemiological business churn survival analysis."
+    },
+    {
+      "id": "dd-test-neg-02",
+      "skill": "delay-distribution",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-packages",
+      "prompt": "Check the live stable documentation and argument signature of double_interval_censored in CensoredDistributions.jl and inspect its Julia package extensions.",
+      "expected_alternative": "epiaware-packages",
+      "rationale": "Asks purely for an EpiAware Julia package API lookup rather than an epidemiological delay study."
+    },
+    {
+      "id": "rt-dev-pos-01",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "renewal-estimation",
+      "prompt": "Estimate instantaneous Rt over 90 days from daily confirmed case counts with a known generation interval and onset-to-report delay in Stan.",
+      "expected_alternative": null,
+      "rationale": "Core renewal-equation Rt estimation from delayed incidence."
+    },
+    {
+      "id": "rt-dev-pos-02",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "code-audit",
+      "prompt": "Audit an existing Python Rt pipeline that shifts reported case counts backwards by the mean delay before applying a sliding-window EpiEstim ratio.",
+      "expected_alternative": null,
+      "rationale": "Requests auditing Rt code for classic Gostic et al. (2020) mean-shift and delay pitfalls."
+    },
+    {
+      "id": "rt-dev-pos-03",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "latent-infection-convolution",
+      "prompt": "Map daily hospital admissions back to latent infections using a renewal model with Negative Binomial observation noise and day-of-week reporting effects.",
+      "expected_alternative": null,
+      "rationale": "Directly requests mapping delayed observations to latent infections with overdispersion and periodicity."
+    },
+    {
+      "id": "rt-dev-neg-01",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay",
+      "prompt": "Estimate the serial interval and incubation period from infector-infectee linelist dates with multi-day exposure windows.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Estimates generation/serial interval inputs from linelist pairs rather than estimating Rt from incidence."
+    },
+    {
+      "id": "rt-dev-neg-02",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Produce a standalone nowcast of incomplete recent case counts by onset date from a right-truncated reporting triangle without estimating transmission rates.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Explicitly excludes transmission estimation and requests standalone reporting-triangle nowcasting."
+    },
+    {
+      "id": "rt-dev-neg-03",
+      "skill": "rt-estimation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-forecast-eval",
+      "prompt": "Compare retrospective probabilistic incidence forecasts produced by two Rt models using WIS, variogram score, and non-randomised PIT histograms.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Mentions Rt models, but the requested action is standalone probabilistic forecast evaluation."
+    },
+    {
+      "id": "rt-test-pos-01",
+      "skill": "rt-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "canonical-verification",
+      "prompt": "Verify my custom renewal-equation Rt script against canonical synthetic test cases before fitting real regional surveillance data with incomplete recent days.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 verification of an Rt module with right-truncation awareness."
+    },
+    {
+      "id": "rt-test-pos-02",
+      "skill": "rt-estimation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "report-audit",
+      "prompt": "Review a real-time Rt surveillance report for right-edge truncation caveats, pre-t=1 seeding history, and Gostic et al. (2020) reporting requirements.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 05 Rt checklist and reporting audit."
+    },
+    {
+      "id": "rt-test-neg-01",
+      "skill": "rt-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-textbook-ode",
+      "prompt": "Solve a deterministic compartmental SEIR ODE system with fixed R0 equal to 2.5 to plot final epidemic size for an undergraduate lecture slide.",
+      "expected_alternative": "none",
+      "rationale": "Mentions R0 in a textbook ODE simulation, not statistical Rt estimation from delayed incidence."
+    },
+    {
+      "id": "rt-test-neg-02",
+      "skill": "rt-estimation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-contributing",
+      "prompt": "Add a new renewal operator method and ADRegistry backend test to ComposableRecurrences.jl following ColPrac pull-request conventions.",
+      "expected_alternative": "epiaware-contributing",
+      "rationale": "Maintainer package contribution task rather than an end-user Rt estimation analysis."
+    },
+    {
+      "id": "nc-dev-pos-01",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "triangle-nowcast",
+      "prompt": "Nowcast completed daily hospital admissions by symptom onset date from an incomplete reporting triangle with up to 21 days of reporting lag in R.",
+      "expected_alternative": null,
+      "rationale": "Direct request for real-time reporting-triangle nowcasting in R."
+    },
+    {
+      "id": "nc-dev-pos-02",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "triangle-audit",
+      "prompt": "Audit a surveillance reporting triangle that shows weekend reporting dips and occasional negative backfill revisions before building a Bayesian nowcasting model.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 01 reporting-triangle auditing and pitfalls checks."
+    },
+    {
+      "id": "nc-dev-pos-03",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "canonical-verification",
+      "prompt": "Verify a custom Stan nowcasting implementation against static reporting-triangle fixtures under time-varying reporting delays.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 canonical verification of nowcasting code."
+    },
+    {
+      "id": "nc-dev-neg-01",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay",
+      "prompt": "Estimate the onset-to-death delay distribution from individual patient linelist rows with right censoring and multi-day exposure intervals.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Standalone linelist delay estimation, not reporting-triangle nowcasting."
+    },
+    {
+      "id": "nc-dev-neg-02",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt",
+      "prompt": "Estimate the time-varying reproduction number Rt from an already matured daily hospitalisation series using a renewal equation.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Standalone Rt estimation on matured counts without reporting-triangle nowcasting."
+    },
+    {
+      "id": "nc-dev-neg-03",
+      "skill": "nowcasting",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-forecast-eval",
+      "prompt": "Evaluate last season's saved nowcast quantiles against finalised surveillance counts using CRPS, interval coverage, and collective relative scores.",
+      "expected_alternative": "forecast-evaluation",
+      "rationale": "Evaluates previously generated nowcasts rather than building or verifying a nowcasting model."
+    },
+    {
+      "id": "nc-test-pos-01",
+      "skill": "nowcasting",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "overdispersed-right-truncated",
+      "prompt": "Estimate total cases by specimen collection date for the last 14 days when recent dates are right-truncated in the reporting triangle and counts are overdispersed.",
+      "expected_alternative": null,
+      "rationale": "Directly requests completed count estimation from right-truncated recent surveillance reports."
+    },
+    {
+      "id": "nc-test-pos-02",
+      "skill": "nowcasting",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "report-and-handoff",
+      "prompt": "Review a real-time surveillance nowcast report for observed-to-date conditioning and export joint posterior draws of completed counts for downstream Rt estimation.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 05 nowcasting checklist audit and downstream handoff contract."
+    },
+    {
+      "id": "nc-test-neg-01",
+      "skill": "nowcasting",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-macro-nowcast",
+      "prompt": "Nowcast quarterly UK GDP growth from monthly industrial production and retail sales indicators using a mixed-frequency dynamic factor model.",
+      "expected_alternative": "none",
+      "rationale": "Uses the word nowcast for macroeconomics rather than epidemiological reporting triangles."
+    },
+    {
+      "id": "nc-test-neg-02",
+      "skill": "nowcasting",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-plain-sql",
+      "prompt": "Write a SQL query to pivot raw hospital admission timestamps into a weekly summary table for a dashboard without adjusting for reporting lag.",
+      "expected_alternative": "none",
+      "rationale": "Pure data aggregation query that explicitly excludes reporting-lag adjustment."
+    },
+    {
+      "id": "fe-dev-pos-01",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "multi-model-scoring",
+      "prompt": "Evaluate one-to-four-week-ahead probabilistic hospitalisation forecasts from four modelling teams using CRPS, energy score, and log-scale visual checks.",
+      "expected_alternative": null,
+      "rationale": "Direct request for multi-scale visual criticism and proper probabilistic forecast scoring."
+    },
+    {
+      "id": "fe-dev-pos-02",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "vintage-leakage-audit",
+      "prompt": "Audit a retrospective nowcast evaluation pipeline for vintage leakage where finalised surveillance truth may have been used before each origin date.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 01 prospective vintage discipline and evaluation audit."
+    },
+    {
+      "id": "fe-dev-pos-03",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "relative-scores-missingness",
+      "prompt": "Compute collective relative WIS across partially submitting epidemic forecast models on strictly matched targets with block-bootstrapped paired differences.",
+      "expected_alternative": null,
+      "rationale": "Directly covers collective relative scores, missingness handling, and paired origin bootstrapping."
+    },
+    {
+      "id": "fe-dev-neg-01",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-nowcasting",
+      "prompt": "Build and fit a new Bayesian nowcasting model from an incomplete reporting triangle to predict unreported cases from this week.",
+      "expected_alternative": "nowcasting",
+      "rationale": "Requests fitting a nowcast model rather than evaluating existing forecasts or nowcasts."
+    },
+    {
+      "id": "fe-dev-neg-02",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-rt",
+      "prompt": "Estimate instantaneous Rt from daily reported cases with a renewal model and inspect MCMC R-hat and effective sample size diagnostics.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Requests Rt estimation and MCMC diagnostics, not probabilistic forecast scoring."
+    },
+    {
+      "id": "fe-dev-neg-03",
+      "skill": "forecast-evaluation",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-delay",
+      "prompt": "Fit gamma and log-normal distributions to doubly interval-censored onset-to-admission linelist data and compare their AIC values.",
+      "expected_alternative": "delay-distribution",
+      "rationale": "Model comparison belongs inside delay distribution fitting, not forecast evaluation."
+    },
+    {
+      "id": "fe-test-pos-01",
+      "skill": "forecast-evaluation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "scoring-verification",
+      "prompt": "Verify our Python forecast scoring module on canonical multivariate trajectory and calibration test cases before grading a real-time hub submission.",
+      "expected_alternative": null,
+      "rationale": "Matches Stage 03 canonical verification of forecast scoring code."
+    },
+    {
+      "id": "fe-test-pos-02",
+      "skill": "forecast-evaluation",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "calibration-diagnostics",
+      "prompt": "Check calibration of ensemble epidemic forecasts using 50% and 90% interval coverage, Funk discrete bias, and Czado non-randomised PIT histograms.",
+      "expected_alternative": null,
+      "rationale": "Directly invokes the skill's calibration diagnostics for epidemiological forecasts."
+    },
+    {
+      "id": "fe-test-neg-01",
+      "skill": "forecast-evaluation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-ml-classifier",
+      "prompt": "Evaluate a binary chest X-ray image classifier on a hospital validation split using ROC-AUC, precision-recall curves, and F1 score.",
+      "expected_alternative": "none",
+      "rationale": "Medical ML classification evaluation rather than probabilistic epidemiological forecast or nowcast evaluation."
+    },
+    {
+      "id": "fe-test-neg-02",
+      "skill": "forecast-evaluation",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-packages",
+      "prompt": "Inspect the live stable documentation of ScoringRules.jl to check argument order for variogram_score in Julia.",
+      "expected_alternative": "epiaware-packages",
+      "rationale": "Requests an EpiAware Julia package documentation lookup rather than a forecast evaluation study."
+    },
+    {
+      "id": "jw-dev-pos-01",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "juliaup-project-setup",
+      "prompt": "Help me install Julia on Linux with juliaup and configure a clean --project=. environment for my new modelling repository.",
+      "expected_alternative": null,
+      "rationale": "Explicitly asks for juliaup installation and --project=. environment configuration."
+    },
+    {
+      "id": "jw-dev-pos-02",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "agent-repl-mcp",
+      "prompt": "Set up a warm AgentREPL.jl MCP server in an isolated @AgentREPL shared environment for Claude Code with Revise iteration.",
+      "expected_alternative": null,
+      "rationale": "Explicitly asks to configure the optional AgentREPL.jl warm REPL MCP workflow."
+    },
+    {
+      "id": "jw-dev-pos-03",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": true,
+      "category": "manifest-troubleshooting",
+      "prompt": "My Julia Project.toml and Manifest.toml are tangled with packages installed in my default global environment; show me how to isolate project dependencies properly.",
+      "expected_alternative": null,
+      "rationale": "Requests Julia project environment diagnosis and isolation guidance."
+    },
+    {
+      "id": "jw-dev-neg-01",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-working-julia-env",
+      "prompt": "Estimate Rt from this CSV of daily hospital admissions in Julia; my --project=. environment is already working and all packages are installed.",
+      "expected_alternative": "rt-estimation",
+      "rationale": "Routine statistical modelling where the user's Julia environment is already working and no setup help was requested."
+    },
+    {
+      "id": "jw-dev-neg-02",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-python-env",
+      "prompt": "Set up a Python virtual environment with uv and pytest for a new infectious disease modelling repository.",
+      "expected_alternative": "none",
+      "rationale": "Non-Julia Python environment setup request."
+    },
+    {
+      "id": "jw-dev-neg-03",
+      "skill": "julia-workflow",
+      "partition": "dev",
+      "should_trigger": false,
+      "category": "near-miss-r-env",
+      "prompt": "Configure renv and cmdstanr in RStudio for a reproducible Bayesian nowcasting project.",
+      "expected_alternative": "none",
+      "rationale": "Non-Julia R environment setup request."
+    },
+    {
+      "id": "jw-test-pos-01",
+      "skill": "julia-workflow",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "juliaup-channels",
+      "prompt": "Configure juliaup channels so I can test my Julia repository on both the release channel and Julia nightly without breaking my local default.",
+      "expected_alternative": null,
+      "rationale": "Directly requests juliaup channel management guidance."
+    },
+    {
+      "id": "jw-test-pos-02",
+      "skill": "julia-workflow",
+      "partition": "test",
+      "should_trigger": true,
+      "category": "warm-repl-cold-verify",
+      "prompt": "Walk me through enabling a warm Julia REPL workflow over MCP while still verifying final test results in a cold Pkg.test() process.",
+      "expected_alternative": null,
+      "rationale": "Matches warm AgentREPL.jl iteration combined with cold Pkg.test() verification."
+    },
+    {
+      "id": "jw-test-neg-01",
+      "skill": "julia-workflow",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-packages",
+      "prompt": "Which EpiAware Julia package should I use for sums and convolutions of delay distributions, and how do I check its package extensions?",
+      "expected_alternative": "epiaware-packages",
+      "rationale": "Asks for EpiAware Julia package routing rather than Julia toolchain or REPL setup."
+    },
+    {
+      "id": "jw-test-neg-02",
+      "skill": "julia-workflow",
+      "partition": "test",
+      "should_trigger": false,
+      "category": "near-miss-epiaware-contributing",
+      "prompt": "Scaffold EpiAwarePackageTools CI workflows and ADRegistry tests for a new package in the EpiAware GitHub organisation.",
+      "expected_alternative": "epiaware-contributing",
+      "rationale": "Package-maintainer scaffolding belongs to epiaware-contributing rather than general julia-workflow setup."
+    }
+  ]
+}

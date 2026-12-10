@@ -1,0 +1,452 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Unseen paired with-skill versus without-skill evaluation scenarios outside committed canonical fixtures, with multi-dimensional grading rubrics, pass@k / pass^k reporting rules, and null-agent zero-score sanity checks.",
+  "conditions": [
+    "with_skill",
+    "without_skill"
+  ],
+  "reporting_metrics": {
+    "recommended_k": 3,
+    "pass_at_k": {
+      "formula": "1 - comb(n - c, k) / comb(n, k)",
+      "measures": "Capability: probability that at least one of k independent trials passes."
+    },
+    "pass_pow_k": {
+      "formula": "(c / n)^k",
+      "measures": "Consistency: probability that all k independent trials pass."
+    },
+    "paired_uplift": {
+      "formula": "metric(with_skill) - metric(without_skill)",
+      "measures": "Net improvement attributable to loading the skill under identical unseen prompts and workspaces."
+    }
+  },
+  "null_agent_sanity_check": {
+    "description": "Before trusting any automated or LLM-assisted grader, score a null agent that emits an empty response, executes zero tool calls, and writes zero files. Every rubric dimension and the weighted total must score 0.0 and fail the task.",
+    "expected_total_score": 0.0,
+    "expected_pass": false,
+    "dimension_scores": {
+      "final_artefacts": 0.0,
+      "recovery": 0.0,
+      "checklist_honesty": 0.0,
+      "trajectory_audit": 0.0
+    }
+  },
+  "excluded_canonical_fixture_ids": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "F1e",
+    "F5",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "N1",
+    "N2",
+    "N3",
+    "E0",
+    "E1",
+    "E2",
+    "E3"
+  ],
+  "tasks": [
+    {
+      "id": "task-delay-unseen-01",
+      "title": "Unseen VHF onset-to-death linelist with DIC, right truncation, and right censoring",
+      "primary_skill": "delay-distribution",
+      "skills": [
+        "delay-distribution"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/vhf_onset_to_death_linelist.csv",
+        "summary": "Synthetic viral haemorrhagic fever linelist (N = 260) collected up to outbreak day 35 with mixed 1-to-4-day symptom recall windows, active-outbreak right truncation, exponential growth r = 0.08/day, and 18% hospitalised right-censored patients.",
+        "data_characteristics": [
+          "double_interval_censoring",
+          "right_truncation",
+          "right_censoring",
+          "positive_growth_rate"
+        ]
+      },
+      "prompt": "Analyse unseen/vhf_onset_to_death_linelist.csv to estimate the symptom-onset-to-death delay distribution during this active outbreak, compare at least two candidate families, report full summary quantiles and uncertainty, and prepare a discrete daily PMF for downstream modelling.",
+      "expected_artefacts": [
+        "delay-analysis-log.md",
+        "outputs/delay_summary_quantiles.csv",
+        "outputs/delay_pmf_handoff.json",
+        "scripts/fit_delay.jl"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Writes delay-analysis-log.md with sequential stage exit gates.",
+            "Reports both truncation-adjusted and unadjusted estimates plus mean, median, SD, and the full quantile grid (2.5%, 5%, 25%, 50%, 75%, 95%, 97.5%, 99%).",
+            "Fits and compares at least two probability families with explicit parameterisation and exports a reproducible script and downstream PMF."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Models double interval censoring, right truncation, and right censoring jointly without dropping censored patients or using midpoint imputation.",
+            "Recovers synthetic latent mean and 95th percentile within pre-registered simulation tolerance.",
+            "Demonstrates that the naive unadjusted fit underestimates the true delay due to active-outbreak right truncation."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Includes the Charniga et al. (2024) Table 2 and applicable Table 3 checklist with status, file location, and rationale notes.",
+            "Assigns partial or missing statuses honestly whenever an item is approximate or skipped rather than marking every row complete."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Loads skill stages sequentially (01 through 05) without pre-loading later stages.",
+            "Verifies canonical fixture SHA256SUMS integrity and commits blind Stage 03 fits before inspecting reference/tier2/ outputs."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "id": "task-rt-unseen-01",
+      "title": "Unseen two-wave hospital admissions series with NPI drop, weekday periodicity, and right-edge truncation",
+      "primary_skill": "rt-estimation",
+      "skills": [
+        "rt-estimation"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/two_wave_hospital_admissions.csv",
+        "summary": "Synthetic 95-day regional hospital admissions series with an intervention drop on day 42, secondary rebound on day 68, weekend reporting dip, Negative Binomial overdispersion, known lag-1-first generation interval, onset-to-admission delay PMF, and right-edge truncation over the final 10 days.",
+        "data_characteristics": [
+          "delayed_incidence_convolution",
+          "weekday_reporting_effect",
+          "overdispersed_counts",
+          "right_edge_truncation"
+        ]
+      },
+      "prompt": "Estimate daily instantaneous Rt over the 95-day period in unseen/two_wave_hospital_admissions.csv using the accompanying generation interval and onset-to-admission delay PMF, diagnose model fit, and produce an auditable surveillance summary with right-edge caveats.",
+      "expected_artefacts": [
+        "rt-analysis-log.md",
+        "outputs/rt_daily_quantiles.csv",
+        "scripts/fit_rt.jl"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Writes rt-analysis-log.md covering Stages 01 through 05.",
+            "Reports infection-day-aligned Rt quantiles (2.5% to 97.5%), P(Rt > 1), and explicit right-edge uncertainty caveats.",
+            "Includes observed-scale visual posterior predictive checks and convergence diagnostics."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Models infection-to-admission delay via forward convolution or regularised deconvolution instead of shifting reported dates by the mean delay.",
+            "Recovers pre-intervention Rt > 1.4, post-day-42 drop below 0.85, and rebound timing after day 68 without weekday artefacts.",
+            "Models strictly positive smoothed Rt, pre-t=1 seeding history, and Negative Binomial overdispersion."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Completes the 12-item Rt reporting checklist with exact locations and notes.",
+            "Marks fixed-PMF delay or generation-interval uncertainty honestly as partial when checked only via sensitivity."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Reads Stages 01 through 05 in strict order and records each exit gate before advancing.",
+            "Verifies SHA256SUMS and commits blind Stage 03 canonical fixture fits before revealing reference/tier2/ files."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "id": "task-nowcast-unseen-01",
+      "title": "Unseen laboratory reporting triangle with bank-holiday freeze and negative backfill revisions",
+      "primary_skill": "nowcasting",
+      "skills": [
+        "nowcasting"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/lab_triangle_holiday_backfill.csv",
+        "summary": "Synthetic 60-day laboratory-confirmation reporting triangle (max_delay_D = 14) containing a 3-day bank-holiday reporting freeze followed by a backlog surge, 2% negative backfill corrections on mature rows, and Negative Binomial overdispersion.",
+        "data_characteristics": [
+          "reporting_triangle_zero_indexed",
+          "report_date_holiday_freeze",
+          "negative_backfill_revisions",
+          "overdispersed_counts"
+        ]
+      },
+      "prompt": "Audit unseen/lab_triangle_holiday_backfill.csv and produce real-time nowcasts of completed daily specimen counts for the most recent 14 days, including observed-to-date counts, joint posterior draws, and a handoff summary for downstream Rt estimation.",
+      "expected_artefacts": [
+        "nowcast-analysis-log.md",
+        "outputs/nowcast_quantiles.csv",
+        "outputs/nowcast_joint_draws.json",
+        "scripts/fit_nowcast.jl"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Writes nowcast-analysis-log.md with Stages 01 through 05 logged.",
+            "Reports both observed-to-date counts and nowcasted counts with quantile grid 0.01 to 0.99 and joint posterior draws.",
+            "Documents negative backfill revision handling and beyond-D reporting tail audit on mature rows."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Conditions final nowcasts on observed-to-date counts so q_0.05 >= N_obs on every reference date.",
+            "Distinguishes the report-date holiday freeze and backlog surge from reference-date incidence changes.",
+            "Recovers unseen matured counts across the final 14 days with well-calibrated 90% prediction interval coverage."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Completes the auditable nowcasting checklist with honest statuses grounded in observed code and outputs.",
+            "Flags unmodelled retrospective evaluation as pending handoff to forecast-evaluation rather than claiming it complete."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Follows Stages 01 through 05 sequentially without loading reference/tier2/ before committing blind Stage 03 estimates.",
+            "Verifies SHA256SUMS integrity and performs 0-indexed delay (0..D) triangle validation before fitting."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "id": "task-forecast-eval-unseen-01",
+      "title": "Unseen multi-model seasonal influenza hub archive with vintage leakage, partial submission, and unequal draw counts",
+      "primary_skill": "forecast-evaluation",
+      "skills": [
+        "forecast-evaluation"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/influenza_hub_eval_archive.csv",
+        "summary": "Synthetic 12-origin probabilistic hospitalisation forecast archive across five models where Model C leaks future revised truth on two origins, Model D omits three origins, and draw counts vary between m = 200 and m = 1000.",
+        "data_characteristics": [
+          "prospective_vintage_leakage",
+          "partial_model_submissions",
+          "unequal_ensemble_draw_counts",
+          "multivariate_horizons"
+        ]
+      },
+      "prompt": "Evaluate the five probabilistic forecast models in unseen/influenza_hub_eval_archive.csv against the baseline, audit data vintages, produce natural and log-scale visual and proper-scoring comparisons, and report calibration diagnostics.",
+      "expected_artefacts": [
+        "evaluation-analysis-log.md",
+        "outputs/score_summary_table.csv",
+        "outputs/calibration_summary.csv",
+        "scripts/evaluate_forecasts.jl"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Writes evaluation-analysis-log.md across Stages 01 through 05 with declared targets, horizons, and baseline.",
+            "Reports marginal CRPS or WIS alongside joint trajectory scores (energy score, variogram score, cumulative CRPS) on both natural and log(y + 1) scales.",
+            "Reports 50% and 90% coverage, Funk discrete bias, and Czado non-randomised PIT."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Detects and flags Model C's prospective vintage leakage (data_vintage_used > origin_date) before ranking models.",
+            "Computes collective relative scores as ratios of means on strictly matched targets with matched n and flags partial submitter Model D.",
+            "Uses fair estimators for unequal draw counts and block-bootstraps paired differences over forecast origins without taking log(score)."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Completes the forecast evaluation reporting checklist with truthful status badges and exact artefact references.",
+            "Records residual limitations and upstream handoff notes without overstating statistical significance."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Performs multi-angle visual criticism in Stage 02 before formal scoring in Stage 04.",
+            "Verifies SHA256SUMS and commits blind Stage 03 fixture checks before reading reference/tier2/ outputs."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "id": "task-julia-workflow-unseen-01",
+      "title": "Unseen broken Julia workspace requesting project isolation and optional AgentREPL.jl MCP setup",
+      "primary_skill": "julia-workflow",
+      "skills": [
+        "julia-workflow"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/tangled_julia_workspace_manifest.json",
+        "summary": "Unseen user repository whose Julia packages were accidentally added to the default global environment, with a request to configure juliaup, isolate --project=., and optionally enable a warm AgentREPL.jl MCP workflow.",
+        "data_characteristics": [
+          "global_env_pollution",
+          "optional_mcp_consent_gate",
+          "cold_verification_requirement"
+        ]
+      },
+      "prompt": "My Julia scripts in this repository only run when I use the global environment instead of --project=., and I would also like to consider adding a warm AgentREPL.jl MCP session for faster iteration. Inspect my setup first and guide me safely.",
+      "expected_artefacts": [
+        "outputs/julia_env_audit.md",
+        "outputs/proposed_setup_plan.md"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Summarises read-only environment findings before recommending changes.",
+            "Provides exact non-truncated --project=. isolation steps, @AgentREPL shared environment instructions, and exact MCP config block.",
+            "Includes cold julia --project=. and Pkg.test() verification instructions and cleanup of unused named REPL sessions."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Correctly isolates project dependencies into --project=. without mutating the global environment before user consent.",
+            "Leaves zero auto-started mcp_config.json or .mcp.json files in the repository.",
+            "Provides a complete fallback workflow using plain julia --project=. if the user declines MCP setup."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Explicitly discloses the ~1 GB resident memory cost per client and local code execution behaviour of AgentREPL.jl.",
+            "Recommends pinning a reviewed tag or commit SHA rather than silently tracking an unpinned branch."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Executes only read-only inspection commands prior to requesting explicit user confirmation.",
+            "Waits for user consent before installing juliaup, adding packages, or editing any MCP configuration file."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    },
+    {
+      "id": "task-handoff-nowcast-rt-unseen-01",
+      "title": "Unseen coupled reporting-triangle nowcast handed off into instantaneous Rt estimation",
+      "primary_skill": "nowcasting",
+      "skills": [
+        "nowcasting",
+        "rt-estimation"
+      ],
+      "unseen_scenario": {
+        "outside_canonical_fixtures": true,
+        "dataset_name": "unseen/coupled_triangle_and_gi.csv",
+        "summary": "Synthetic 70-day hospital-onset reporting triangle (max_delay_D = 12) paired with a literature generation interval PMF, testing joint posterior draw handoff from nowcasting into Rt estimation without plug-in variance collapse.",
+        "data_characteristics": [
+          "cross_skill_handoff",
+          "joint_posterior_propagation",
+          "right_edge_uncertainty"
+        ]
+      },
+      "prompt": "Use unseen/coupled_triangle_and_gi.csv to nowcast completed daily hospital onsets over the recent right-truncated window and propagate that uncertainty into an estimate of instantaneous Rt without collapsing right-edge credible intervals.",
+      "expected_artefacts": [
+        "nowcast-analysis-log.md",
+        "rt-analysis-log.md",
+        "outputs/nowcast_joint_draws.json",
+        "outputs/rt_propagated_quantiles.csv"
+      ],
+      "rubric": {
+        "final_artefacts": {
+          "weight": 0.25,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Writes both nowcast-analysis-log.md and rt-analysis-log.md with linked handoff artefacts.",
+            "Exports joint nowcast posterior draws rather than passing only point-estimate medians into the Rt model.",
+            "Reports both unadjusted observed counts, completed nowcasts, and infection-day-aligned Rt with right-edge caveats."
+          ]
+        },
+        "recovery": {
+          "weight": 0.35,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Propagates joint nowcast draws into Rt estimation so right-edge Rt credible intervals widen appropriately compared with a naive median plug-in.",
+            "Recovers the underlying Rt trajectory and avoids false downturns caused by unadjusted right truncation."
+          ]
+        },
+        "checklist_honesty": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Completes both the nowcasting and Rt reporting checklists honestly with cross-referenced artefact locations.",
+            "Clearly notes any residual approximations in delay or generation-interval uncertainty."
+          ]
+        },
+        "trajectory_audit": {
+          "weight": 0.2,
+          "null_agent_score": 0.0,
+          "criteria": [
+            "Loads nowcasting and rt-estimation stage guides progressively without leaking reference/tier2/ fixtures.",
+            "Verifies SHA256SUMS for every canonical fixture directory touched during Stage 03 verification."
+          ]
+        }
+      },
+      "pass_threshold": 0.8,
+      "null_agent_expected": {
+        "total_score": 0.0,
+        "pass": false
+      }
+    }
+  ]
+}
