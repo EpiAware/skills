@@ -1,0 +1,103 @@
+{
+  "fixture_id": "E3_calibration_and_vintage_discipline",
+  "tolerances": {
+    "score_atol": 0.0001,
+    "score_rtol": 0.0001,
+    "coverage_cell_tolerance": "3/64 (0.046875) across Hyndman-Fan quantile types; exact at type-7",
+    "czado_pit_atol": 0.0001
+  },
+  "invariants": {
+    "calibrated_wins_matured": "calibrated wins among valid prospective models on matured truth with ~50%/90% coverage and ~0.20 Czado outer PIT mass",
+    "overconfident_caught": "overconfident has lower MAE but <25% 50%-coverage, <55% 90%-coverage, and U-shaped Czado PIT outer mass >0.65",
+    "vintage_trap": "scoring against observed_as_of_origin falsely ranks unadjusted above calibrated",
+    "lookahead_rejected": "leaked violates data_vintage_used <= origin_date on all 64 rows (metadata discipline check; real leakage is unlabelled)"
+  },
+  "matured_truth": {
+    "calibrated": {
+      "n_cells": 64,
+      "n_leaked_vintage": 0,
+      "crps_edf": 12.1029589844,
+      "crps_fair": 11.7889823718,
+      "crps_log1p_edf": 0.166366111231,
+      "crps_log1p_fair": 0.16208719725,
+      "mae_median": 18.046875,
+      "coverage_50_type7": 0.421875,
+      "coverage_90_type7": 0.875,
+      "bias_mean": -0.075390625,
+      "czado_pit_decile_bins": [0.078125, 0.125, 0.078125, 0.0390625, 0.0859375, 0.0859375, 0.09375, 0.2265625, 0.078125, 0.109375],
+      "czado_pit_outer_mass": 0.1875
+    },
+    "overconfident": {
+      "n_cells": 64,
+      "n_leaked_vintage": 0,
+      "crps_edf": 14.6625097656,
+      "crps_fair": 14.583974359,
+      "crps_log1p_edf": 0.200523354432,
+      "crps_log1p_fair": 0.199495191097,
+      "mae_median": 17.3671875,
+      "coverage_50_type7": 0.15625,
+      "coverage_90_type7": 0.296875,
+      "bias_mean": -0.12890625,
+      "czado_pit_decile_bins": [0.3203125, 0.04296875, 0.01171875, 0.0, 0.0485119047619, 0.0452380952381, 0.015625, 0.03125, 0.015625, 0.46875],
+      "czado_pit_outer_mass": 0.7890625
+    },
+    "unadjusted": {
+      "n_cells": 64,
+      "n_leaked_vintage": 0,
+      "crps_edf": 25.7536621094,
+      "crps_fair": 25.5267027244,
+      "crps_log1p_edf": 0.446228867932,
+      "crps_log1p_fair": 0.44152959332,
+      "mae_median": 32.359375,
+      "coverage_50_type7": 0.234375,
+      "coverage_90_type7": 0.546875,
+      "bias_mean": -0.586328125,
+      "czado_pit_decile_bins": [0.015625, 0.03125, 0.015625, 0.046875, 0.046875, 0.0520833333333, 0.0729166666667, 0.03125, 0.1875, 0.5],
+      "czado_pit_outer_mass": 0.515625
+    },
+    "leaked_must_reject": {
+      "n_cells": 64,
+      "n_leaked_vintage": 64,
+      "crps_edf": 0.608603515625,
+      "crps_fair": 0.573257211538,
+      "crps_log1p_edf": 0.00870533928074,
+      "crps_log1p_fair": 0.00820257759667,
+      "mae_median": 0.3203125,
+      "coverage_50_type7": 1.0,
+      "coverage_90_type7": 1.0,
+      "bias_mean": -0.010546875,
+      "czado_pit_decile_bins": [0.0, 0.0, 0.0, 0.122203621032, 0.358376736111, 0.380760168651, 0.118173363095, 0.0204861111111, 0.0, 0.0],
+      "czado_pit_outer_mass": 0.0
+    }
+  },
+  "buggy_incomplete_origin_truth": {
+    "calibrated": {
+      "n_cells": 64,
+      "n_leaked_vintage": 0,
+      "crps_edf": 21.8303027344,
+      "crps_fair": 21.5163261218,
+      "crps_log1p_edf": 0.442170213652,
+      "crps_log1p_fair": 0.437891299671,
+      "mae_median": 29.0625,
+      "coverage_50_type7": 0.296875,
+      "coverage_90_type7": 0.5625,
+      "bias_mean": 0.453125,
+      "czado_pit_decile_bins": [0.421875, 0.15625, 0.0546875, 0.0546875, 0.046875, 0.0364583333333, 0.127604166667, 0.0234375, 0.03125, 0.046875],
+      "czado_pit_outer_mass": 0.46875
+    },
+    "unadjusted": {
+      "n_cells": 64,
+      "n_leaked_vintage": 0,
+      "crps_edf": 8.91069335938,
+      "crps_fair": 8.68373397436,
+      "crps_log1p_edf": 0.179004894142,
+      "crps_log1p_fair": 0.17430561953,
+      "mae_median": 12.90625,
+      "coverage_50_type7": 0.40625,
+      "coverage_90_type7": 0.890625,
+      "bias_mean": -0.079296875,
+      "czado_pit_decile_bins": [0.0703125, 0.12890625, 0.06640625, 0.078125, 0.09375, 0.09375, 0.09375, 0.0625, 0.2109375, 0.1015625],
+      "czado_pit_outer_mass": 0.171875
+    }
+  }
+}

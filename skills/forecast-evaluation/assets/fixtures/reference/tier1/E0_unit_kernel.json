@@ -1,0 +1,61 @@
+{
+  "fixture_id": "E0_unit_kernel",
+  "description": "Deterministic 4x5 trajectory matrix scored at 3 observation vectors (EDF and fair values for CRPS/ES; VS and WIS have no EDF/fair distinction).",
+  "tolerances": {
+    "atol": 1.0e-6,
+    "rtol": 1.0e-6
+  },
+  "cases": {
+    "y_a": {
+      "obs": [17.0, 22.0, 29.0, 36.0],
+      "crps_edf_by_h": [1.8, 2.56, 3.36, 4.16],
+      "crps_edf_mean": 2.97,
+      "crps_fair_mean": 1.6,
+      "crps_log1p_edf_mean": 0.109064993216,
+      "crps_log1p_fair_mean": 0.0579375845179,
+      "es_edf": 6.220600748,
+      "es_fair": 3.34627682507,
+      "es_log1p_edf": 0.220057805676,
+      "es_log1p_fair": 0.117452787621,
+      "vs_p05": 0.0535605436376,
+      "vs_log1p_p05": 0.00622452525701,
+      "cum_crps_edf": 11.88,
+      "cum_crps_fair": 6.4,
+      "wis_q5_h1": 1.288
+    },
+    "y_b": {
+      "obs": [25.0, 15.0, 42.0, 20.0],
+      "crps_edf_by_h": [4.2, 4.76, 7.16, 10.16],
+      "crps_edf_mean": 6.57,
+      "crps_fair_mean": 5.2,
+      "crps_log1p_edf_mean": 0.245801302921,
+      "crps_log1p_fair_mean": 0.194673894223,
+      "es_edf": 18.8036496756,
+      "es_fair": 15.9293257527,
+      "es_log1p_edf": 0.674180460841,
+      "es_log1p_fair": 0.571575442785,
+      "vs_p05": 37.6876593774,
+      "vs_log1p_p05": 1.21429995093,
+      "cum_crps_edf": 12.28,
+      "cum_crps_fair": 6.8,
+      "wis_q5_h1": 3.688
+    },
+    "y_c": {
+      "obs": [11.0, 13.0, 16.0, 19.0],
+      "crps_edf_by_h": [4.2, 5.96, 8.36, 10.76],
+      "crps_edf_mean": 7.32,
+      "crps_fair_mean": 5.95,
+      "crps_log1p_edf_mean": 0.324639685581,
+      "crps_log1p_fair_mean": 0.273512276883,
+      "es_edf": 15.4742908915,
+      "es_fair": 12.5999669685,
+      "es_log1p_edf": 0.655212443426,
+      "es_log1p_fair": 0.552607425371,
+      "vs_p05": 13.9665283417,
+      "vs_log1p_p05": 0.0734071571942,
+      "cum_crps_edf": 29.28,
+      "cum_crps_fair": 23.8,
+      "wis_q5_h1": 3.688
+    }
+  }
+}

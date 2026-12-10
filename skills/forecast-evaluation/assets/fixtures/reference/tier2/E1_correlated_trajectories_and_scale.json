@@ -1,0 +1,68 @@
+{
+  "fixture_id": "E1_correlated_trajectories_and_scale",
+  "tolerances": {
+    "atol": 0.0001,
+    "rtol": 0.0001
+  },
+  "invariants": {
+    "marginal_crps_tie": "joint == indep within 1e-10 on both scales",
+    "multivariate_separation": "joint < indep on es, vs, and cum_crps on both scales",
+    "scale_ranking_reversal": "large_tuned < joint on natural scale, joint < large_tuned on log1p scale"
+  },
+  "models": {
+    "joint": {
+      "marginal_crps_nat_edf": 54.7221726389,
+      "marginal_crps_nat_fair": 52.5437428161,
+      "marginal_crps_log1p_edf": 0.197890297467,
+      "marginal_crps_log1p_fair": 0.191393613107,
+      "es_nat_edf": 117.012144222,
+      "es_nat_fair": 112.439711186,
+      "es_log1p_edf": 0.414153235824,
+      "es_log1p_fair": 0.40060225912,
+      "vs_nat_p05": 58.3054152364,
+      "vs_log1p_p05": 0.132404403881,
+      "cum_crps_nat_edf": 200.633331667,
+      "cum_crps_nat_fair": 192.149848276,
+      "cum_crps_log1p_edf": 0.189723382454,
+      "cum_crps_log1p_fair": 0.183321038237,
+      "buggy_log_of_mean_crps": 4.00226897718,
+      "buggy_mean_of_log_crps": 3.18899700275
+    },
+    "indep": {
+      "marginal_crps_nat_edf": 54.7221726389,
+      "marginal_crps_nat_fair": 52.5437428161,
+      "marginal_crps_log1p_edf": 0.197890297467,
+      "marginal_crps_log1p_fair": 0.191393613107,
+      "es_nat_edf": 127.085097011,
+      "es_nat_fair": 121.849073706,
+      "es_log1p_edf": 0.452223020157,
+      "es_log1p_fair": 0.436930386843,
+      "vs_nat_p05": 314.736630392,
+      "vs_log1p_p05": 0.528480996227,
+      "cum_crps_nat_edf": 213.566888333,
+      "cum_crps_nat_fair": 209.016697701,
+      "cum_crps_log1p_edf": 0.211959727543,
+      "cum_crps_log1p_fair": 0.20833859393,
+      "buggy_log_of_mean_crps": 4.00226897718,
+      "buggy_mean_of_log_crps": 3.18899700275
+    },
+    "large_tuned": {
+      "marginal_crps_nat_edf": 38.9443795833,
+      "marginal_crps_nat_fair": 37.791183046,
+      "marginal_crps_log1p_edf": 0.470436843505,
+      "marginal_crps_log1p_fair": 0.466871269577,
+      "es_nat_edf": 87.7617247058,
+      "es_nat_fair": 85.2597173041,
+      "es_log1p_edf": 1.04315538548,
+      "es_log1p_fair": 1.03546894043,
+      "vs_nat_p05": 159.938682335,
+      "vs_log1p_p05": 2.08248389706,
+      "cum_crps_nat_edf": 150.023190556,
+      "cum_crps_nat_fair": 145.756735632,
+      "cum_crps_log1p_edf": 0.534516802686,
+      "cum_crps_log1p_fair": 0.531103653704,
+      "buggy_log_of_mean_crps": 3.66213446366,
+      "buggy_mean_of_log_crps": 3.20601776548
+    }
+  }
+}
