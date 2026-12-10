@@ -30,6 +30,7 @@
         "./skills/modelling-workflow",
         "./skills/nowcasting",
         "./skills/rt-estimation",
+        "./skills/severity-estimation",
         "./skills/transmission-pairs"
       ],
       "category": "research"
@@ -196,6 +197,21 @@
       "strict": false,
       "skills": [
         "./skills/rt-estimation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "severity-estimation",
+      "version": "0.1.0",
+      "description": "Guides method- and tool-neutral real-time epidemiological severity estimation (CFR, HFR, IFR) from aggregate case-death series, competing-risks linelists, and age- or risk-stratified surveillance data.",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/severity-estimation"
       ],
       "category": "research"
     },

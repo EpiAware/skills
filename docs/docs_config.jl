@@ -241,6 +241,7 @@ const PACKAGE_SECTIONS = Pair{String, Any}[
         "Nowcasting" => "skills/nowcasting.md",
         "Epidemic forecasting" => "skills/epidemic-forecasting.md",
         "Forecast evaluation" => "skills/forecast-evaluation.md",
+        "Severity estimation" => "skills/severity-estimation.md",
         "Julia and contributing" => "skills/tooling.md",
     ],
     "Fixtures" => [

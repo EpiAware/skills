@@ -1,0 +1,25 @@
+{
+  "fixture_id": "S1_growing_outbreak_aggregate",
+  "negative_controls": {
+    "naive_cumulative_D_over_C": {
+      "cfr": 0.02063779495,
+      "diagnosis": "Dividing cumulative deaths by cumulative cases during exponential growth severely underestimates true CFR due to onset-to-death right censoring.",
+      "z_vs_ref_mle": -30.32454179
+    }
+  },
+  "pass_criteria": {
+    "cfr_max_abs_z_vs_ref_mle": 1.5,
+    "ci95_covers_true_cfr": true,
+    "max_ci95_width_ratio": 3
+  },
+  "reference_mle": {
+    "cfr": 0.08305370366,
+    "ci95": [0.07901958057, 0.08708782674],
+    "se": 0.002058263869,
+    "total_cases": 72343,
+    "total_deaths": 1493,
+    "total_resolved_expected_u": 17976.32055
+  },
+  "tier": 2,
+  "true_cfr": 0.08
+}

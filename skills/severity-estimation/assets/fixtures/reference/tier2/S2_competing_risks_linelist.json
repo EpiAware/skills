@@ -1,0 +1,42 @@
+{
+  "fixture_id": "S2_competing_risks_linelist",
+  "negative_controls": {
+    "naive_cumulative_D_over_N": {
+      "cfr": 0.059,
+      "diagnosis": "Cumulative D/N treats right-censored patients as survivors and severely underestimates CFR.",
+      "z_vs_ref_mle": -3.732974109
+    },
+    "naive_resolved_D_over_D_plus_R": {
+      "cfr": 0.2681818182,
+      "diagnosis": "Resolved-outcome D/(D+R) biases strongly upward because onset-to-death (7d) is shorter than onset-to-recovery (15.75d) (Ghani et al. 2005).",
+      "z_vs_ref_mle": 8.1582517
+    }
+  },
+  "nonparametric_aalen_johansen_cif": 0.1225972495,
+  "outcome_counts": {
+    "censored": 780,
+    "death": 59,
+    "recovered": 161
+  },
+  "pass_criteria": {
+    "cfr_max_abs_z_vs_ref_mle": 1.5,
+    "ci95_covers_true_cfr": true,
+    "max_ci95_width_ratio": 3
+  },
+  "reference_mle": {
+    "cfr": 0.1246677725,
+    "ci95": [0.09407185665, 0.1634196445],
+    "death_mean": 6.88767037,
+    "loglik": -944.8116843,
+    "recovery_mean": 15.31451347,
+    "se": 0.01759127457
+  },
+  "tier": 2,
+  "true_params": {
+    "cfr": 0.15,
+    "death_mean": 7,
+    "death_sd": 3.741657387,
+    "recovery_mean": 15.75,
+    "recovery_sd": 7.424621202
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": 39.29388115,
+    "delta_ll_a_minus_c": 21.84680764,
+    "ll_a": -203.1176341,
+    "ll_b": -242.4115153,
+    "ll_c": -224.9644418
+  },
+  "eval_points": {
+    "theta_a": {
+      "0-19": 0.005,
+      "20-49": 0.02,
+      "50-69": 0.08,
+      "70+": 0.2
+    },
+    "theta_b": {
+      "0-19": 0.01,
+      "20-49": 0.03,
+      "50-69": 0.1,
+      "70+": 0.15
+    },
+    "theta_c": {
+      "0-19": 0.002,
+      "20-49": 0.01,
+      "50-69": 0.04,
+      "70+": 0.3
+    }
+  },
+  "fixture_id": "S3_age_stratified_sparse",
+  "likelihood_convention": "Stratified Poisson convolution D_{t,g} ~ Poisson(p_g * u_{t,g}) across age strata g (Reich et al. 2012; Verity et al. 2020).",
+  "relative_cfr_invariance_note": "Scaling all observed cases by a constant ascertainment factor alpha leaves relative CFR ratios p_g / p_ref invariant (Reich et al. 2012).",
+  "strata": ["0-19", "20-49", "50-69", "70+"],
+  "tier": 1,
+  "tolerances": {
+    "delta_ll_rtol": 0.0001
+  }
+}
