@@ -24,19 +24,20 @@ using Distributions:
     Weibull,
     ccdf,
     cdf,
-    logpdf,
+    fit_mle,
     params,
     pdf,
     scale,
     shape
 using ForwardDiff: ForwardDiff
 using JSON: JSON
+using Optim: Optim, NelderMead, optimize
 using Printf: @printf, @sprintf
 using Random: MersenneTwister
 using SHA: sha256
 using Statistics: mean, quantile, std
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
 
 const FIXTURE_IDS = (
     "C1_dic_daily_short",
@@ -58,88 +59,22 @@ const AggCell = NamedTuple{
 }
 
 # ---------------------------------------------------------------------------
-# Deterministic sorted-key JSON writer (shared via EpiAwareSkills._save_json)
+# Optim.NelderMead wrapper + central-difference observed Fisher SEs
 # ---------------------------------------------------------------------------
 
-function _save_json(path::AbstractString, obj)::String
-    return parentmodule(@__MODULE__)._save_json(path, obj)
-end
-
-# ---------------------------------------------------------------------------
-# Pure-Julia 2D Nelder-Mead + central-difference observed Fisher SEs
-# ---------------------------------------------------------------------------
-
-function _nelder_mead(
+function _fit_nm(
         f,
         x0::Vector{Float64};
         maxiter::Int = 2500,
-        tol::Float64 = 1.0e-11,
+        tol::Float64 = 1.0e-12,
     )::Tuple{Vector{Float64}, Float64}
-    n = length(x0)
-    simplex = Vector{Vector{Float64}}(undef, n + 1)
-    simplex[1] = copy(x0)
-    for i in 1:n
-        v = copy(x0)
-        v[i] += abs(v[i]) > 1.0e-3 ? 0.08 * abs(v[i]) : 0.08
-        simplex[i + 1] = v
-    end
-    safe_f(x) = begin
-        val = try
-            Float64(f(x))
-        catch
-            Inf
-        end
-        isfinite(val) ? val : 1.0e30
-    end
-    fvals = Float64[safe_f(v) for v in simplex]
-    for _ in 1:maxiter
-        ord = sortperm(fvals)
-        simplex = simplex[ord]
-        fvals = fvals[ord]
-        if fvals[end] - fvals[1] < tol &&
-                maximum(maximum(abs.(simplex[i] .- simplex[1])) for i in 2:(n + 1)) < 1.0e-8
-            break
-        end
-        centroid = zeros(Float64, n)
-        for i in 1:n
-            centroid .+= simplex[i]
-        end
-        centroid ./= n
-
-        xr = centroid .+ (centroid .- simplex[end])
-        fr = safe_f(xr)
-        if fvals[1] <= fr < fvals[n]
-            simplex[end] = xr
-            fvals[end] = fr
-        elseif fr < fvals[1]
-            xe = centroid .+ 2.0 .* (xr .- centroid)
-            fe = safe_f(xe)
-            if fe < fr
-                simplex[end] = xe
-                fvals[end] = fe
-            else
-                simplex[end] = xr
-                fvals[end] = fr
-            end
-        else
-            xc = if fr < fvals[end]
-                centroid .+ 0.5 .* (xr .- centroid)
-            else
-                centroid .+ 0.5 .* (simplex[end] .- centroid)
-            end
-            fc = safe_f(xc)
-            if fc < min(fr, fvals[end])
-                simplex[end] = xc
-                fvals[end] = fc
-            else
-                for i in 2:(n + 1)
-                    simplex[i] = simplex[1] .+ 0.5 .* (simplex[i] .- simplex[1])
-                    fvals[i] = safe_f(simplex[i])
-                end
-            end
-        end
-    end
-    return simplex[1], fvals[1]
+    res = optimize(
+        f,
+        copy(x0),
+        NelderMead(),
+        Optim.Options(; iterations = maxiter, g_abstol = tol),
+    )
+    return Float64.(Optim.minimizer(res)), Float64(Optim.minimum(res))
 end
 
 function _hessian_2d(f, θ::Vector{Float64}; h::Float64 = 1.0e-4)::Tuple{Float64, Float64, Float64}
@@ -218,8 +153,7 @@ function _summary_dict(d::UnivariateDistribution)::Dict{String, Float64}
 end
 
 function _fit_reference_mle(::Type{D}, nll_fn, θ0::Vector{Float64})::Dict{String, Any} where {D}
-    θ_hat, nll_min = _nelder_mead(nll_fn, θ0)
-    θ_hat, nll_min = _nelder_mead(nll_fn, θ_hat; maxiter = 1500, tol = 1.0e-13)
+    θ_hat, nll_min = _fit_nm(nll_fn, θ0)
     cov = _cov_2d(nll_fn, θ_hat)
     d_hat = _make_dist(D, θ_hat)
     m_hat = Float64(mean(d_hat))
@@ -386,13 +320,15 @@ function _dataset_loglik(
     )
 end
 
-function _double_adjusted_outbreak_nll(
+# Negative-control likelihood: erroneously applies an exp(-r * k) backward weight
+# on top of a right-truncated primary-censored discrete PMF (double-adjusting).
+function _negctrl_double_adjusted_nll(
         ::Type{D},
         θ::Vector{Float64},
         rows::AbstractVector{DelayRow},
         r::Float64,
     )::Float64 where {D}
-    dist = _make_dist(D, θ)
+    pc = primary_censored(_make_dist(D, θ), Uniform(0.0, 1.0))
     groups = Dict{Tuple{Float64, Float64}, Dict{Tuple{Float64, Float64}, Int}}()
     for row in rows
         g = get!(groups, (row.p_l, row.cutoff), Dict{Tuple{Float64, Float64}, Int}())
@@ -402,27 +338,23 @@ function _double_adjusted_outbreak_nll(
     nll = 0.0
     for ((p_l, cutoff), bin_counts) in groups
         d_val = cutoff - p_l
-        m_tot = max(32, ceil(Int, 12 * d_val))
-        h_tot = d_val / m_tot
-        tot = 0.0
-        for j in 1:m_tot
-            x = (j - 0.5) * h_tot
-            tot += exp(-r * x) * Float64(pdf(dist, x))
-        end
-        tot *= h_tot
+        k_max = ceil(Int, d_val) - 1
+        k_max >= 0 || return Inf
+        weights = Float64[
+            exp(-r * (k + 0.5)) *
+                max(0.0, Float64(cdf(pc, min(Float64(k + 1), d_val)) - cdf(pc, Float64(k))))
+                for k in 0:k_max
+        ]
+        tot = sum(weights)
         tot > 1.0e-300 || return Inf
         for ((s_l, s_u), cnt) in bin_counts
             a = max(0.0, s_l - p_l)
             b = min(s_u - p_l, d_val)
             b > a || return Inf
-            m_b = 16
-            h_b = (b - a) / m_b
-            acc = 0.0
-            for j in 1:m_b
-                x = a + (j - 0.5) * h_b
-                acc += exp(-r * x) * Float64(pdf(dist, x))
-            end
-            p = (acc * h_b) / tot
+            lo = floor(Int, a)
+            hi = min(k_max, ceil(Int, b) - 1)
+            acc = sum(weights[k + 1] for k in lo:hi; init = 0.0)
+            p = acc / tot
             p > 1.0e-300 || return Inf
             nll -= cnt * log(p)
         end
@@ -452,7 +384,8 @@ function _sim_c1(seed::Int)
     rng = MersenneTwister(seed)
     d = LogNormal(-0.1, 0.8)
     n = 800
-    s_vals = floor.(rand(rng, Uniform(0.0, 1.0), n) .+ rand(rng, d, n))
+    d_obs = double_interval_censored(d; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+    s_vals = Float64.(rand(rng, d_obs, n))
     rows = DelayRow[
         (p_l = 0.0, p_u = 1.0, s_l = s, s_u = s + 1.0, is_rc = 0, cutoff = NaN)
             for s in s_vals
@@ -468,12 +401,11 @@ function _sim_c2(seed::Int)
     ws_choices = (0.5, 1.0, 3.0, 7.0)
     rows = Vector{DelayRow}(undef, n)
     for i in 1:n
-        wp = wp_choices[rand(rng, 1:length(wp_choices))]
-        ws = ws_choices[rand(rng, 1:length(ws_choices))]
+        wp = rand(rng, wp_choices)
+        ws = rand(rng, ws_choices)
         pl = round(rand(rng) * 10.0; digits = 3)
         s_phase = round(rand(rng) * ws; digits = 3)
-        t1 = pl + rand(rng) * wp
-        t2 = t1 + rand(rng, d)
+        t2 = pl + rand(rng, primary_censored(d, Uniform(0.0, wp)))
         sl = s_phase + floor((t2 - s_phase) / ws) * ws
         rows[i] = (p_l = pl, p_u = pl + wp, s_l = sl, s_u = sl + ws, is_rc = 0, cutoff = NaN)
     end
@@ -483,13 +415,13 @@ end
 function _sim_c3(seed::Int)
     rng = MersenneTwister(seed)
     d = Gamma(2.5, 2.4)
+    pc = primary_censored(d, Uniform(0.0, 1.0))
     n = 600
     t_cut = 12.0
     rows = Vector{DelayRow}(undef, n)
     for i in 1:n
         pl = float(rand(rng, 0:11))
-        t1 = pl + rand(rng)
-        t2 = t1 + rand(rng, d)
+        t2 = pl + rand(rng, pc)
         if t2 > t_cut
             rows[i] = (p_l = pl, p_u = pl + 1.0, s_l = NaN, s_u = NaN, is_rc = 1, cutoff = t_cut)
         else
@@ -531,7 +463,8 @@ function _sim_f1e(seed::Int)
     n = 600
     r_tilt = 0.25
     pe = ExponentiallyTilted(0.0, 7.0, r_tilt)
-    s_vals = floor.(rand(rng, pe, n) .+ rand(rng, d, n))
+    d_obs = double_interval_censored(d; primary_event = pe, interval = 1.0)
+    s_vals = Float64.(rand(rng, d_obs, n))
     rows = DelayRow[
         (p_l = 0.0, p_u = 7.0, s_l = s, s_u = s + 1.0, is_rc = 0, cutoff = NaN)
             for s in s_vals
@@ -543,7 +476,8 @@ function _sim_f5(seed::Int)
     rng = MersenneTwister(seed)
     d = Normal(2.5, 2.8)
     n = 800
-    s_vals = floor.(rand(rng, Uniform(0.0, 1.0), n) .+ rand(rng, d, n))
+    d_obs = double_interval_censored(d; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+    s_vals = Float64.(rand(rng, d_obs, n))
     rows = DelayRow[
         (p_l = 0.0, p_u = 1.0, s_l = s, s_u = s + 1.0, is_rc = 0, cutoff = NaN)
             for s in s_vals
@@ -793,30 +727,15 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             LogNormal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; single_censored = true),
                 θ0,
             )[1],
         )
         obs_s = Float64[r.s_l - r.p_l for r in rows]
-        d_m05 = _make_dist(
-            LogNormal,
-            _nelder_mead(θ -> -sum(logpdf(_make_dist(LogNormal, θ), s + 0.5) for s in obs_s), θ0)[1],
-        )
-        d_cl = _make_dist(
-            LogNormal,
-            _nelder_mead(
-                θ -> -sum(logpdf(_make_dist(LogNormal, θ), s == 0.0 ? 0.5 : s) for s in obs_s),
-                θ0,
-            )[1],
-        )
-        d_dr = _make_dist(
-            LogNormal,
-            _nelder_mead(
-                θ -> -sum(logpdf(_make_dist(LogNormal, θ), s) for s in obs_s if s > 0.0),
-                θ0,
-            )[1],
-        )
+        d_m05 = fit_mle(LogNormal, obs_s .+ 0.5)
+        d_cl = fit_mle(LogNormal, Float64[s == 0.0 ? 0.5 : s for s in obs_s])
+        d_dr = fit_mle(LogNormal, Float64[s for s in obs_s if s > 0.0])
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
@@ -843,7 +762,7 @@ function generate_delay_fixtures(
     end
 
     # C2: Mixed unequal / calendar-misaligned / overlapping windows
-    let id = "C2_dic_mixed_windows", seed = 210 + seed_salt
+    let id = "C2_dic_mixed_windows", seed = 211 + seed_salt
         d_true, rows = _sim_c2(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -924,16 +843,13 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             LogNormal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; single_censored = true),
                 θ0,
             )[1],
         )
         x_mid = Float64[max(0.25, 0.5 * (r.s_l + r.s_u) - 0.5 * (r.p_l + r.p_u)) for r in rows]
-        d_mid = _make_dist(
-            LogNormal,
-            _nelder_mead(θ -> -sum(logpdf(_make_dist(LogNormal, θ), x) for x in x_mid), θ0)[1],
-        )
+        d_mid = fit_mle(LogNormal, x_mid)
         _save_json(
             joinpath(t2_dir, "$id.json"),
             Dict{String, Any}(
@@ -958,7 +874,7 @@ function generate_delay_fixtures(
     end
 
     # C3: Primary-ascertained right-censored DIC cohort
-    let id = "C3_rcens_dic", seed = 203 + seed_salt
+    let id = "C3_rcens_dic", seed = 209 + seed_salt
         d_true, rows = _sim_c3(seed)
         cells = _aggregate_rows(rows)
         _write_csv(joinpath(data_dir, "$id.csv"), rows)
@@ -1014,14 +930,14 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_drop = _make_dist(
             Gamma,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; drop_censored = true),
                 θ0,
             )[1],
         )
         d_sc = _make_dist(
             Gamma,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; single_censored = true),
                 θ0,
             )[1],
@@ -1135,7 +1051,7 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_wr = _make_dist(
             LogNormal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(
                     _make_dist(LogNormal, θ),
                     cells;
@@ -1147,14 +1063,14 @@ function generate_delay_fixtures(
         )
         d_notr = _make_dist(
             LogNormal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; is_truncated = false),
                 θ0,
             )[1],
         )
         d_sc = _make_dist(
             LogNormal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(
                     _make_dist(LogNormal, θ),
                     cells;
@@ -1166,7 +1082,7 @@ function generate_delay_fixtures(
         )
         d_dbl = _make_dist(
             LogNormal,
-            _nelder_mead(θ -> _double_adjusted_outbreak_nll(LogNormal, θ, rows, 0.22), θ0)[1],
+            _fit_nm(θ -> _negctrl_double_adjusted_nll(LogNormal, θ, rows, 0.22), θ0)[1],
         )
         _save_json(
             joinpath(t2_dir, "$id.json"),
@@ -1268,7 +1184,7 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_unif = _make_dist(
             Gamma,
-            _nelder_mead(θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; r_tilt = 0.0), θ0)[1],
+            _fit_nm(θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; r_tilt = 0.0), θ0)[1],
         )
         _save_json(
             joinpath(t2_dir, "$id.json"),
@@ -1343,7 +1259,7 @@ function generate_delay_fixtures(
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             Normal,
-            _nelder_mead(
+            _fit_nm(
                 θ -> -_cells_loglik(_make_dist(Normal, θ), cells; single_censored = true),
                 θ0,
             )[1],
@@ -1382,7 +1298,6 @@ function generate_delay_fixtures(
         joinpath(data_dir, "manifest.json"),
         Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
-            "schema_version" => "1.0",
             "generator" => "CensoredDistributions.jl v0.2.22",
             "csv_columns" => [
                 "id",

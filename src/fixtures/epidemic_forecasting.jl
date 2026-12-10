@@ -24,12 +24,11 @@ using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
     Resume, State, advance!, pressure, window_sums
 using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
     NegativeBinomial, Poisson, logpdf, pdf, quantile
-using JSON: JSON
 using Random: AbstractRNG, MersenneTwister, randperm
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean, median
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
 
 const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 202605
@@ -704,14 +703,6 @@ function _write_csv(path::AbstractString, y_obs::Vector{Int})
     return String(path)
 end
 
-function _write_json(path::AbstractString, obj)
-    open(path, "w") do io
-        JSON.json(io, obj; pretty = 2)
-        write(io, '\n')
-    end
-    return String(path)
-end
-
 """
     generate_epidemic_forecasting_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> Vector{String}
 
@@ -758,10 +749,10 @@ function generate_epidemic_forecasting_fixtures(
         sim = _simulate_scenario(s, eff_seed)
         csv_rel = "data/$(s.id).csv"
         push!(written, _write_csv(joinpath(fixtures_dir, csv_rel), sim.y_obs))
-        push!(written, _write_json(joinpath(t1_dir, "$(s.id).json"), _tier1_spec(s, sim)))
+        push!(written, _save_json(joinpath(t1_dir, "$(s.id).json"), _tier1_spec(s, sim)))
         push!(
             written,
-            _write_json(
+            _save_json(
                 joinpath(t2_dir, "$(s.id).json"),
                 _tier2_spec(s, sim; eff_seed = eff_seed),
             ),
@@ -804,7 +795,7 @@ function generate_epidemic_forecasting_fixtures(
         "fixtures" => manifest_entries,
         "schema_version" => 1,
     )
-    push!(written, _write_json(joinpath(data_dir, "manifest.json"), manifest))
+    push!(written, _save_json(joinpath(data_dir, "manifest.json"), manifest))
     push!(written, write_sha256sums(fixtures_dir))
     return written
 end

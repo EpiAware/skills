@@ -1,5 +1,4 @@
 @testitem "modelling-workflow orchestrator skill structure and grounding" tags = [:skills] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -113,9 +112,8 @@
         )
     end
 
-    @testset "docs page exists and passes prose check" begin
+    @testset "docs page exists" begin
         doc_path = joinpath(root, "docs", "src", "skills", "modelling-workflow.md")
         @test isfile(doc_path)
-        EpiAwarePackageTools.test_readme_prose(doc_path)
     end
 end

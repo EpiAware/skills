@@ -6,7 +6,7 @@ canonical fixtures (`E0`–`E3`).
 """
 module ForecastEvaluationFixtures
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
 using Distributions: Binomial, NegativeBinomial, Normal, quantile
 using LinearAlgebra: norm
 using Printf: @sprintf
@@ -84,10 +84,6 @@ function _fe_iso_date_2026(day_of_year::Int)::String
         m += 1
     end
     return @sprintf("2026-%02d-%02d", m, d)
-end
-
-function _fe_save_json(path::AbstractString, obj)::String
-    return parentmodule(@__MODULE__)._save_json(path, obj)
 end
 
 function _fe_score_unit(X::Matrix{Float64}, y::Vector{Float64})
@@ -323,7 +319,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             y_c = _fe_score_unit(X_unit, y_unit_c),
         ),
     )
-    _fe_save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
+    _save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
 
     # E1: Correlated vs independent trajectories and natural vs log1p scale contrast.
     rng1 = MersenneTwister(20260120 + seed_salt)
@@ -418,7 +414,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
         ),
         models = e1_m,
     )
-    _fe_save_json(
+    _save_json(
         joinpath(t2_dir, "E1_correlated_trajectories_and_scale.json"),
         e1_ref,
     )
@@ -519,7 +515,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
         model_partial_buggy_unmatched_ratio_nat = mean(values(e2_scores["model_partial"])) /
             mean(values(e2_scores["baseline"])),
     )
-    _fe_save_json(
+    _save_json(
         joinpath(t2_dir, "E2_relative_scores_and_missingness.json"),
         e2_ref,
     )
@@ -623,7 +619,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             unadjusted = _fe_summarise_e3(e3_data["unadjusted"], false),
         ),
     )
-    _fe_save_json(
+    _save_json(
         joinpath(t2_dir, "E3_calibration_and_vintage_discipline.json"),
         e3_ref,
     )
@@ -669,7 +665,7 @@ function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
             ),
         ],
     )
-    _fe_save_json(joinpath(data_dir, "manifest.json"), manifest)
+    _save_json(joinpath(data_dir, "manifest.json"), manifest)
 
     return write_sha256sums(fixtures_dir)
 end

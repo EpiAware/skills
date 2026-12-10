@@ -12,8 +12,7 @@ dirty-linelist fixtures (`L1`–`L3`) under
 """
 module LinelistDataAuditFixtures
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using JSON: JSON
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
 using Printf: @sprintf
 using Random: MersenneTwister
 using Statistics: mean
@@ -35,12 +34,6 @@ end
 
 function _round4(x::Float64)::Float64
     return round(x; digits = 4)
-end
-
-function _write_json_file(path::AbstractString, obj)
-    raw = JSON.json(obj, 2)::String
-    write(path, raw, '\n')
-    return path
 end
 
 function _write_csv(path::AbstractString, header::String, rows::Vector{String})
@@ -561,11 +554,11 @@ function generate_linelist_data_audit_fixtures(
     l1.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     l2.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     l3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
-    _write_json_file(joinpath(data_dir, "manifest.json"), manifest)
-    _write_json_file(joinpath(t1_dir, "tier1_checks.json"), t1)
-    _write_json_file(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2)
-    _write_json_file(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2)
-    _write_json_file(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2)
+    _save_json(joinpath(data_dir, "manifest.json"), manifest)
+    _save_json(joinpath(t1_dir, "tier1_checks.json"), t1)
+    _save_json(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2)
+    _save_json(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2)
+    _save_json(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2)
 
     return write_sha256sums(out_dir)
 end

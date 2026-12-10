@@ -19,107 +19,13 @@ using Printf: @printf
 using Random: MersenneTwister
 using Statistics: mean, std
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json
 
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
     "P2_ambiguous_multi_infector",
     "P3_joint_gi_from_si_and_ip",
 )
-
-# ---------------------------------------------------------------------------
-# Deterministic sorted-key JSON writer (JSON v1.0 / v1.13 invariant)
-# ---------------------------------------------------------------------------
-
-function _json_escape(s::AbstractString)::String
-    io = IOBuffer()
-    write(io, '"')
-    for c in s
-        if c == '"'
-            write(io, "\\\"")
-        elseif c == '\\'
-            write(io, "\\\\")
-        elseif c == '\n'
-            write(io, "\\n")
-        elseif c == '\r'
-            write(io, "\\r")
-        elseif c == '\t'
-            write(io, "\\t")
-        else
-            write(io, c)
-        end
-    end
-    write(io, '"')
-    return String(take!(io))
-end
-
-function _write_json(io::IO, val, indent::Int = 0)::Nothing
-    pad = " "^indent
-    if val === nothing
-        write(io, "null")
-    elseif val isa Bool
-        write(io, val ? "true" : "false")
-    elseif val isa Integer
-        print(io, val)
-    elseif val isa AbstractFloat
-        if isnan(val) || isinf(val)
-            write(io, "null")
-        else
-            @printf(io, "%.12g", Float64(val))
-        end
-    elseif val isa AbstractString
-        write(io, _json_escape(val))
-    elseif val isa AbstractVector || val isa Tuple
-        if isempty(val)
-            write(io, "[]")
-        elseif all(
-                x -> x isa Number || x isa AbstractString || x isa Bool || x === nothing,
-                val,
-            ) && length(val) <= 8
-            write(io, "[")
-            for (i, item) in enumerate(val)
-                i > 1 && write(io, ", ")
-                _write_json(io, item, indent)
-            end
-            write(io, "]")
-        else
-            write(io, "[\n")
-            for (i, item) in enumerate(val)
-                write(io, " "^(indent + 2))
-                _write_json(io, item, indent + 2)
-                i < length(val) && write(io, ",")
-                write(io, "\n")
-            end
-            write(io, pad, "]")
-        end
-    elseif val isa AbstractDict
-        ks = sort!(collect(keys(val)); by = string)
-        if isempty(ks)
-            write(io, "{}")
-        else
-            write(io, "{\n")
-            for (i, k) in enumerate(ks)
-                write(io, " "^(indent + 2), _json_escape(string(k)), ": ")
-                _write_json(io, val[k], indent + 2)
-                i < length(ks) && write(io, ",")
-                write(io, "\n")
-            end
-            write(io, pad, "}")
-        end
-    else
-        error("Unsupported JSON value type: $(typeof(val))")
-    end
-    return nothing
-end
-
-function _save_json(path::AbstractString, obj)::String
-    mkpath(dirname(path))
-    open(path, "w") do io
-        _write_json(io, obj, 0)
-        write(io, "\n")
-    end
-    return String(path)
-end
 
 # ---------------------------------------------------------------------------
 # Daily double-interval-censored kernels (CensoredDistributions + P3 CF)

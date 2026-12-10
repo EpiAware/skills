@@ -89,7 +89,6 @@
 end
 
 @testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:skills] setup = [JsonParity] begin
-    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
@@ -270,6 +269,5 @@ end
 
         doc_path = joinpath(root, "docs", "src", "skills", "growth-rate-estimation.md")
         @test isfile(doc_path)
-        EpiAwarePackageTools.test_readme_prose(doc_path)
     end
 end

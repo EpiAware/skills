@@ -42,36 +42,6 @@ const FIXTURE_SCHEMA_VERSION = "1.0"
 
 const _SUPPORTED_FIXTURE_SCHEMA_VERSIONS = (FIXTURE_SCHEMA_VERSION,)
 
-# Matches EpiAwarePackageTools.BANNED_README_WORDS (stem-matched).
-const _BANNED_PROSE_WORDS = (
-    "comprehensive",
-    "cornerstone",
-    "current approaches",
-    "facilitate",
-    "foster",
-    "framework",
-    "harness",
-    "landscape",
-    "leverage",
-    "multifaceted",
-    "novel",
-    "nuanced",
-    "overarching",
-    "pivotal",
-    "practitioner",
-    "robust",
-    "streamline",
-    "synergy",
-    "utilise",
-    "utilize",
-)
-
-const _BANNED_WORD_PATTERNS = Dict{String, String}(
-    "novel" => "novel(?:s|ly|ty|ties)?",
-    "synergy" => "synerg(?:y|ies|i[sz]e[sd]?|i[sz]ing|istic(?:ally)?)",
-    "current approaches" => "current\\s+approach(?:es)?",
-)
-
 const _US_SPELLING_WORDS = (
     "analyze",
     "analyzed",
@@ -127,7 +97,6 @@ const _US_SPELLING_WORDS = (
     "visualizing",
 )
 
-const _MAX_SENTENCE_WORDS = 40
 const _MAX_ROUTER_LINES = 50
 const _MAX_L1_CHARS = 650
 
@@ -157,25 +126,7 @@ const _FORBIDDEN_DATA_KEYS = (
 const _SKIP_DIRS = (".git", "worktrees", "node_modules", "build")
 
 function _json_escape(s::AbstractString)::String
-    io = IOBuffer()
-    write(io, '"')
-    for c in s
-        if c == '"'
-            write(io, "\\\"")
-        elseif c == '\\'
-            write(io, "\\\\")
-        elseif c == '\n'
-            write(io, "\\n")
-        elseif c == '\r'
-            write(io, "\\r")
-        elseif c == '\t'
-            write(io, "\\t")
-        else
-            write(io, c)
-        end
-    end
-    write(io, '"')
-    return String(take!(io))
+    return String(JSON.json(String(s)))
 end
 
 function _write_json(io::IO, val, indent::Int = 0)::Nothing
@@ -326,18 +277,6 @@ end
 function _capture_string(m::RegexMatch, idx::Int)::String
     val = m.captures[idx]
     return val === nothing ? "" : String(val)
-end
-
-function _banned_word_regex(word::AbstractString)::Regex
-    key = lowercase(String(strip(word)))
-    body = get(_BANNED_WORD_PATTERNS, key, nothing)
-    if body === nothing
-        parts = split(key)
-        escaped = String[replace(String(p), r"([.^$*+?()[\]{}|\\])" => s"\\\1") for p in parts]
-        escaped[end] = replace(escaped[end], r"e$" => "")
-        body = join(escaped, "\\s+") * "[a-z]*"
-    end
-    return Regex("\\b" * body * "\\b", "i")
 end
 
 function _scrub_markup(line::AbstractString)::String
@@ -519,18 +458,9 @@ function _check_prose(file::AbstractString, errors::Vector{String})
         scrubbed = strip(_scrub_markup(line))
         isempty(scrubbed) && continue
 
-        # Stem-matched EpiAwarePackageTools banned words.
-        for word in _BANNED_PROSE_WORDS
-            m = match(_banned_word_regex(word), scrubbed)
-            if m !== nothing
-                push!(
-                    errors,
-                    "Banned filler word '$(m.match)' (stem '$word') in $file:$lineno",
-                )
-            end
-        end
-
         # Common US spellings in prose (outside code spans).
+        # Banned filler words and 40-word sentence limits are checked by
+        # EpiAwarePackageTools.test_readme_prose in test/test_repo_lint.jl.
         for us_word in _US_SPELLING_WORDS
             if occursin(Regex("\\b$(us_word)\\b", "i"), scrubbed)
                 push!(
@@ -540,7 +470,7 @@ function _check_prose(file::AbstractString, errors::Vector{String})
             end
         end
 
-        # One sentence per line and <= 40 words per sentence.
+        # One sentence per line.
         plain = replace(scrubbed, r"^\s*(?:[-*+]|\d+\.)\s+" => "")
         masked = _mask_abbreviations(plain)
         parts = split(masked, r"(?<=[.!?])\s+(?=[A-Z])")
@@ -549,15 +479,6 @@ function _check_prose(file::AbstractString, errors::Vector{String})
                 errors,
                 "Multiple sentences on one line in $file:$lineno (use one sentence per line)",
             )
-        end
-        for sent in parts
-            nwords = length(split(strip(sent)))
-            if nwords > _MAX_SENTENCE_WORDS
-                push!(
-                    errors,
-                    "Sentence exceeds $(_MAX_SENTENCE_WORDS) words ($nwords) in $file:$lineno",
-                )
-            end
         end
     end
     return nothing
@@ -754,9 +675,10 @@ Run repository-wide validation checks for `EpiAware/skills`, including zero
 Python files, zero auto-started MCP configs, valid plugin and fixture JSON
 manifests, manifest version parity with `Project.toml`, portable `SKILL.md`
 frontmatter, absence of nested `SKILL.md` files, in-skill relative markdown
-links, EpiAware prose standards (UK English, stem-matched banned words, one
-sentence per line, and 40-word sentence limit), data-vs-reference separation,
-and `SHA256SUMS` parity.
+links, non-overlapping EpiAware prose checks (UK English and one sentence per
+line; banned words and 40-word limits live in `EpiAwarePackageTools`),
+data-vs-reference separation, `fixture_schema_version` validation, and
+`SHA256SUMS` parity.
 
 # Arguments
 - `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.

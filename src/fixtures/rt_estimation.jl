@@ -27,7 +27,7 @@ using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
-using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, _save_json, write_sha256sums
 
 const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 2026
@@ -735,10 +735,6 @@ function _rt_conjugate_baselines(s::_RtScenario, sim; seed::Int)::Dict{String, A
     )
 end
 
-function _write_json(path::AbstractString, obj)
-    return parentmodule(@__MODULE__)._save_json(path, obj)
-end
-
 function _write_csv(path::AbstractString, y::Vector{Int})
     mkpath(dirname(path))
     open(path, "w") do io
@@ -940,7 +936,7 @@ function generate_rt_fixtures(
                 "grad_loglik_rtol" => 1.0e-4,
             ),
         )
-        push!(written, _write_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
+        push!(written, _save_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
 
         cal_obj = _tier2_calibration_spec(s.id)
         cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = eff_seed)
@@ -957,7 +953,7 @@ function generate_rt_fixtures(
             ),
             "calibration" => cal_obj,
         )
-        push!(written, _write_json(joinpath(tier2_dir, "$(s.id).json"), t2_obj))
+        push!(written, _save_json(joinpath(tier2_dir, "$(s.id).json"), t2_obj))
     end
 
     manifest_obj = Dict{String, Any}(
@@ -973,7 +969,7 @@ function generate_rt_fixtures(
         ),
         "fixtures" => manifest_fixtures,
     )
-    push!(written, _write_json(joinpath(data_dir, "manifest.json"), manifest_obj))
+    push!(written, _save_json(joinpath(data_dir, "manifest.json"), manifest_obj))
 
     if write_checksums
         push!(written, write_sha256sums(fixtures_dir))
