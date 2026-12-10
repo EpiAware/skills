@@ -22,7 +22,7 @@ module EpiawareUrlAudit
     }
 
     const _EPIAWARE_URL_RE = r"https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/[^\s`'\"<>()\[\]]+"
-    const _STABLE_PREFIX_RE = r"^(https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/(?:[^?#]*/)?stable)(?:/|$|#|\?)"
+    const _DOCS_PREFIX_RE = r"^(https://(?:[A-Za-z0-9-]+\.)*epiaware\.org/(?:[^?#]*/)?(?:stable|dev))(?:/|$|#|\?)"
 
     struct UrlReference
         file::String
@@ -40,7 +40,7 @@ module EpiawareUrlAudit
     struct AuditReport
         skill_dir::String
         references::Vector{UrlReference}
-        stable_results::Vector{UrlCheckResult}
+        docs_results::Vector{UrlCheckResult}
         llms_results::Vector{UrlCheckResult}
     end
 
@@ -80,26 +80,31 @@ module EpiawareUrlAudit
     end
 
     """
-        llms_txt_url(stable_url::AbstractString) -> String
+        llms_txt_url(docs_url::AbstractString) -> String
 
-    Derive the package root `/stable/llms.txt` URL from an `epiaware.org` `stable/` URL.
+    Derive the package root `/stable/llms.txt` or `/dev/llms.txt` URL from an
+    `epiaware.org` `stable/` or `dev/` URL.
     """
-    function llms_txt_url(stable_url::AbstractString)::String
-        m = match(_STABLE_PREFIX_RE, stable_url)
+    function llms_txt_url(docs_url::AbstractString)::String
+        m = match(_DOCS_PREFIX_RE, docs_url)
         if m === nothing
-            throw(ArgumentError("URL does not contain a /stable path segment: $stable_url"))
+            throw(
+                ArgumentError(
+                    "URL does not contain a /stable or /dev path segment: $docs_url",
+                ),
+            )
         end
         return string(m.captures[1], "/llms.txt")
     end
 
     """
-        extract_epiaware_stable_urls(skill_dir::AbstractString) -> Vector{UrlReference}
+        extract_epiaware_docs_urls(skill_dir::AbstractString) -> Vector{UrlReference}
 
     Walk Markdown files under `skill_dir` and return sorted, unique `(file, url)`
     references for every `https://*.epiaware.org/...` and `https://epiaware.org/...`
-    `stable/` URL. Relative file paths always use POSIX `/` separators.
+    `stable/` or `dev/` URL. Relative file paths always use POSIX `/` separators.
     """
-    function extract_epiaware_stable_urls(
+    function extract_epiaware_docs_urls(
             skill_dir::AbstractString,
         )::Vector{UrlReference}
         if !isdir(skill_dir)
@@ -116,7 +121,7 @@ module EpiawareUrlAudit
                 text = read(path, String)
                 for m in eachmatch(_EPIAWARE_URL_RE, text)
                     url = String(rstrip(m.match, ('.', ',', ';', ':')))
-                    occursin(_STABLE_PREFIX_RE, url) || continue
+                    occursin(_DOCS_PREFIX_RE, url) || continue
                     key = (rel, url)
                     if !(key in seen)
                         push!(seen, key)
@@ -193,8 +198,8 @@ module EpiawareUrlAudit
     """
         audit_epiaware_urls(skill_dir::AbstractString; kwargs...) -> AuditReport
 
-    Extract every `epiaware.org` `stable/` URL from `skill_dir`, verify HTTP 200 on
-    each unique URL, and check `/stable/llms.txt` availability per package site.
+    Extract every `epiaware.org` `stable/` and `dev/` URL from `skill_dir`, verify
+    HTTP 200 on each unique URL, and check `llms.txt` availability per package site.
     """
     function audit_epiaware_urls(
             skill_dir::AbstractString = _default_skill_dir();
@@ -204,9 +209,9 @@ module EpiawareUrlAudit
             timeout::Real = 20.0,
             sleep_fn = sleep,
         )::AuditReport
-        refs = extract_epiaware_stable_urls(skill_dir)
-        unique_stable = sort!(collect(Set(r.url for r in refs)))
-        unique_llms = sort!(collect(Set(llms_txt_url(u) for u in unique_stable)))
+        refs = extract_epiaware_docs_urls(skill_dir)
+        unique_docs = sort!(collect(Set(r.url for r in refs)))
+        unique_llms = sort!(collect(Set(llms_txt_url(u) for u in unique_docs)))
         check_one(u) = check_url_with_retries(
             u;
             fetcher = fetcher,
@@ -216,9 +221,9 @@ module EpiawareUrlAudit
             sleep_fn = sleep_fn,
         )
 
-        stable_results = UrlCheckResult[check_one(u) for u in unique_stable]
+        docs_results = UrlCheckResult[check_one(u) for u in unique_docs]
         llms_results = UrlCheckResult[check_one(u) for u in unique_llms]
-        return AuditReport(String(skill_dir), refs, stable_results, llms_results)
+        return AuditReport(String(skill_dir), refs, docs_results, llms_results)
     end
 
     """
@@ -226,7 +231,7 @@ module EpiawareUrlAudit
 
     Compute the CLI exit code for `report`:
     - `0`: all required checks passed (or only transient errors occurred with `allow_transient = true`)
-    - `1`: zero stable URLs found or at least one permanent non-200 failure
+    - `1`: zero documentation URLs found or at least one permanent non-200 failure
     - `2`: only transient failures occurred and `allow_transient = false`
     """
     function exit_code(
@@ -234,12 +239,12 @@ module EpiawareUrlAudit
             allow_transient::Bool = false,
             require_llms::Bool = false,
         )::Int
-        isempty(report.stable_results) && return 1
-        any(r -> r.outcome == :broken, report.stable_results) && return 1
+        isempty(report.docs_results) && return 1
+        any(r -> r.outcome == :broken, report.docs_results) && return 1
         if require_llms && any(r -> r.outcome == :broken, report.llms_results)
             return 1
         end
-        has_transient = any(r -> r.outcome == :transient, report.stable_results) ||
+        has_transient = any(r -> r.outcome == :transient, report.docs_results) ||
             (require_llms && any(r -> r.outcome == :transient, report.llms_results))
         if has_transient
             return allow_transient ? 0 : 2
@@ -266,10 +271,10 @@ module EpiawareUrlAudit
     Render `report` as a Markdown summary suitable for stdout or `GITHUB_STEP_SUMMARY`.
     """
     function format_report(report::AuditReport; allow_transient::Bool = false)::String
-        n_stable = length(report.stable_results)
-        n_ok = count(r -> r.outcome == :ok, report.stable_results)
-        n_broken = count(r -> r.outcome == :broken, report.stable_results)
-        n_transient = count(r -> r.outcome == :transient, report.stable_results)
+        n_docs = length(report.docs_results)
+        n_ok = count(r -> r.outcome == :ok, report.docs_results)
+        n_broken = count(r -> r.outcome == :broken, report.docs_results)
+        n_transient = count(r -> r.outcome == :transient, report.docs_results)
 
         n_llms = length(report.llms_results)
         n_llms_ok = count(r -> r.outcome == :ok, report.llms_results)
@@ -282,10 +287,10 @@ module EpiawareUrlAudit
         println(io)
         println(
             io,
-            "- Stable URLs: ",
+            "- Documentation URLs: ",
             n_ok,
             "/",
-            n_stable,
+            n_docs,
             " HTTP 200 (",
             n_broken,
             " broken, ",
@@ -311,11 +316,11 @@ module EpiawareUrlAudit
         end
 
         println(io)
-        println(io, "### Stable documentation URLs")
+        println(io, "### Documentation URLs")
         println(io)
         println(io, "| URL | Status | Outcome | Attempts | Sources |")
         println(io, "| :--- | :--- | :--- | ---: | :--- |")
-        for r in report.stable_results
+        for r in report.docs_results
             src = join(get(sources, r.url, String[]), ", ")
             println(
                 io,
@@ -334,7 +339,7 @@ module EpiawareUrlAudit
         end
 
         println(io)
-        println(io, "### `/stable/llms.txt` availability")
+        println(io, "### `llms.txt` availability")
         println(io)
         println(io, "| URL | Status | Availability | Attempts |")
         println(io, "| :--- | :--- | :--- | ---: |")
@@ -367,7 +372,7 @@ module EpiawareUrlAudit
           --retry-delay <float>   Base backoff delay in seconds (default: 2.0)
           --timeout <float>       Per-request timeout in seconds (default: 20.0)
           --allow-transient       Exit 0 with warning if only transient failures occur
-          --require-llms          Fail when any /stable/llms.txt endpoint is missing
+          --require-llms          Fail when any llms.txt endpoint is missing
           --summary-file <path>   Append Markdown report to file (e.g. GITHUB_STEP_SUMMARY)
           -h, --help              Show this help message
         """
@@ -461,7 +466,7 @@ module EpiawareUrlAudit
         end
 
         if get(ENV, "GITHUB_ACTIONS", "") == "true"
-            for r in report.stable_results
+            for r in report.docs_results
                 if r.outcome == :transient
                     detail = r.error === nothing ? _status_cell(r) : r.error
                     println("::warning::Transient error auditing $(r.url): $detail")

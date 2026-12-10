@@ -11,20 +11,20 @@
     Base.include(audit_mod, script_path)
     A = audit_mod.EpiawareUrlAudit
 
-    @testset "extracts all 10 stable URLs from skills/epiaware-packages" begin
+    @testset "extracts all 10 docs URLs (stable and dev) from skills/epiaware-packages" begin
         skill_dir = joinpath(root, "skills", "epiaware-packages")
-        refs = A.extract_epiaware_stable_urls(skill_dir)
+        refs = A.extract_epiaware_docs_urls(skill_dir)
         urls = Set(r.url for r in refs)
         expected_urls = Set(
             [
                 "https://censoreddistributions.epiaware.org/stable/",
-                "https://composeddistributions.epiaware.org/stable/",
+                "https://composeddistributions.epiaware.org/dev/",
                 "https://convolveddistributions.epiaware.org/stable/",
-                "https://modifieddistributions.epiaware.org/stable/",
+                "https://modifieddistributions.epiaware.org/dev/",
                 "https://lowereddistributions.epiaware.org/stable/",
                 "https://reparameteriseddistributions.epiaware.org/stable/",
                 "https://distributionsinference.epiaware.org/stable/",
-                "https://composablerecurrences.epiaware.org/stable/",
+                "https://composablerecurrences.epiaware.org/dev/",
                 "https://composableturingidmodels.epiaware.org/stable/",
                 "https://epiaware.org/ScoringRules.jl/stable/",
             ],
@@ -41,20 +41,22 @@
                 """
                 # Sample
 
-                - Valid subdomain: `https://foo.epiaware.org/stable/`.
+                - Valid subdomain stable: `https://foo.epiaware.org/stable/`.
+                - Valid subdomain dev: `https://baz.epiaware.org/dev/`.
                 - Valid subpage: https://foo.epiaware.org/stable/tutorials/intro.html,
                 - Valid root project path: `https://epiaware.org/Bar.jl/stable`
-                - Ignore dev docs: `https://foo.epiaware.org/dev/`
                 - Ignore unstable: `https://foo.epiaware.org/unstable/`
                 - Ignore prefix match: `https://foo.epiaware.org/stable-v2/`
+                - Ignore dev prefix match: `https://foo.epiaware.org/dev-v2/`
                 - Ignore query match: `https://epiaware.org/search?path=/stable/`
                 - Ignore spoofed domain: `https://evil-epiaware.org/stable/`
                 - Ignore GitHub: `https://github.com/EpiAware/Foo.jl`
                 """,
             )
-            refs = A.extract_epiaware_stable_urls(dir)
+            refs = A.extract_epiaware_docs_urls(dir)
             urls = [r.url for r in refs]
             @test urls == [
+                "https://baz.epiaware.org/dev/",
                 "https://epiaware.org/Bar.jl/stable",
                 "https://foo.epiaware.org/stable/",
                 "https://foo.epiaware.org/stable/tutorials/intro.html",
@@ -68,11 +70,13 @@
         @test A.llms_txt_url("https://epiaware.org/ScoringRules.jl/stable/") ==
             "https://epiaware.org/ScoringRules.jl/stable/llms.txt"
         @test A.llms_txt_url(
-            "https://composablerecurrences.epiaware.org/stable/tutorials/",
-        ) == "https://composablerecurrences.epiaware.org/stable/llms.txt"
+            "https://composablerecurrences.epiaware.org/dev/tutorials/",
+        ) == "https://composablerecurrences.epiaware.org/dev/llms.txt"
         @test A.llms_txt_url("https://epiaware.org/Bar.jl/stable") ==
             "https://epiaware.org/Bar.jl/stable/llms.txt"
-        @test_throws ArgumentError A.llms_txt_url("https://epiaware.org/Bar.jl/dev/")
+        @test A.llms_txt_url("https://epiaware.org/Bar.jl/dev") ==
+            "https://epiaware.org/Bar.jl/dev/llms.txt"
+        @test_throws ArgumentError A.llms_txt_url("https://epiaware.org/Bar.jl/v0.1/")
     end
 
     @testset "retry and classification logic" begin
@@ -168,7 +172,7 @@
             retry_delay = 0.0,
             sleep_fn = noop_sleep,
         )
-        @test length(report_ok.stable_results) == 10
+        @test length(report_ok.docs_results) == 10
         @test length(report_ok.llms_results) == 10
         @test A.exit_code(report_ok) == 0
         @test A.exit_code(report_ok; require_llms = true) == 1
@@ -218,7 +222,7 @@
                 fetcher = (u; timeout) -> (status = 200, error = nothing),
                 sleep_fn = noop_sleep,
             )
-            @test isempty(report_empty.stable_results)
+            @test isempty(report_empty.docs_results)
             @test A.exit_code(report_empty) == 1
         end
     end

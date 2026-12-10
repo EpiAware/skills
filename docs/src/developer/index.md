@@ -81,8 +81,8 @@ Run the live audit script locally when updating package cards under `skills/epia
 julia dev/audit_epiaware_urls.jl
 ```
 
-The script extracts every `epiaware.org` `stable/` URL from `skills/epiaware-packages/`, verifies HTTP 200 with retries on transient errors, and reports `/stable/llms.txt` availability for each package.
-Pass `--allow-transient` to warn rather than fail when retries are exhausted on transient network errors, or `--require-llms` to fail when a `/stable/llms.txt` endpoint is missing.
+The script extracts every `epiaware.org` `stable/` and `dev/` URL from `skills/epiaware-packages/`, verifies HTTP 200 with retries on transient errors, and reports `llms.txt` availability for each package.
+Pass `--allow-transient` to warn rather than fail when retries are exhausted on transient network errors, or `--require-llms` to fail when an `llms.txt` endpoint is missing.
 GitHub Actions runs this check weekly and on manual dispatch via `.github/workflows/epiaware-packages-url-audit.yml`.
 
 ## Before you open a pull request
