@@ -13,7 +13,6 @@ module DelayDistributionFixtures
 using CensoredDistributions:
     AnalyticalSolver,
     ExponentiallyTilted,
-    NumericSolver,
     double_interval_censored,
     primary_censored
 using Distributions:
@@ -29,7 +28,6 @@ using Distributions:
     pdf,
     scale,
     shape
-using Integrals: QuadGKJL
 using JSON: JSON
 using Printf: @printf, @sprintf
 using Random: MersenneTwister
@@ -1407,50 +1405,6 @@ function verify_delay_fixtures(fixtures_root::AbstractString)::Bool
     errs = parentmodule(@__MODULE__).verify_sha256sums(joinpath(fixtures_root, "SHA256SUMS"))
     isempty(errs) || error("SHA256SUMS check failed: $(join(errs, "; "))")
     return true
-end
-
-function verify_analytical_vs_quadgk()::Float64
-    max_err = 0.0
-    for (d, pe, upper, interval, grid) in (
-            (LogNormal(0.3, 0.65), Uniform(0.0, 1.0), nothing, 1.0, collect(0.0:1.0:8.0)),
-            (LogNormal(1.0, 0.65), Uniform(0.0, 1.0), 10.0, 3.0, [0.0, 3.0, 6.0, 9.0]),
-            (
-                Gamma(2.2, 1.8),
-                ExponentiallyTilted(0.0, 7.0, 0.25),
-                nothing,
-                1.0,
-                collect(0.0:1.0:10.0),
-            ),
-            (Normal(1.8, 3.2), Uniform(0.0, 1.0), nothing, 1.0, collect(-6.0:1.0:10.0)),
-        )
-        da = double_interval_censored(
-            d;
-            primary_event = pe,
-            upper = upper,
-            interval = interval,
-            method = AnalyticalSolver(),
-        )
-        dn = double_interval_censored(
-            d;
-            primary_event = pe,
-            upper = upper,
-            interval = interval,
-            method = NumericSolver(QuadGKJL()),
-        )
-        for s in grid
-            max_err = max(max_err, abs(Float64(pdf(da, s)) - Float64(pdf(dn, s))))
-        end
-    end
-    pca = primary_censored(Gamma(2.0, 2.0), Uniform(0.0, 1.0); method = AnalyticalSolver())
-    pcn = primary_censored(
-        Gamma(2.0, 2.0),
-        Uniform(0.0, 1.0);
-        method = NumericSolver(QuadGKJL()),
-    )
-    for f in (1.0, 3.0, 6.0, 9.0, 12.0)
-        max_err = max(max_err, abs(Float64(ccdf(pca, f)) - Float64(ccdf(pcn, f))))
-    end
-    return max_err
 end
 
 function audit_fixture_contracts(

@@ -1,7 +1,8 @@
 [deps]
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
+CensoredDistributions = "b2eeebe4-5992-4301-9193-7ebc9f62c855"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
-FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
+FiniteDiff = "6a86dc24-6348-571c-b903-95158fe2bd41"
 FlexiChains = "4a37a8b9-6e57-4b92-8664-298d46e639f7"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
@@ -13,8 +14,9 @@ Wren = "bcabdda7-19af-429b-97ac-a6b557ca0f6c"
 
 [compat]
 ADTypes = "1"
+CensoredDistributions = "0.2.11"
 Distributions = "0.25"
-FastGaussQuadrature = "1"
+FiniteDiff = "2"
 FlexiChains = "0.7"
 ForwardDiff = "1"
 JSON = "1"
