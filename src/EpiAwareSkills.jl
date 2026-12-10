@@ -300,10 +300,18 @@ function lint_skills_repo(
     checked_skills = String[]
     all_files = _walk_files(root)
 
-    # 1. Zero Python files anywhere in the repository.
+    # 1. Zero Python files and zero auto-started MCP configs in the repository.
     for path in all_files
-        if endswith(lowercase(path), ".py")
+        lower_path = lowercase(path)
+        if endswith(lower_path, ".py")
             push!(errors, "Python file forbidden in repo: $path")
+        end
+        fname = basename(path)
+        if fname == "mcp_config.json" || fname == ".mcp.json"
+            push!(
+                errors,
+                "Auto-started MCP config forbidden (breaks consent gate): $path",
+            )
         end
     end
 

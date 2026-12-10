@@ -20,4 +20,17 @@
         @test length(errs) == 1
         @test occursin("SHA-256 mismatch", errs[1])
     end
+
+    mktempdir() do dir
+        write(joinpath(dir, "plugin.json"), "{}\n")
+        mkpath(joinpath(dir, ".agents"))
+        write(joinpath(dir, ".agents", "skills.json"), "{}\n")
+        mkpath(joinpath(dir, ".claude-plugin"))
+        write(joinpath(dir, ".claude-plugin", "plugin.json"), "{}\n")
+        write(joinpath(dir, ".claude-plugin", "marketplace.json"), "{}\n")
+        write(joinpath(dir, "mcp_config.json"), "{}\n")
+        bad = lint_skills_repo(dir)
+        @test !bad.ok
+        @test any(e -> occursin("mcp_config.json", e), bad.errors)
+    end
 end
