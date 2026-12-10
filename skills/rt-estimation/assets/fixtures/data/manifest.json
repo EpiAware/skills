@@ -12,7 +12,7 @@
       "T": 75,
       "csv": "data/R1_step_change_delayed.csv",
       "csv_day_meaning": "report_day",
-      "description": "Sharp step change in Rt (1.55 -> 0.72 at infection day 36) observed by report date through a dispersed infection-to-report delay.",
+      "description": "Sharp step change in Rt observed by report date through a dispersed infection-to-report delay.",
       "gi_mean": 4.999,
       "gi_pmf_lag1": [
         0.01142176,
@@ -76,7 +76,7 @@
       "completeness_formula": "F_rep(T - t) with F_rep(0) at day T and 1.0 for T - t >= D",
       "csv": "data/R2_realtime_truncated.csv",
       "csv_day_meaning": "symptom_onset_day",
-      "description": "Ongoing growing epidemic (Rt -> 1.25) observed by symptom-onset date at real-time cutoff T = 56 with incomplete reporting.",
+      "description": "Ongoing growing epidemic observed by symptom-onset date at a real-time cutoff with incomplete reporting.",
       "gi_mean": 4.999,
       "gi_pmf_lag1": [
         0.01142176,
@@ -176,7 +176,7 @@
       "T": 75,
       "csv": "data/R3_overdispersed_wave.csv",
       "csv_day_meaning": "report_day",
-      "description": "Smooth epidemic wave with strong Negative Binomial overdispersion (phi = 5) and infection-to-report delay.",
+      "description": "Smooth epidemic wave with strong Negative Binomial overdispersion and an infection-to-report delay.",
       "gi_mean": 4.8621,
       "gi_pmf_lag1": [
         0.00554573,
@@ -229,7 +229,7 @@
       "T": 70,
       "csv": "data/R4_dayofweek_reporting.csv",
       "csv_day_meaning": "report_day",
-      "description": "Smooth Rt decline observed with a strong 7-day cyclical reporting effect and infection-to-report delay.",
+      "description": "Smooth Rt transition observed with a strong 7-day cyclical reporting pattern and an infection-to-report delay.",
       "gi_mean": 4.9963,
       "gi_pmf_lag1": [
         0.0211374,

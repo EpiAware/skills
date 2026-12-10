@@ -26,7 +26,8 @@ Do not fit the real dataset until canonical fixture verification and fresh-seed 
    If modelling multiple strata ($S > 1$), check that sparse strata pool cleanly without unidentifiable local trajectories.
 3. **Check convergence and numerical stability**.
    - *MCMC*: verify `Rhat < 1.05`, bulk and tail ESS are sufficient (target `>= 400`), zero divergent transitions, and no treedepth saturation.
-   - *Optimisation or Laplace*: verify gradient norm convergence, positive-definite Hessian, and agreement across at least two distinct starting points; confirm no hyperparameter collapsed onto a boundary ($\sigma_R \to 0$ or $\phi \to \infty$).
+   - *Optimisation or Laplace*: verify gradient norm convergence, positive-definite Hessian, and agreement across at least two distinct starting points.
+     Confirm no hyperparameter collapsed onto a boundary ($\sigma_R \to 0$ or $\phi \to \infty$).
 4. **Inspect observed-scale visual posterior predictive checks (PPCs)**.
    Plot posterior-predictive case counts $C_t^{\text{rep}}$ (50% and 95% intervals) against observed $C_t$ on both natural and $\log(y + 1)$ scales.
    Inspect Pearson residuals over time and check lag-7 residual autocorrelation for unmodelled day-of-week structure.

@@ -38,8 +38,11 @@
         1.48
       ],
       "right_edge_min_rt": 0.96,
-      "right_edge_sd_ratio_hard_min": 1.0
+      "right_edge_sd_ratio_hard_min": 1.0,
+      "right_edge_width_min_abs": 0.22,
+      "right_edge_width_min_ratio_vs_ref_hmc": 0.5
     },
+    "methodology_note": "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Includes both lower and upper right-edge 95% width bounds plus NB dispersion bound to catch plug-in y_t / F(T - t) under both NB and fixed-variance/Poisson models.",
     "negative_controls": {
       "no_truncation": {
         "diagnosis": "Omitting F_rep(T - t) hallucinates an epidemic crash at the right edge.",
@@ -48,10 +51,16 @@
         "seed_2026_edge_cov95": 0.0,
         "seed_2026_phi": 8.7
       },
-      "plugin_nowcast_y_over_F": {
-        "diagnosis": "Dividing y_t by F_rep(T - t) and treating as complete collapses NB dispersion (phi 31 -> 6) and fails Tier 1.",
+      "plugin_nowcast_y_over_F_nb": {
+        "diagnosis": "Dividing y_t by F_rep(T - t) and treating as complete NB data collapses dispersion (phi 31 -> 6) and fails Tier 1.",
+        "pass_rate_50seed": 0.04,
         "seed_2026_edge": 1.12,
         "seed_2026_phi": 6.0
+      },
+      "plugin_nowcast_y_over_F_poisson": {
+        "diagnosis": "Plug-in y_t / F_rep(T - t) under fixed-variance or Poisson likelihood collapses right-edge coverage to 26%.",
+        "mean_50seed_edge_cov95": 0.26,
+        "pass_rate_50seed": 0.0
       },
       "reversed_truncation_cdf": {
         "diagnosis": "Applying F_rep(t) instead of F_rep(T - t) inverts right-truncation adjustment.",
@@ -65,6 +74,7 @@
         "edge": 1.27,
         "edge_cov95": 1.0,
         "edge_min": 1.256,
+        "edge_width": 0.515,
         "interior": 1.245,
         "phi": 31.4,
         "sd_ratio": 1.79
@@ -73,6 +83,7 @@
         "edge": 1.263,
         "edge_cov95": 1.0,
         "edge_min": 1.254,
+        "edge_width": 0.494,
         "interior": 1.252,
         "phi": 30.9,
         "sd_ratio": 3.06
@@ -81,6 +92,7 @@
         "edge": 1.277,
         "edge_cov95": 1.0,
         "edge_min": 1.274,
+        "edge_width": 0.462,
         "interior": 1.248,
         "phi": 31.2,
         "sd_ratio": 2.0

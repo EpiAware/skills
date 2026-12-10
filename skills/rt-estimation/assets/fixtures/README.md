@@ -18,7 +18,8 @@ All fixtures are generated deterministically by `src/fixtures/rt_estimation.jl` 
   Reported `loglik` retains NB2 normalising constants, while `delta_loglik` is the binding check so unnormalised log-targets (such as Stan `_lupmf`) pass directly.
   Stochastic latent-infection models and non-generative two-step methods skip Tier 1 likelihood checks and verify via Tier 2.
 - **Two-step window indexing**: trailing-window estimators (such as Cori/EpiEstim with window $\tau$) must re-index estimates to the window midpoint before scoring.
-- **Why Tier 2 uses reference-estimator bands**: different valid smoothers (random walk, AR(1), spline, GP, or two-step deconvolution) legitimately produce slightly different finite-sample trajectories, so Tier 2 checks bands calibrated across multiple valid smoothers (50-seed joint pass rates $\ge 94\%$) rather than a single MLE $\pm k\cdot\text{SE}$.
+- **Why Tier 2 uses reference-estimator bands**: different valid smoothers (random walk, AR(1), spline, GP, or two-step deconvolution) legitimately produce slightly different finite-sample trajectories.
+  Tier 2 therefore checks bands calibrated across multiple valid smoothers (50-seed joint pass rates $\ge 90\%$ for core smoothers) rather than a single MLE $\pm k\cdot\text{SE}$.
 
 ## Unified Observable CSV Schema (`data/*.csv`)
 

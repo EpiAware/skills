@@ -1,7 +1,11 @@
 {
   "calibration": {
     "calibrated_50seed_valid_pass_rates": {
-      "7day_smoothed_nonparametric": 0.84,
+      "7day_smoothed_failure_breakdown_out_of_50_at_017_080": {
+        "cov95": 5,
+        "rmse": 6
+      },
+      "7day_smoothed_nonparametric_at_017_080": 0.84,
       "ar1_dow_eb": 0.9,
       "gp_dow_eb": 0.94,
       "rw1_dow_eb": 0.94
@@ -16,27 +20,33 @@
       "interior_rmse_max": 0.09,
       "max_abs_dow_multiplier_error": 0.25,
       "max_interval_width_ratio_vs_ref_hmc": 3.0,
-      "nb_phi_min": 12.0
+      "nb_phi_min": 12.0,
+      "requires_stage2_and_blind_commit_declaration": true,
+      "track_name": "daily_parametric_dow"
     },
     "hard_criteria_weekly_or_7day_smoothed": {
-      "interior_cov95_min": 0.8,
+      "eligibility_rule": "Only valid when counts are aggregated weekly or pre-smoothed over a 7-day window prior to fitting; unaggregated daily fits must use daily_parametric_dow.",
+      "interior_cov95_min": 0.75,
       "interior_days": [
         10,
         58
       ],
-      "interior_rmse_max": 0.17,
-      "note": "Non-parametric weekly aggregation or 7-day pre-smoothing is scored on Rt RMSE and coverage only."
+      "interior_rmse_max": 0.2,
+      "requires_stage2_and_blind_commit_declaration": true,
+      "track_name": "weekly_or_7day_aggregated"
     },
+    "methodology_note": "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily unaggregated models must declare daily_parametric_dow; weekly_or_7day_aggregated is valid only when counts are aggregated or 7-day pre-smoothed before fitting (50-seed 7-day smooth breakdown at 0.17/0.80: 6/50 RMSE, 5/50 coverage due to rolling-window blur; relaxed to 0.20/0.75).",
     "negative_controls": {
       "no_dow_nb": {
-        "diagnosis": "Omitting 7-day reporting structure under NB collapses phi (25 -> 5.5) and leaves strong lag-7 residual autocorrelation.",
-        "pass_rate_50seed": 0.0,
+        "note": "Unaggregated daily NB absorbs DoW into dispersion (phi 25 -> 5.5) and leaves lag-7 residual ACF +0.67; ineligible for weekly_or_7day_aggregated.",
+        "pass_rate_50seed_daily_track": 0.0,
         "seed_2026_acf7": 0.673,
         "seed_2026_phi": 5.5
       },
       "no_dow_poisson": {
         "diagnosis": "Omitting day-of-week under Poisson drives severe 7-day oscillations in estimated Rt.",
-        "pass_rate_50seed": 0.0,
+        "pass_rate_50seed_daily_track": 0.0,
+        "pass_rate_50seed_weekly_track": 0.0,
         "seed_2026_acf7": 0.652,
         "seed_2026_cov95": 0.24,
         "seed_2026_rmse": 0.714

@@ -137,7 +137,7 @@ function _build_scenarios()::Vector{_RtScenario}
     r1_path = Float64[t <= 35 ? 1.55 : 0.72 for t in 1:75]
     s1 = _RtScenario(
         "R1_step_change_delayed",
-        "Sharp step change in Rt (1.55 -> 0.72 at infection day 36) observed by report date through a dispersed infection-to-report delay.",
+        "Sharp step change in Rt observed by report date through a dispersed infection-to-report delay.",
         "mandatory_baseline",
         75,
         r1_path,
@@ -155,7 +155,7 @@ function _build_scenarios()::Vector{_RtScenario}
     r2_path = Float64[0.95 + 0.3 / (1.0 + exp(-(t - 18.0) / 3.0)) for t in 1:56]
     s2 = _RtScenario(
         "R2_realtime_truncated",
-        "Ongoing growing epidemic (Rt -> 1.25) observed by symptom-onset date at real-time cutoff T = 56 with incomplete reporting.",
+        "Ongoing growing epidemic observed by symptom-onset date at a real-time cutoff with incomplete reporting.",
         "realtime_right_truncated",
         56,
         r2_path,
@@ -173,7 +173,7 @@ function _build_scenarios()::Vector{_RtScenario}
     r3_path = Float64[1.05 + 0.35 * sin(2 * pi * (t - 1) / 60.0) for t in 1:75]
     s3 = _RtScenario(
         "R3_overdispersed_wave",
-        "Smooth epidemic wave with strong Negative Binomial overdispersion (phi = 5) and infection-to-report delay.",
+        "Smooth epidemic wave with strong Negative Binomial overdispersion and an infection-to-report delay.",
         "mandatory_overdispersed_counts",
         75,
         r3_path,
@@ -192,7 +192,7 @@ function _build_scenarios()::Vector{_RtScenario}
     dow = Float64[1.45, 1.3, 1.15, 1.1, 1.05, 0.5, 0.45]
     s4 = _RtScenario(
         "R4_dayofweek_reporting",
-        "Smooth Rt decline observed with a strong 7-day cyclical reporting effect and infection-to-report delay.",
+        "Smooth Rt transition observed with a strong 7-day cyclical reporting pattern and an infection-to-report delay.",
         "optional_dayofweek_reporting",
         70,
         r4_path,
@@ -240,8 +240,10 @@ end
 function _tier2_calibration_spec(id::String)::Dict{String, Any}
     if id == "R1_step_change_delayed"
         return Dict{String, Any}(
-            "methodology_note" => "Trajectory bands calibrated across 50 seeds and multiple valid smoothers (RW1, AR1, RW2, Matern-3/2 GP, non-centred HMC, and centred two-step RL+Cori) rather than single MLE +/- k*SE.",
-            "hard_criteria" => Dict{String, Any}(
+            "methodology_note" => "Trajectory bands calibrated across 50 seeds in dev/calibration/rt_estimation.jl using RW1, AR1, RW2, Matern-3/2 GP, non-centred HMC, and centred two-step RL+Cori rather than single MLE +/- k*SE. RW2 passes pre/post/crossing/RMSE 50/50 but clips plateau coverage on 7/50 seeds because second-order curvature penalties blur sharp step discontinuities.",
+            "hard_criteria_generative" => Dict{String, Any}(
+                "track_name" => "generative_full_horizon",
+                "requires_stage2_and_blind_commit_declaration" => true,
                 "requires_full_horizon_through_T" => true,
                 "pre_step_days" => [10, 30],
                 "pre_step_mean_rt_band" => [1.46, 1.66],
@@ -256,16 +258,41 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                 "plateau_cov95_min" => 0.8,
                 "max_interval_width_ratio_vs_ref_hmc" => 3.0,
             ),
+            "hard_criteria_two_step" => Dict{String, Any}(
+                "track_name" => "two_step_deconvolution",
+                "requires_stage2_and_blind_commit_declaration" => true,
+                "requires_midpoint_window_reindexing" => true,
+                "max_masked_right_edge_days" => 9,
+                "masking_rule" => "masked_days <= ceil(obs_delay_mean)",
+                "pre_step_days" => [10, 30],
+                "pre_step_mean_rt_band" => [1.46, 1.66],
+                "post_step_days" => [46, 60],
+                "post_step_mean_rt_band" => [0.62, 0.8],
+                "crossing_time_band" => [34.0, 38.5],
+                "pre_step_near_days" => [29, 34],
+                "pre_step_near_mean_rt_min" => 1.35,
+                "interior_days" => [10, 58],
+                "interior_rmse_max" => 0.25,
+                "note" => "Pre-step sharpness >= 1.35 separates true deconvolution (RL+Cori) from naive mean-date shifting (6% pass) while allowing right-edge masking up to ceil(mean delay).",
+            ),
             "advisory_criteria" => Dict{String, Any}(
                 "pre_step_near_days" => [29, 34],
-                "pre_step_near_mean_rt_advisory_min" => 1.3,
-                "two_step_centred_cori_note" => "Two-step deconvolution + midpoint-centred Cori (tau=7) must satisfy pre_step, post_step, crossing_time, and interior_rmse <= 0.24 on [10, 58] while masking the unestimable right edge t > T - mean(w) and propagating bootstrap uncertainty.",
+                "pre_step_near_mean_rt_advisory_min_generative" => 1.3,
             ),
             "calibrated_50seed_valid_pass_rates" => Dict{String, Any}(
-                "rw1_eb" => 0.98,
-                "ar1_eb" => 0.96,
-                "gp_matern32_eb" => 1.0,
-                "rw2_eb" => 0.84,
+                "rw1_eb_generative" => 0.98,
+                "ar1_eb_generative" => 0.96,
+                "gp_matern32_eb_generative" => 1.0,
+                "rw2_eb_generative" => 0.84,
+                "rw2_eb_failure_breakdown_out_of_50" => Dict(
+                    "pre" => 0,
+                    "post" => 0,
+                    "crossing_time" => 0,
+                    "rmse" => 0,
+                    "edge" => 1,
+                    "plateau_cov95" => 7,
+                ),
+                "rl_cori_centred_tau7_two_step" => 0.66,
             ),
             "seed_2026_reference_estimates" => Dict{String, Any}(
                 "rw1_hmc" => Dict(
@@ -309,28 +336,30 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
             ),
             "negative_controls" => Dict{String, Any}(
                 "no_delay" => Dict(
-                    "pass_rate_50seed" => 0.0,
+                    "pass_rate_50seed_generative" => 0.0,
+                    "pass_rate_50seed_two_step" => 0.0,
                     "seed_2026_crossing_time" => 44.76,
                     "seed_2026_rmse" => 0.246,
                     "diagnosis" => "Fitting directly to report dates lags Rt by ~9 days.",
                 ),
                 "naive_mean_shift" => Dict(
-                    "pass_rate_50seed" => 0.0,
+                    "pass_rate_50seed_generative" => 0.0,
+                    "pass_rate_50seed_two_step" => 0.06,
                     "seed_2026_pre_near" => 1.214,
-                    "diagnosis" => "Shifting cases backward by mean delay drops the final 9 days, blurs transitions, and fails Tier 1.",
+                    "diagnosis" => "Shifting cases backward by mean delay drops the final 9 days, fails generative full-horizon, fails two-step pre-step sharpness (1.214 < 1.35), and fails Tier 1.",
                 ),
                 "naive_backward_subtraction" => Dict(
-                    "pass_rate_50seed" => 0.0,
+                    "pass_rate_50seed_generative" => 0.0,
                     "seed_2026_edge" => 0.333,
                     "diagnosis" => "Backward delay subtraction without right-edge completeness correction creates an artificial Rt crash.",
                 ),
                 "lag0_gi_plus1d" => Dict(
-                    "pass_rate_50seed" => 0.06,
+                    "pass_rate_50seed_generative" => 0.06,
                     "seed_2026_pre" => 1.69,
                     "diagnosis" => "Including lag-0 mass inside a lag-1 renewal kernel shifts mean GI by +1d and biases plateau Rt by ~exp(+r).",
                 ),
                 "lag0_gi_minus1d" => Dict(
-                    "pass_rate_50seed" => 0.2,
+                    "pass_rate_50seed_generative" => 0.2,
                     "seed_2026_pre" => 1.414,
                     "diagnosis" => "Shifting GI left by 1d biases plateau Rt downward by ~exp(-r) and fails Tier 1.",
                 ),
@@ -338,6 +367,7 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
         )
     elseif id == "R2_realtime_truncated"
         return Dict{String, Any}(
+            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Includes both lower and upper right-edge 95% width bounds plus NB dispersion bound to catch plug-in y_t / F(T - t) under both NB and fixed-variance/Poisson models.",
             "hard_criteria" => Dict{String, Any}(
                 "interior_days" => [30, 46],
                 "interior_mean_rt_band" => [1.14, 1.36],
@@ -346,6 +376,8 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                 "right_edge_min_rt" => 0.96,
                 "right_edge_cov95_min" => 0.75,
                 "right_edge_sd_ratio_hard_min" => 1.0,
+                "right_edge_width_min_ratio_vs_ref_hmc" => 0.5,
+                "right_edge_width_min_abs" => 0.22,
                 "nb_phi_min_when_parametric_nb" => 12.0,
                 "max_interval_width_ratio_vs_ref_hmc" => 3.0,
             ),
@@ -373,6 +405,7 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "edge" => 1.277,
                     "edge_min" => 1.274,
                     "edge_cov95" => 1.0,
+                    "edge_width" => 0.462,
                     "sd_ratio" => 2.0,
                     "phi" => 31.2,
                 ),
@@ -381,6 +414,7 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "edge" => 1.27,
                     "edge_min" => 1.256,
                     "edge_cov95" => 1.0,
+                    "edge_width" => 0.515,
                     "sd_ratio" => 1.79,
                     "phi" => 31.4,
                 ),
@@ -389,6 +423,7 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "edge" => 1.263,
                     "edge_min" => 1.254,
                     "edge_cov95" => 1.0,
+                    "edge_width" => 0.494,
                     "sd_ratio" => 3.06,
                     "phi" => 30.9,
                 ),
@@ -407,15 +442,22 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "seed_2026_phi" => 0.8,
                     "diagnosis" => "Applying F_rep(t) instead of F_rep(T - t) inverts right-truncation adjustment.",
                 ),
-                "plugin_nowcast_y_over_F" => Dict(
+                "plugin_nowcast_y_over_F_nb" => Dict(
+                    "pass_rate_50seed" => 0.04,
                     "seed_2026_edge" => 1.12,
                     "seed_2026_phi" => 6.0,
-                    "diagnosis" => "Dividing y_t by F_rep(T - t) and treating as complete collapses NB dispersion (phi 31 -> 6) and fails Tier 1.",
+                    "diagnosis" => "Dividing y_t by F_rep(T - t) and treating as complete NB data collapses dispersion (phi 31 -> 6) and fails Tier 1.",
+                ),
+                "plugin_nowcast_y_over_F_poisson" => Dict(
+                    "pass_rate_50seed" => 0.0,
+                    "mean_50seed_edge_cov95" => 0.26,
+                    "diagnosis" => "Plug-in y_t / F_rep(T - t) under fixed-variance or Poisson likelihood collapses right-edge coverage to 26%.",
                 ),
             ),
         )
     elseif id == "R3_overdispersed_wave"
         return Dict{String, Any}(
+            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily log-Rt roughness is advisory so smoothers are not over-constrained.",
             "hard_criteria" => Dict{String, Any}(
                 "interior_days" => [10, 65],
                 "interior_rmse_max" => 0.14,
@@ -486,7 +528,10 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
         )
     else
         return Dict{String, Any}(
+            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily unaggregated models must declare daily_parametric_dow; weekly_or_7day_aggregated is valid only when counts are aggregated or 7-day pre-smoothed before fitting (50-seed 7-day smooth breakdown at 0.17/0.80: 6/50 RMSE, 5/50 coverage due to rolling-window blur; relaxed to 0.20/0.75).",
             "hard_criteria_parametric_daily_dow" => Dict{String, Any}(
+                "track_name" => "daily_parametric_dow",
+                "requires_stage2_and_blind_commit_declaration" => true,
                 "interior_days" => [10, 58],
                 "interior_rmse_max" => 0.09,
                 "interior_cov95_min" => 0.85,
@@ -496,16 +541,22 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                 "max_interval_width_ratio_vs_ref_hmc" => 3.0,
             ),
             "hard_criteria_weekly_or_7day_smoothed" => Dict{String, Any}(
+                "track_name" => "weekly_or_7day_aggregated",
+                "requires_stage2_and_blind_commit_declaration" => true,
+                "eligibility_rule" => "Only valid when counts are aggregated weekly or pre-smoothed over a 7-day window prior to fitting; unaggregated daily fits must use daily_parametric_dow.",
                 "interior_days" => [10, 58],
-                "interior_rmse_max" => 0.17,
-                "interior_cov95_min" => 0.8,
-                "note" => "Non-parametric weekly aggregation or 7-day pre-smoothing is scored on Rt RMSE and coverage only.",
+                "interior_rmse_max" => 0.2,
+                "interior_cov95_min" => 0.75,
             ),
             "calibrated_50seed_valid_pass_rates" => Dict{String, Any}(
                 "rw1_dow_eb" => 0.94,
                 "ar1_dow_eb" => 0.9,
                 "gp_dow_eb" => 0.94,
-                "7day_smoothed_nonparametric" => 0.84,
+                "7day_smoothed_nonparametric_at_017_080" => 0.84,
+                "7day_smoothed_failure_breakdown_out_of_50_at_017_080" => Dict(
+                    "rmse" => 6,
+                    "cov95" => 5,
+                ),
             ),
             "seed_2026_reference_estimates" => Dict{String, Any}(
                 "rw1_hmc" => Dict("rmse" => 0.042, "phi" => 25.42),
@@ -537,13 +588,14 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
             ),
             "negative_controls" => Dict{String, Any}(
                 "no_dow_nb" => Dict(
-                    "pass_rate_50seed" => 0.0,
+                    "pass_rate_50seed_daily_track" => 0.0,
                     "seed_2026_phi" => 5.5,
                     "seed_2026_acf7" => 0.673,
-                    "diagnosis" => "Omitting 7-day reporting structure under NB collapses phi (25 -> 5.5) and leaves strong lag-7 residual autocorrelation.",
+                    "note" => "Unaggregated daily NB absorbs DoW into dispersion (phi 25 -> 5.5) and leaves lag-7 residual ACF +0.67; ineligible for weekly_or_7day_aggregated.",
                 ),
                 "no_dow_poisson" => Dict(
-                    "pass_rate_50seed" => 0.0,
+                    "pass_rate_50seed_daily_track" => 0.0,
+                    "pass_rate_50seed_weekly_track" => 0.0,
                     "seed_2026_rmse" => 0.714,
                     "seed_2026_cov95" => 0.24,
                     "seed_2026_acf7" => 0.652,

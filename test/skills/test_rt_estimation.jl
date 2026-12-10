@@ -29,10 +29,15 @@
         end
     end
 
-    @testset "SHA256SUMS and deterministic regeneration parity" begin
+    @testset "SHA256SUMS pin, integrity, and deterministic regeneration parity" begin
         sums_path = joinpath(fixtures_dir, "SHA256SUMS")
         @test isfile(sums_path)
         @test isempty(verify_sha256sums(sums_path))
+
+        # SKILL.md pins the SHA-256 of SHA256SUMS itself to block paired edits
+        sums_digest = bytes2hex(EpiAwareSkills.sha256(read(sums_path)))
+        skill_text = read(joinpath(skill_dir, "SKILL.md"), String)
+        @test occursin(sums_digest, skill_text)
 
         mktempdir() do tmp
             cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
@@ -46,6 +51,45 @@
                     gen_file = joinpath(tmp, rel)
                     @test isfile(gen_file)
                     @test read(src_file) == read(gen_file)
+                end
+            end
+        end
+    end
+
+    @testset "No Tier 2 truth values leak outside reference/tier2" begin
+        mod = EpiAwareSkills.RtEstimationFixtures
+        truth_tokens = String[
+            "1.55",
+            "0.72",
+            "1.25",
+            "phi = 5",
+            "phi=5",
+            "1.45",
+            "0.45",
+            "1.35",
+            "0.85",
+            "0.95",
+        ]
+        # Verify scenario truth values are covered by the leak detector
+        scenarios = mod._build_scenarios()
+        @test first(scenarios[1].R_true) == 1.55
+        @test last(scenarios[1].R_true) == 0.72
+        @test scenarios[3].phi_true == 5.0
+
+        for (dir, _, files) in walkdir(skill_dir)
+            for name in files
+                path = joinpath(dir, name)
+                rel = replace(relpath(path, skill_dir), '\\' => '/')
+                startswith(rel, "assets/fixtures/reference/tier2/") && continue
+                endswith(rel, ".csv") && continue
+                endswith(rel, "SHA256SUMS") && continue
+                content = read(path, String)
+                for tok in truth_tokens
+                    # Avoid false positives on unrelated dates/decimals inside JSON vectors
+                    if endswith(rel, ".md") || rel == "assets/fixtures/data/manifest.json"
+                        pat = replace(tok, "." => "\\.")
+                        @test !occursin(Regex("(?<![0-9.])" * pat * "(?![0-9])"), content)
+                    end
                 end
             end
         end

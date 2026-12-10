@@ -23,6 +23,7 @@
         11.0
       ]
     },
+    "methodology_note": "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily log-Rt roughness is advisory so smoothers are not over-constrained.",
     "negative_controls": {
       "no_delay": {
         "diagnosis": "Ignoring the 6-day delay shifts the epidemic wave out of phase.",

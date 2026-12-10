@@ -20,7 +20,8 @@ Do not read `assets/fixtures/reference/tier2/` until Step 5 below.
 
 1. **Verify fixture integrity and module identity**.
    Run `shasum -a 256 -c SHA256SUMS` from `skills/rt-estimation/assets/fixtures/` and verify every file passes.
-   Record the exact file path and git SHA of the user's production $R_t$ module; the test script must import and execute that same module rather than a copy.
+   Record the exact file path and git SHA of the user's production $R_t$ module.
+   The test script must import and execute that same module rather than a copy.
    Read all fixture CSVs, PMFs, and test trajectories from disk paths with zero inline numeric literals.
 2. **Run Tier 1 off-truth operator verification (`assets/fixtures/reference/tier1/`)**.
    For likelihood-exposing generative models, evaluate the deterministic mean recursion (`Recurrence` + `Convolution` + optional completeness or day-of-week multiplier) on the explicit `seed_history` and three off-truth trajectories `a`, `b`, `c` in `assets/fixtures/reference/tier1/<id>.json`.
@@ -29,7 +30,7 @@ Do not read `assets/fixtures/reference/tier2/` until Step 5 below.
 3. **Fit applicable fixtures blind and commit before reveal**.
    Run the unmodified production module with one shared generic prior family across every fixture locked in Stage 02 (`assets/fixtures/data/*.csv` and `manifest.json`).
    For two-step sliding-window estimators (e.g. Cori/EpiEstim with window $\tau$), re-index estimates to the window midpoint before recording.
-   Create a real `git commit` containing the standalone verification script, generic prior declaration, production module path and git SHA, and all blind estimates (posterior medians, 95% intervals, and dispersion or day-of-week estimates where applicable).
+   Create a real `git commit` containing the standalone verification script, generic prior declaration, declared estimation track from Stage 02, production module path and git SHA, and all blind estimates (posterior medians, 95% intervals, and dispersion or day-of-week estimates where applicable).
 4. **Run the prior data-dominance check**.
    Refit `R1` (or `R3`) after shifting the prior location of the baseline $\log R$ level (RW initial state, GP mean, AR(1) mean, or spline intercept) by $+0.35$.
    Confirm the mean interior shift is under `0.25` posterior SD and the interior posterior SD is under `0.35` of the interior prior-predictive SD of $\log R_t$.
