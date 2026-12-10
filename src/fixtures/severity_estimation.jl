@@ -7,9 +7,9 @@ canonical static fixtures (`S1`–`S3`).
 module SeverityEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using CensoredDistributions: primary_censored
-using Distributions: Gamma, Poisson, Uniform, ccdf, cdf, logpdf, mean, std,
-    truncated
+using CensoredDistributions: AnalyticalSolver, double_interval_censored
+using ComposableRecurrences: Convolution
+using Distributions: Gamma, Poisson, Uniform, ccdf, logpdf, mean, pdf, std
 using JSON: JSON
 using Optim: Optim, LBFGS, optimize
 using Printf: @sprintf
@@ -61,26 +61,19 @@ function _write_json(path::AbstractString, obj)
 end
 
 function _dic_gamma_pmf(shape::Float64, scale::Float64, max_lag::Int)::Vector{Float64}
-    pc = truncated(
-        primary_censored(Gamma(shape, scale), Uniform(0.0, 1.0));
+    d = double_interval_censored(
+        Gamma(shape, scale);
+        primary_event = Uniform(0.0, 1.0),
         upper = Float64(max_lag + 1),
+        interval = 1.0,
+        method = AnalyticalSolver(),
     )
-    pmf = Float64[cdf(pc, Float64(d + 1)) - cdf(pc, Float64(d)) for d in 0:max_lag]
+    pmf = Float64[Float64(pdf(d, Float64(lag))) for lag in 0:max_lag]
     return pmf ./ sum(pmf)
 end
 
 function _convolve_resolved(cases::Vector{Int}, pmf_lag0::Vector{Float64})::Vector{Float64}
-    T = length(cases)
-    L = length(pmf_lag0)
-    u = zeros(Float64, T)
-    for t in 1:T
-        s = 0.0
-        for d in 0:min(t - 1, L - 1)
-            s += pmf_lag0[d + 1] * cases[t - d]
-        end
-        u[t] = s
-    end
-    return u
+    return Float64.(Convolution(pmf_lag0)(Float64.(cases)))
 end
 
 function _poisson_cfr_ll(deaths::Vector{Int}, u::Vector{Float64}, cfr::Float64)::Float64

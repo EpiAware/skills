@@ -12,9 +12,8 @@ static CSV and JSON fixture suite under `skills/transmission-pairs/assets/fixtur
 """
 module TransmissionPairsFixtures
 
-using CensoredDistributions: AnalyticalSolver, primary_censored
+using CensoredDistributions: AnalyticalSolver, double_interval_censored
 using Distributions: Gamma, Normal, Uniform, cdf, pdf
-using Integrals: IntegralProblem, QuadGKJL, solve
 using Optim: Optim, NelderMead, optimize
 using Printf: @printf
 using Random: MersenneTwister
@@ -123,48 +122,26 @@ function _save_json(path::AbstractString, obj)::String
 end
 
 # ---------------------------------------------------------------------------
-# Exact daily-DIC kernels and quadrature verification
+# Daily double-interval-censored kernels (CensoredDistributions + P3 CF)
 # ---------------------------------------------------------------------------
 
-function _normal_antideriv(x::Float64, mu::Float64, sigma::Float64)::Float64
-    d = Normal(mu, sigma)
-    return (x - mu) * cdf(d, x) + (sigma^2) * pdf(d, x)
-end
-
-"""
-Exact probability `P(floor(t1 + S) == k)` for `t1 ~ Uniform(0, 1)` and
-`S ~ Normal(mu, sigma)`.
-"""
-function _signed_normal_dic_prob(k::Int, mu::Float64, sigma::Float64)::Float64
-    sigma > 0.0 || return 0.0
-    p = _normal_antideriv(Float64(k + 1), mu, sigma) -
-        2.0 * _normal_antideriv(Float64(k), mu, sigma) +
-        _normal_antideriv(Float64(k - 1), mu, sigma)
-    return max(p, 1.0e-300)
-end
-
-function verify_signed_dic_vs_quadgk()::Float64
-    mu = 3.2
-    sigma = 3.0
-    d = Normal(mu, sigma)
-    max_err = 0.0
-    for k in (-4, -1, 0, 2, 5, 10)
-        exact = _signed_normal_dic_prob(k, mu, sigma)
-        prob = IntegralProblem(
-            (u, _) -> cdf(d, Float64(k + 1) - u) - cdf(d, Float64(k) - u),
-            (0.0, 1.0),
-        )
-        num = Float64(solve(prob, QuadGKJL(); reltol = 1.0e-12, abstol = 1.0e-13).u)
-        max_err = max(max_err, abs(exact - num))
+function _normal_dic_ll(
+        agg::Vector{Pair{Int, Int}},
+        mu::Float64,
+        sigma::Float64,
+    )::Float64
+    sigma > 0.0 || return -Inf
+    d = double_interval_censored(
+        Normal(mu, sigma);
+        primary_event = Uniform(0.0, 1.0),
+        interval = 1.0,
+        method = AnalyticalSolver(),
+    )
+    total = 0.0
+    for (k, cnt) in agg
+        total += cnt * log(max(Float64(pdf(d, Float64(k))), 1.0e-300))
     end
-    return max_err
-end
-
-function _gamma_dic_prob(k::Int, alpha::Float64, theta::Float64)::Float64
-    (alpha > 0.0 && theta > 0.0 && k >= 0) || return 0.0
-    pc = primary_censored(Gamma(alpha, theta), Uniform(0.0, 1.0); method = AnalyticalSolver())
-    p = cdf(pc, Float64(k + 1)) - cdf(pc, Float64(k))
-    return max(p, 0.0)
+    return total
 end
 
 function _si_deconv_cf_integrand(
@@ -184,17 +161,23 @@ function _si_deconv_cf_integrand(
     phase_g = alpha_g * atan(theta_g * w)
     # Characteristic function of IP_2 - IP_1: (1 + (theta_i * w)^2)^(-alpha_i)
     amp_i = (1.0 + (theta_i * w)^2)^(-alpha_i)
-    # Daily DIC triangular kernel: (sin(w/2)/(w/2))^2
+    # Daily double-interval-censoring triangular kernel: (sin(w/2)/(w/2))^2
     half_w = 0.5 * w
     sinc_sq = (sin(half_w) / half_w)^2
     return amp_g * amp_i * sinc_sq * cos(phase_g - w * k)
 end
 
 """
-Exact daily-DIC integer probability `P(s_lower - p_lower == k)` for
-`SI = GI + IP_2 - IP_1` with `GI ~ Gamma(alpha_g, theta_g)` and independent
-`IP_1, IP_2 ~ Gamma(alpha_i, theta_i)`, evaluated via Fourier inversion on a
-fixed composite midpoint grid (200 points on `[0, 12]`).
+Exact daily double-interval-censored integer probability `P(s_lower - p_lower == k)`
+for `SI = GI + IP_2 - IP_1` with `GI ~ Gamma(alpha_g, theta_g)` and independent
+`IP_1, IP_2 ~ Gamma(alpha_i, theta_i)`, evaluated via 1D characteristic-function
+Fourier inversion on a fixed composite midpoint grid (200 points on `[0, 12]`).
+
+For unequal Gamma scales (`theta_g != theta_i`), composing
+`CensoredDistributions.double_interval_censored` over
+`ConvolvedDistributions.difference(convolved(GI, IP), IP)` falls back to
+three-level nested numerical quadrature (~35 s per likelihood evaluation), so
+this 1D Fourier integral keeps P3 MLE optimisation fast and deterministic.
 """
 function _si_deconv_dic_prob(
         k::Int,
@@ -216,29 +199,14 @@ function _si_deconv_dic_prob(
     return max((h / pi) * acc, 1.0e-300)
 end
 
-function verify_si_deconv_vs_quadgk()::Float64
-    alpha_g = 6.25
-    theta_g = 0.8
-    alpha_i = 4.0
-    theta_i = 1.25
-    max_err = 0.0
-    for k in (-4, -1, 0, 3, 5, 10, 15)
-        fast = _si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i)
-        kf = Float64(k)
-        prob = IntegralProblem(
-            (w, _) -> _si_deconv_cf_integrand(
-                Float64(w), kf, alpha_g, theta_g, alpha_i, theta_i
-            ),
-            (0.0, 25.0),
-        )
-        ref = Float64(solve(prob, QuadGKJL(); reltol = 1.0e-12, abstol = 1.0e-13).u) / pi
-        max_err = max(max_err, abs(fast - ref))
-    end
-    return max_err
-end
-
 function _gi_pmf_lag1(alpha_g::Float64, theta_g::Float64, d_gen::Int)::Vector{Float64}
-    raw = Float64[_gamma_dic_prob(k, alpha_g, theta_g) for k in 1:d_gen]
+    d = double_interval_censored(
+        Gamma(alpha_g, theta_g);
+        primary_event = Uniform(0.0, 1.0),
+        interval = 1.0,
+        method = AnalyticalSolver(),
+    )
+    raw = Float64[max(Float64(pdf(d, Float64(k))), 0.0) for k in 1:d_gen]
     s = sum(raw)
     return raw ./ s
 end
@@ -313,7 +281,7 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
     end
 
     agg = _count_map(ks)
-    ll_p1(mu, sigma) = sum(cnt * log(_signed_normal_dic_prob(k, mu, sigma)) for (k, cnt) in agg)
+    ll_p1(mu, sigma) = _normal_dic_ll(agg, mu, sigma)
 
     nll(x) = -ll_p1(x[1], exp(x[2]))
     res = optimize(
@@ -341,9 +309,7 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
     # Negative controls
     pos_ks = filter(>=(0), ks)
     agg_pos = _count_map(pos_ks)
-    nll_pos(x) = -sum(
-        cnt * log(_signed_normal_dic_prob(k, x[1], exp(x[2]))) for (k, cnt) in agg_pos
-    )
+    nll_pos(x) = -_normal_dic_ll(agg_pos, x[1], exp(x[2]))
     x_pos = Optim.minimizer(
         optimize(
             nll_pos,
@@ -355,9 +321,7 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
 
     rev_ks = Int[abs(k) for k in ks]
     agg_rev = _count_map(rev_ks)
-    nll_rev(x) = -sum(
-        cnt * log(_signed_normal_dic_prob(k, x[1], exp(x[2]))) for (k, cnt) in agg_rev
-    )
+    nll_rev(x) = -_normal_dic_ll(agg_rev, x[1], exp(x[2]))
     x_rev = Optim.minimizer(
         optimize(
             nll_rev,
@@ -511,8 +475,13 @@ function _build_p2(data_dir::String; seed_salt::Int = 0)
 
     function _ll_mixture(items::Vector{_ClusterInfectee}, alpha::Float64, theta::Float64)::Float64
         max_d = maximum(maximum(it.delays) for it in items)
-        pc = primary_censored(Gamma(alpha, theta), Uniform(0.0, 1.0); method = AnalyticalSolver())
-        cache = Float64[max(cdf(pc, Float64(d + 1)) - cdf(pc, Float64(d)), 0.0) for d in 0:max_d]
+        dic = double_interval_censored(
+            Gamma(alpha, theta);
+            primary_event = Uniform(0.0, 1.0),
+            interval = 1.0,
+            method = AnalyticalSolver(),
+        )
+        cache = Float64[max(Float64(pdf(dic, Float64(d))), 0.0) for d in 0:max_d]
         total = 0.0
         for it in items
             mix = 0.0
@@ -714,10 +683,15 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
     agg_si = _count_map(si_ks)
 
     function _ll_ip(alpha_i::Float64, theta_i::Float64)::Float64
-        pc = primary_censored(Gamma(alpha_i, theta_i), Uniform(0.0, 1.0); method = AnalyticalSolver())
+        dic = double_interval_censored(
+            Gamma(alpha_i, theta_i);
+            primary_event = Uniform(0.0, 1.0),
+            interval = 1.0,
+            method = AnalyticalSolver(),
+        )
         total = 0.0
         for (k, cnt) in agg_ip
-            p = max(cdf(pc, Float64(k + 1)) - cdf(pc, Float64(k)), 1.0e-300)
+            p = max(Float64(pdf(dic, Float64(k))), 1.0e-300)
             total += cnt * log(p)
         end
         return total
@@ -759,9 +733,7 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
     ll_b = ll_joint(pt_b.gi_shape, pt_b.gi_scale, pt_b.ip_shape, pt_b.ip_scale)
 
     # Negative control: naive SI substitution (fits Normal DIC to SI directly as GI)
-    nll_si_naive(x) = -sum(
-        cnt * log(_signed_normal_dic_prob(k, x[1], exp(x[2]))) for (k, cnt) in agg_si
-    )
+    nll_si_naive(x) = -_normal_dic_ll(agg_si, x[1], exp(x[2]))
     x_naive = Optim.minimizer(
         optimize(
             nll_si_naive,

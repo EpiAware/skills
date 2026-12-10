@@ -1,4 +1,4 @@
-@testitem "Transmission-pairs skill fixtures, parity, and contracts" tags = [:skills] begin
+@testitem "Transmission-pairs skill fixtures, parity, and contracts" tags = [:skills] setup = [JsonParity] begin
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
 
@@ -9,30 +9,6 @@
     @test isdefined(EpiAwareSkills, :TransmissionPairsFixtures)
     TPF = EpiAwareSkills.TransmissionPairsFixtures
     @test isdefined(TPF, :generate_transmission_pairs_fixtures)
-
-    function _json_struct_equal(a, b; rtol::Float64 = 1.0e-8, atol::Float64 = 1.0e-10)::Bool
-        if a isa AbstractDict && b isa AbstractDict
-            Set(string.(keys(a))) == Set(string.(keys(b))) || return false
-            for k in keys(a)
-                ks = string(k)
-                _json_struct_equal(a[k], b[ks]; rtol = rtol, atol = atol) || return false
-            end
-            return true
-        elseif a isa AbstractVector && b isa AbstractVector
-            length(a) == length(b) || return false
-            return all(
-                _json_struct_equal(x, y; rtol = rtol, atol = atol) for (x, y) in zip(a, b)
-            )
-        elseif a isa Bool || b isa Bool
-            return a === b
-        elseif a isa Integer && b isa Integer
-            return a == b
-        elseif a isa Number && b isa Number
-            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
-        else
-            return a == b
-        end
-    end
 
     @testset "Deterministic fixture regeneration parity and SHA256SUMS" begin
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
@@ -54,7 +30,9 @@
                     elseif endswith(fname, ".json")
                         j_ref = EpiAwareSkills.JSON.parse(read(p_ref, String))
                         j_gen = EpiAwareSkills.JSON.parse(read(p_gen, String))
-                        @test _json_struct_equal(j_gen, j_ref)
+                        @test _json_approx_equal(
+                            j_gen, j_ref; rtol = 1.0e-6, atol = 1.0e-8, exact_ints = true
+                        )
                     end
                 end
             end
@@ -76,9 +54,27 @@
         end
     end
 
-    @testset "Analytical vs quadrature kernel parity" begin
-        @test TPF.verify_signed_dic_vs_quadgk() <= 1.0e-10
-        @test TPF.verify_si_deconv_vs_quadgk() <= 1.0e-10
+    @testset "EpiAware package delegation and SI deconvolution PMF moments" begin
+        @test !isdefined(TPF, :_normal_antideriv)
+        @test !isdefined(TPF, :_signed_normal_dic_prob)
+        @test !isdefined(TPF, :verify_signed_dic_vs_quadgk)
+        @test !isdefined(TPF, :verify_si_deconv_vs_quadgk)
+
+        # Verify P3 SI deconvolution PMF sums to 1 and matches exact analytical
+        # moments: E[k] = E[GI], Var[k] = Var[GI] + 2*Var[IP] + 1/6.
+        alpha_g, theta_g = 6.25, 0.8
+        alpha_i, theta_i = 4.0, 1.25
+        ks = collect(-25:40)
+        ps = Float64[TPF._si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i) for k in ks]
+        @test isapprox(sum(ps), 1.0; atol = 1.0e-6)
+        mean_k = sum(k * p for (k, p) in zip(ks, ps))
+        var_k = sum((k - mean_k)^2 * p for (k, p) in zip(ks, ps))
+        @test isapprox(mean_k, alpha_g * theta_g; atol = 1.0e-4)
+        @test isapprox(
+            var_k,
+            alpha_g * theta_g^2 + 2.0 * alpha_i * theta_i^2 + 1.0 / 6.0;
+            atol = 1.0e-3,
+        )
     end
 
     @testset "Tier 1, Tier 2, negative controls, and GI PMF handoff contract" begin

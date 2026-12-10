@@ -9,22 +9,20 @@
 # Pass `--all-families` to calibrate every family in `reference_mle_by_family`
 # instead of only each fixture's true DGP family.
 
-using ADTypes: AutoForwardDiff
+using ADTypes: AutoFiniteDiff, AutoForwardDiff
+using CensoredDistributions: ExponentiallyTilted, primary_censored
 using Distributions:
-    Gamma, LogNormal, Normal, UnivariateDistribution, Weibull, ccdf, cdf, mean,
-    quantile, std
-using FastGaussQuadrature: gausslegendre
+    Gamma, LogNormal, Normal, Uniform, UnivariateDistribution, Weibull, ccdf, cdf,
+    mean, quantile, std
+using FiniteDiff: FiniteDiff
 using FlexiChains: Extra
-using ForwardDiff: ForwardDiff, Dual, partials, value
+using ForwardDiff: value
 using JSON: JSON
 using Printf: @printf
 using Random: Xoshiro
-using SpecialFunctions: gamma_inc, loggamma
 using Statistics: median, var
 using Wren: Wren, @observe, @vn, @wren, nuts
 using Wren.Dists: Normal as WNormal
-
-const _GL_NODES, _GL_WEIGHTS = gausslegendre(16)
 
 const _FIXTURE_IDS = (
     "C1_dic_daily_short",
@@ -52,98 +50,14 @@ struct DelayDataset
 end
 
 # ---------------------------------------------------------------------------
-# ForwardDiff-compatible distribution CDF / CCDF helpers
+# CensoredDistributions.jl primary-censored CDF / CCDF likelihood
 # ---------------------------------------------------------------------------
 
-function _gamma_cdf_ccdf(a::Real, θ::Real, x::Float64)
-    T = promote_type(typeof(a), typeof(θ), Float64)
-    if x <= 0.0
-        return (zero(T), one(T))
-    end
-    a_v = Float64(value(a))
-    θ_v = Float64(value(θ))
-    z = x / θ_v
-    p, q = gamma_inc(a_v, z, 0)
-    if a isa Dual || θ isa Dual
-        # Exact dP/dz = z^(a-1) exp(-z) / Gamma(a) and finite-difference dP/da.
-        dp_dz = exp((a_v - 1.0) * log(z) - z - loggamma(a_v))
-        dp_dθ = dp_dz * (-x / (θ_v * θ_v))
-        h = 1.0e-7 * max(1.0, a_v)
-        p_hi, _ = gamma_inc(a_v + h, z, 0)
-        dp_da = (p_hi - p) / h
-        Tag = a isa Dual ? ForwardDiff.tagtype(typeof(a)) : ForwardDiff.tagtype(typeof(θ))
-        pa = a isa Dual ? partials(a) : zero(partials(θ))
-        pθ = θ isa Dual ? partials(θ) : zero(partials(a))
-        dp = dp_da * pa + dp_dθ * pθ
-        return (Dual{Tag}(p, dp), Dual{Tag}(q, -dp))
-    end
-    return (p, q)
-end
-
-_latent_cdf(d::Gamma, x::Float64) = _gamma_cdf_ccdf(d.α, d.θ, x)[1]
-_latent_ccdf(d::Gamma, x::Float64) = _gamma_cdf_ccdf(d.α, d.θ, x)[2]
-_latent_cdf(d::UnivariateDistribution, x::Float64) = cdf(d, x)
-_latent_ccdf(d::UnivariateDistribution, x::Float64) = ccdf(d, x)
-
-function _primary_density(u::Float64, wp::Float64, r_tilt::Float64)::Float64
+function _primary_event(wp::Float64, r_tilt::Float64)
     if abs(r_tilt) < 1.0e-12
-        return 1.0 / wp
+        return Uniform(0.0, wp)
     end
-    return r_tilt * exp(r_tilt * u) / expm1(r_tilt * wp)
-end
-
-"""
-Primary-censored CDF `F_S(x)` via 16-node Gauss-Legendre quadrature over the
-smooth active sub-interval `[0, min(x, wp)]` (for positive-support delays) or
-`[0, wp]` (for signed-support delays).
-"""
-function _pc_cdf(
-        dist::UnivariateDistribution,
-        x::Float64,
-        wp::Float64,
-        r_tilt::Float64,
-        signed_support::Bool,
-    )
-    T = promote_type(typeof(mean(dist)), Float64)
-    if !signed_support && x <= 0.0
-        return zero(T)
-    end
-    upper = signed_support ? wp : min(x, wp)
-    half = 0.5 * upper
-    acc = zero(T)
-    @inbounds for j in eachindex(_GL_NODES)
-        u = half * (_GL_NODES[j] + 1.0)
-        w = half * _GL_WEIGHTS[j] * _primary_density(u, wp, r_tilt)
-        acc += w * _latent_cdf(dist, x - u)
-    end
-    return acc
-end
-
-"""
-Primary-censored survival probability `1 - F_S(x)` computed directly from
-`ccdf` to avoid cancellation in the upper tail.
-"""
-function _pc_ccdf(
-        dist::UnivariateDistribution,
-        x::Float64,
-        wp::Float64,
-        r_tilt::Float64,
-        signed_support::Bool,
-    )
-    T = promote_type(typeof(mean(dist)), Float64)
-    if !signed_support && x <= 0.0
-        return one(T)
-    end
-    half = 0.5 * wp
-    acc = zero(T)
-    @inbounds for j in eachindex(_GL_NODES)
-        u = half * (_GL_NODES[j] + 1.0)
-        w = half * _GL_WEIGHTS[j] * _primary_density(u, wp, r_tilt)
-        t = x - u
-        surv = (!signed_support && t <= 0.0) ? one(T) : _latent_ccdf(dist, t)
-        acc += w * surv
-    end
-    return acc
+    return ExponentiallyTilted(0.0, wp, r_tilt)
 end
 
 function _dataset_loglik(
@@ -154,15 +68,20 @@ function _dataset_loglik(
         signed_support::Bool,
     )
     T = promote_type(typeof(mean(dist)), Float64)
+    pc_cache = Dict{Float64, Any}()
+    get_pc(wp) = get!(pc_cache, wp) do
+        return primary_censored(dist, _primary_event(wp, r_tilt))
+    end
+
     cdf_vals = Vector{T}(undef, length(data.cdf_points))
     @inbounds for i in eachindex(data.cdf_points)
         wp, x = data.cdf_points[i]
-        cdf_vals[i] = _pc_cdf(dist, x, wp, r_tilt, signed_support)
+        cdf_vals[i] = (!signed_support && x <= 0.0) ? zero(T) : T(cdf(get_pc(wp), x))
     end
     rc_vals = Vector{T}(undef, length(data.rc_points))
     @inbounds for i in eachindex(data.rc_points)
         wp, x = data.rc_points[i]
-        rc_vals[i] = _pc_ccdf(dist, x, wp, r_tilt, signed_support)
+        rc_vals[i] = (!signed_support && x <= 0.0) ? one(T) : T(ccdf(get_pc(wp), x))
     end
 
     ll = zero(T)
@@ -361,12 +280,16 @@ function _sample_family(
     elseif family == "Gamma"
         p_loc = something(loc_prior_mean, 1.0)
         model = delay_gamma(data, r_tilt, is_truncated, p_loc)
+        # CensoredDistributions v0.2.11 (held by Wren/FlexiChains 0.7 compat)
+        # lacks ForwardDiff support on Gamma + ExponentiallyTilted; AutoFiniteDiff
+        # handles this 2-parameter model cleanly without hand-written quadrature.
+        gamma_ad = abs(r_tilt) >= 1.0e-12 ? AutoFiniteDiff() : AutoForwardDiff()
         ch = nuts(
             rng,
             model,
             niters,
             nchains;
-            adtype = AutoForwardDiff(),
+            adtype = gamma_ad,
             init = Wren.VarNamedTuple((; log_mean = p_loc, log_cv = -0.5)),
             progress = false,
         )

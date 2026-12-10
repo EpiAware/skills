@@ -14,7 +14,7 @@ Generated deterministically in pure Julia with exact expected audit-flag counts,
 
 ## Delay Distributions (`delay-distribution`)
 
-Generated with `CensoredDistributions.jl` and cross-checked between `AnalyticalSolver()` and `QuadGKJL()`.
+Generated with `CensoredDistributions.jl` (`AnalyticalSolver()`).
 
 | Fixture | Trigger | Observation regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ Generated with `ScoringRules.jl` (`crps`, `es`, `vs`, and quantile `wis`).
 
 ## Transmission Pairs (`transmission-pairs`)
 
-Generated with `CensoredDistributions.jl`, exact signed daily-DIC antiderivatives, and Fourier-inversion deconvolution cross-checked against `QuadGKJL()`.
+Generated with `CensoredDistributions.jl` (`double_interval_censored`) and 1D characteristic-function Fourier inversion for joint generation-interval deconvolution.
 
 | Fixture | Trigger | Regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
@@ -89,7 +89,7 @@ Generated with `CensoredDistributions.jl`, exact signed daily-DIC antiderivative
 
 ## Severity Estimation (`severity-estimation`)
 
-Generated with `CensoredDistributions.jl`, `Distributions.jl`, and `Optim.jl` covering aggregate delay convolution, competing-risks linelist censoring, and age stratification.
+Generated with `CensoredDistributions.jl`, `ComposableRecurrences.jl`, `Distributions.jl`, and `Optim.jl` covering aggregate delay convolution, competing-risks linelist censoring, and age stratification.
 
 | Fixture | Trigger | Regime | Primary buggy modes caught |
 | :--- | :--- | :--- | :--- |
