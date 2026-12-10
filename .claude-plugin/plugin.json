@@ -1,5 +1,0 @@
-{
-  "name": "epiaware-skills",
-  "version": "0.1.0",
-  "description": "Method- and tool-neutral agent skills for epidemiological modelling (delay distributions, Rt estimation, nowcasting, forecast evaluation) and optional Julia workflow setup"
-}

@@ -10,9 +10,113 @@
   "plugins": [
     {
       "name": "epiaware-skills",
-      "description": "Epidemiological modelling skills (delay distributions, Rt estimation, nowcasting, forecast evaluation) plus optional Julia workflow setup",
+      "version": "0.1.0",
+      "description": "Full EpiAware skill bundle covering delay distributions, Rt estimation, nowcasting, forecast evaluation, optional Julia workflow setup, and EpiAware package contribution",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
       "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/delay-distribution",
+        "./skills/rt-estimation",
+        "./skills/nowcasting",
+        "./skills/forecast-evaluation",
+        "./skills/julia-workflow",
+        "./skills/epiaware-contributing"
+      ],
       "category": "research"
+    },
+    {
+      "name": "delay-distribution",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral epidemiological delay distribution estimation grounded in Charniga et al. (2024) with static verification fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/delay-distribution"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "rt-estimation",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral time-varying reproduction number (Rt) estimation grounded in Gostic et al. (2020) with static verification fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/rt-estimation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "nowcasting",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral real-time epidemiological nowcasting with reporting-triangle verification fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/nowcasting"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "forecast-evaluation",
+      "version": "0.1.0",
+      "description": "Method- and tool-neutral probabilistic forecast and nowcast evaluation with proper scoring verification fixtures",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/forecast-evaluation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "julia-workflow",
+      "version": "0.1.0",
+      "description": "Opt-in, consent-gated Julia toolchain setup covering juliaup, --project=. environments, and warm AgentREPL.jl MCP sessions",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/julia-workflow"
+      ],
+      "category": "development"
+    },
+    {
+      "name": "epiaware-contributing",
+      "version": "0.1.0",
+      "description": "Lightweight signposting skill for developing and contributing to packages in the EpiAware Julia ecosystem",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/epiaware-contributing"
+      ],
+      "category": "development"
     }
   ]
 }
