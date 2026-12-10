@@ -13,6 +13,7 @@
             "rt-estimation",
             "nowcasting",
             "forecast-evaluation",
+            "epiaware-packages",
             "julia-workflow",
             "epiaware-contributing",
         ]

@@ -9,6 +9,7 @@ next: references/03-verify-canonical.md
 
 Separate the latent delay process from the observation model before writing estimation code.
 Consult [modelling-pitfalls.md](modelling-pitfalls.md) to avoid parameterisation, ordering, and Jacobian errors.
+If the user chooses EpiAware Julia packages to implement this model, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Entry Gate
 

@@ -1,6 +1,6 @@
 # [Skills Overview](@id skills-overview)
 
-`EpiAware/skills` ships six focused skills covering end-to-end real-time epidemiological analysis plus optional Julia tooling.
+`EpiAware/skills` ships seven focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
 Every core modelling skill stays neutral across programming languages, packages, and inference methods.
 
 ## Skill Catalogue
@@ -11,6 +11,7 @@ Every core modelling skill stays neutral across programming languages, packages,
 | `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
 | `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
 | `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
+| `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` docs and `@doc` lookup | None |
 | `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
 | `epiaware-contributing` | Signpost EpiAware Julia package standards | `EpiAwarePackageTools.jl`, ColPrac | None |
 
@@ -28,4 +29,4 @@ The four modelling skills connect through explicit file contracts without coupli
 Every modelling skill places a short router in `skills/<domain>/SKILL.md` with one-level-deep stage files in `references/`.
 No nested `SKILL.md` files exist, preventing out-of-order triggering across Claude Code, Antigravity, and `agentskills.io` clients.
 An analysis log (`<domain>-analysis-log.md`) in the user's project enforces stage ordering across every client.
-Each domain skill also provides an opt-in `references/epiaware-tools.md` file listing EpiAware Julia packages only when the user asks for tool options.
+Problem skills stay strictly tool-neutral and point opt-in EpiAware users to the standalone `epiaware-packages` skill in Stages 2 and 4.

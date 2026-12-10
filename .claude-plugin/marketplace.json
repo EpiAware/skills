@@ -11,7 +11,7 @@
     {
       "name": "epiaware-skills",
       "version": "0.1.0",
-      "description": "Full EpiAware skill bundle covering delay distributions, Rt estimation, nowcasting, forecast evaluation, optional Julia workflow setup, and EpiAware package contribution",
+      "description": "Full EpiAware skill bundle covering delay distributions, Rt estimation, nowcasting, forecast evaluation, EpiAware package routing, optional Julia workflow setup, and package contribution",
       "author": {
         "name": "EpiAware",
         "url": "https://epiaware.org"
@@ -23,6 +23,7 @@
         "./skills/rt-estimation",
         "./skills/nowcasting",
         "./skills/forecast-evaluation",
+        "./skills/epiaware-packages",
         "./skills/julia-workflow",
         "./skills/epiaware-contributing"
       ],
@@ -85,6 +86,21 @@
       "strict": false,
       "skills": [
         "./skills/forecast-evaluation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "epiaware-packages",
+      "version": "0.1.0",
+      "description": "Progressive-disclosure routing and live documentation signposting for all ten EpiAware Julia modelling packages",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/epiaware-packages"
       ],
       "category": "research"
     },

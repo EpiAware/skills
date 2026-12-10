@@ -27,10 +27,17 @@ For Antigravity workspaces, list only the skills you want inside `.agents/skills
 }
 ```
 
-For Claude Code, add the marketplace and install either the bundle or an individual skill plugin once enabled.
+For Claude Code, add the marketplace once and install individual skills or the full bundle.
+Install either the bundle or individual skills, not both.
 
 ```bash
 claude plugin marketplace add EpiAware/skills
+
+# Install only the skills you need
+claude plugin install delay-distribution@epiaware-skills
+claude plugin install rt-estimation@epiaware-skills
+
+# Or install all seven skills together
 claude plugin install epiaware-skills@epiaware-skills
 ```
 
@@ -57,7 +64,7 @@ res = lint_skills_repo()
 
 ## Where to Go Next
 
-- Browse all six skills in the [Skills overview](@ref skills-overview).
+- Browse all seven skills in the [Skills overview](@ref skills-overview).
 - Inspect the canonical test suites in [Fixtures and known-good solutions](@ref fixtures-overview).
 - Read the Julia linting and generator interface in the [Public API](@ref public-api).
 - Report bugs or suggest improvements on [GitHub](https://github.com/EpiAware/skills).

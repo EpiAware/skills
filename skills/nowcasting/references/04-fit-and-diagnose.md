@@ -22,6 +22,7 @@ Verify that `nowcast-analysis-log.md` records a passing Stage 3 verification (in
    Do not invent ad-hoc scoring scripts here.
    Evaluate retrospective rolling-origin nowcasts against matured counts using the standalone `forecast-evaluation` skill if installed.
    Include dual-scale (`natural` and `log1p`) visual criticism, joint trajectory scores (`es` and `vs` alongside marginal `crps` or `wis`), collective relative scores (average first, then normalise per Pohle et al. 2026) against a conditioned chain-ladder baseline, and non-randomised PIT calibration.
+   If the user agrees to an optional implementation cross-check on real data, compare results against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Stop Rules
 

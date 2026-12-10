@@ -7,7 +7,6 @@ produces:
 next: references/03-verify-canonical.md
 references:
   - references/gostic-best-practices.md
-  - references/epiaware-tools.md
 ---
 
 # Stage 02: Model Specification and Scaling Audit
@@ -16,6 +15,7 @@ references:
 
 Verify that `rt-analysis-log.md` contains a completed `## Stage 1` section.
 Do not proceed without a recorded estimand, incidence stream type, and audited delay inputs.
+If the user chooses EpiAware Julia packages to implement this model, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Steps
 

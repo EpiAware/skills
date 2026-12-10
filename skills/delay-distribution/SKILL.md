@@ -29,7 +29,6 @@ Those prerequisites are the estimand, ascertainment direction, censoring and tru
 - Load during Stage 03 before opening any CSV under `assets/fixtures/data/`: [assets/fixtures/README.md](assets/fixtures/README.md).
 - Load during Stage 05 to produce the auditable Charniga Tables 2 and 3 review: [references/charniga-checklist.md](references/charniga-checklist.md).
 - Load during Stage 05 when exporting PMFs, CDFs, or posterior draws to Rt or nowcasting pipelines: [references/downstream-handoff.md](references/downstream-handoff.md).
-- Load only if the user has not chosen a stack, asks for tool options, or explicitly opts into EpiAware Julia packages: [references/epiaware-tools.md](references/epiaware-tools.md).
 
 ## Hard Guardrails
 

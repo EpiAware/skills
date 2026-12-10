@@ -25,7 +25,6 @@ Read only one reference file at a time.
 - Visualisation gallery and plot checks: [references/visualisation-checklist.md](references/visualisation-checklist.md) (read during Stage 2)
 - Scoring formulae and pitfalls: [references/scoring-guide.md](references/scoring-guide.md) (read during Stages 3 and 4)
 - Evaluation reporting checklist: [references/evaluation-checklist.md](references/evaluation-checklist.md) (read during Stages 1 and 5)
-- Optional EpiAware Julia packages: [references/epiaware-tools.md](references/epiaware-tools.md) (read only if the user asks for tool options or chooses EpiAware)
 - Canonical static fixtures: [assets/fixtures/README.md](assets/fixtures/README.md) (read during Stage 3, verify `assets/fixtures/SHA256SUMS` digest `95d7386f0a2d6494cbf81d9bce405c803e41636b42cf236a20f49c681c522eb7`, then run `shasum -a 256 -c assets/fixtures/SHA256SUMS`)
 
 ## Fast-Entry Rule
