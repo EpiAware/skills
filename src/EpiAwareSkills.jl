@@ -354,6 +354,100 @@ function _check_prose(file::AbstractString, errors::Vector{String})
     return nothing
 end
 
+function _read_project_version(proj_path::AbstractString)::Union{Nothing, String}
+    for raw_line in eachline(proj_path)
+        line = strip(raw_line)
+        isempty(line) && continue
+        startswith(line, '#') && continue
+        startswith(line, '[') && break
+        m = match(
+            r"^version\s*=\s*(?:\"([^\"]+)\"|'([^']+)')\s*(?:#.*)?$",
+            line,
+        )
+        if m !== nothing
+            v1 = _capture_string(m, 1)
+            return isempty(v1) ? _capture_string(m, 2) : v1
+        end
+    end
+    return nothing
+end
+
+function _check_manifest_version_value(
+        actual,
+        expected::AbstractString,
+        label::AbstractString,
+        errors::Vector{String},
+    )
+    if !(actual isa AbstractString) || String(actual) != expected
+        push!(
+            errors,
+            "Version mismatch in $label: got '$actual', expected '$expected' from Project.toml",
+        )
+    end
+    return nothing
+end
+
+function _check_manifest_versions(
+        root::AbstractString,
+        parsed_manifests::Dict{String, Any},
+        errors::Vector{String},
+    )
+    proj_path = joinpath(root, "Project.toml")
+    isfile(proj_path) || return nothing
+    proj_version = _read_project_version(proj_path)
+    if proj_version === nothing
+        push!(errors, "Missing top-level version in Project.toml")
+        return nothing
+    end
+
+    plugin_key = "plugin.json"
+    if haskey(parsed_manifests, plugin_key)
+        manifest = parsed_manifests[plugin_key]
+        if manifest isa AbstractDict && haskey(manifest, "version")
+            _check_manifest_version_value(
+                manifest["version"], proj_version, plugin_key, errors
+            )
+        else
+            push!(
+                errors,
+                "Missing version in $plugin_key (expected '$proj_version' from Project.toml)",
+            )
+        end
+    end
+
+    mp_key = joinpath(".claude-plugin", "marketplace.json")
+    if haskey(parsed_manifests, mp_key)
+        mp = parsed_manifests[mp_key]
+        mp_label = ".claude-plugin/marketplace.json"
+        if mp isa AbstractDict && haskey(mp, "version")
+            _check_manifest_version_value(
+                mp["version"], proj_version, mp_label, errors
+            )
+        else
+            push!(
+                errors,
+                "Missing top-level version in $mp_label (expected '$proj_version' from Project.toml)",
+            )
+        end
+        plugins = mp isa AbstractDict ? get(mp, "plugins", nothing) : nothing
+        if plugins isa AbstractVector
+            for (idx, entry) in enumerate(plugins)
+                entry isa AbstractDict || continue
+                haskey(entry, "version") || continue
+                entry_name = haskey(entry, "name") ? string(entry["name"]) : "#$idx"
+                _check_manifest_version_value(
+                    entry["version"],
+                    proj_version,
+                    "$mp_label plugin '$entry_name'",
+                    errors,
+                )
+            end
+        end
+    end
+
+    return nothing
+end
+
 """
     write_sha256sums(fixtures_dir::AbstractString) -> String
 
@@ -449,10 +543,11 @@ end
 
 Run repository-wide validation checks for `EpiAware/skills`, including zero
 Python files, zero auto-started MCP configs, valid plugin and fixture JSON
-manifests, portable `SKILL.md` frontmatter, absence of nested `SKILL.md` files,
-in-skill relative markdown links, EpiAware prose standards (UK English,
-stem-matched banned words, one sentence per line, and 40-word sentence limit),
-data-vs-reference separation, and `SHA256SUMS` parity.
+manifests, manifest version parity with `Project.toml`, portable `SKILL.md`
+frontmatter, absence of nested `SKILL.md` files, in-skill relative markdown
+links, EpiAware prose standards (UK English, stem-matched banned words, one
+sentence per line, and 40-word sentence limit), data-vs-reference separation,
+and `SHA256SUMS` parity.
 
 # Arguments
 - `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.
@@ -516,6 +611,7 @@ function lint_skills_repo(
             "Root .claude-plugin/plugin.json conflicts with strict: false per-skill marketplace entries",
         )
     end
+    _check_manifest_versions(root, parsed_manifests, errors)
 
     # 3. Validate markdown templates outside `skills/`.
     templates_dir = joinpath(root, "templates")
