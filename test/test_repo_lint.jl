@@ -35,7 +35,8 @@
 
         rm(joinpath(dir, "mcp_config.json"))
         sdir = joinpath(dir, "skills", "demo")
-        mkpath(sdir)
+        mkpath(joinpath(sdir, "references"))
+        write(joinpath(sdir, "references", "guide.md"), "# Guide\n")
         write(
             joinpath(sdir, "SKILL.md"),
             """
@@ -48,12 +49,13 @@
             # Demo
 
             This sentence leverages a framework and visualizes behavior. Second sentence on the same line.
-            See [outside](../../README.md).
+            See [guide](references/guide.md) and [outside](../../README.md).
             """,
         )
         write(joinpath(dir, "README.md"), "# Root\n")
         prose_bad = lint_skills_repo(dir)
         @test !prose_bad.ok
+        @test !any(e -> occursin("guide.md", e), prose_bad.errors)
         @test any(e -> occursin("framework", e), prose_bad.errors)
         @test any(e -> occursin("leverage", e), prose_bad.errors)
         @test any(e -> occursin("US spelling", e), prose_bad.errors)

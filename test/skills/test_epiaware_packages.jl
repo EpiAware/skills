@@ -81,7 +81,7 @@
     @test linked_files == Set(keys(expected_cards))
 
     actual_refs = Set(
-        joinpath("references", f) for f in readdir(refs_dir) if endswith(f, ".md")
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
     @test actual_refs == Set(keys(expected_cards))
 

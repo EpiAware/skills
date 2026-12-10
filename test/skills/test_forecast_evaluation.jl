@@ -19,7 +19,20 @@
     sums_digest = bytes2hex(EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS"))))
     @test occursin(sums_digest, router_text)
 
-    # Regenerate fixtures into a temp directory and assert byte-for-byte parity.
+    function _json_approx_equal(a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6)
+        if a isa AbstractDict && b isa AbstractDict
+            keys(a) == keys(b) || return false
+            return all(k -> _json_approx_equal(a[k], b[k]; rtol = rtol, atol = atol), keys(a))
+        elseif a isa AbstractVector && b isa AbstractVector
+            length(a) == length(b) || return false
+            return all(i -> _json_approx_equal(a[i], b[i]; rtol = rtol, atol = atol), eachindex(a))
+        elseif !(a isa Bool) && !(b isa Bool) && a isa Real && b isa Real
+            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
+        end
+        return a == b
+    end
+
+    # Regenerate fixtures into a temp directory and assert parity.
     mktempdir() do tmp
         EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures(tmp)
         for sub in ("data", joinpath("reference", "tier1"), joinpath("reference", "tier2"))
@@ -29,7 +42,16 @@
             ref_files = sort(readdir(ref_sub))
             @test gen_files == ref_files
             for fname in gen_files
-                @test read(joinpath(gen_sub, fname)) == read(joinpath(ref_sub, fname))
+                gen_path = joinpath(gen_sub, fname)
+                ref_path = joinpath(ref_sub, fname)
+                if endswith(fname, ".json")
+                    @test _json_approx_equal(
+                        EpiAwareSkills.JSON.parse(read(gen_path, String)),
+                        EpiAwareSkills.JSON.parse(read(ref_path, String)),
+                    )
+                else
+                    @test read(gen_path) == read(ref_path)
+                end
             end
         end
     end

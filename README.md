@@ -72,7 +72,7 @@ res = lint_skills_repo()
 ## Where to learn more
 
 - [Template guide](templates/domain-skill/README.md)
-- [GitHub Discussions](https://github.com/EpiAware/skills/discussions)
+- [GitHub Issues](https://github.com/EpiAware/skills/issues)
 - [GitHub Repository](https://github.com/EpiAware/skills)
 
 <!-- standard-sections:start -->

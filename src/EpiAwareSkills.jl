@@ -226,7 +226,8 @@ function _check_markdown_links(
     text = read(file, String)
     in_fence = false
     dir = dirname(file)
-    norm_skill = skill_root === nothing ? nothing : normpath(abspath(skill_root))
+    norm_skill = skill_root === nothing ? nothing :
+        rstrip(replace(normpath(abspath(skill_root)), '\\' => '/'), '/')
     for (lineno, line) in enumerate(split(text, '\n'))
         if startswith(lstrip(line), "```")
             in_fence = !in_fence
@@ -247,13 +248,14 @@ function _check_markdown_links(
             target = first(split(raw, '#'))
             isempty(target) && continue
             resolved = normpath(abspath(joinpath(dir, target)))
+            resolved_posix = replace(resolved, '\\' => '/')
             if !ispath(resolved)
                 push!(
                     errors,
                     "Broken relative link in $file:$lineno -> $raw",
                 )
             elseif norm_skill !== nothing &&
-                    !(resolved == norm_skill || startswith(resolved, norm_skill * "/"))
+                    !(resolved_posix == norm_skill || startswith(resolved_posix, norm_skill * "/"))
                 push!(
                     errors,
                     "Relative link leaves skill directory in $file:$lineno -> $raw",
