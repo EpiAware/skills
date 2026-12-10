@@ -22,6 +22,7 @@ using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence,
     pressure, window_sums
 using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
     LogNormal, NegativeBinomial, Normal, logpdf, pdf, quantile, rate, shape
+using ForwardDiff: ForwardDiff
 using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
@@ -74,11 +75,11 @@ function _discretise_gi_pmf(
     return p ./ sum(p)
 end
 
-function _nb2_logpdf(y::Int, mu::Float64, phi::Float64)::Float64
+function _nb2_logpdf(y::Int, mu::Real, phi::Real)
     mu_safe = max(mu, 1.0e-12)
     phi_safe = max(phi, 1.0e-6)
     p = phi_safe / (phi_safe + mu_safe)
-    return Float64(logpdf(NegativeBinomial(phi_safe, p), y))
+    return logpdf(NegativeBinomial(phi_safe, p), y)
 end
 
 function _rand_nb2(rng::AbstractRNG, mu::Float64, phi::Float64)::Int
@@ -91,7 +92,7 @@ function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
 end
 
 function _forward_from_history(
-        R::Vector{Float64},
+        R::AbstractVector{<:Real},
         seed_history::Vector{Float64},
         gi::Vector{Float64},
         w::Vector{Float64};
@@ -99,15 +100,15 @@ function _forward_from_history(
         dow_mult::Union{Nothing, Vector{Float64}} = nothing,
     )
     ren = Recurrence(gi)
-    inf = Float64.(ren(R; history = seed_history))
+    inf = ren(R; history = seed_history)
     conv = Convolution(w)
-    mu = Float64.(conv(inf; history = seed_history))
+    mu = conv(inf; history = seed_history)
     if completeness !== nothing
         mu = mu .* completeness
     end
     if dow_mult !== nothing
         Tlen = length(mu)
-        mu = Float64[mu[t] * dow_mult[mod1(t, 7)] for t in 1:Tlen]
+        mu = [mu[t] * dow_mult[mod1(t, 7)] for t in 1:Tlen]
     end
     return (I_t = inf, mu_t = mu)
 end
@@ -871,6 +872,23 @@ function generate_rt_fixtures(
         ll_b = sum(_nb2_logpdf(sim.y[t], fb.mu_t[t], phi_a) for t in 1:T)
         ll_c = sum(_nb2_logpdf(sim.y[t], fc.mu_t[t], phi_b) for t in 1:T)
         sample_days = Int[1, 10, 35, T]
+        grad_param_names = vcat(["R[$d]" for d in sample_days], ["phi"])
+        function _traj_ll(theta::AbstractVector)
+            fwd = _forward_from_history(
+                @view(theta[1:T]),
+                seed_hist,
+                sim.gi,
+                sim.w;
+                completeness = sim.comp,
+                dow_mult = dow_test,
+            )
+            phi_val = theta[T + 1]
+            return sum(_nb2_logpdf(sim.y[t], fwd.mu_t[t], phi_val) for t in 1:T)
+        end
+        _sample_grad(g) = vcat(Float64[g[d] for d in sample_days], Float64[g[T + 1]])
+        grad_a = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(ra, phi_a)))
+        grad_b = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(rb, phi_a)))
+        grad_c = _sample_grad(ForwardDiff.gradient(_traj_ll, vcat(rc, phi_b)))
 
         t1_obj = Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -890,6 +908,8 @@ function generate_rt_fixtures(
                     "I_t_sample" => _round_vec([fa.I_t[d] for d in sample_days], 6),
                     "mu_t_sample" => _round_vec([fa.mu_t[d] for d in sample_days], 6),
                     "loglik" => round(ll_a; digits = 6),
+                    "grad_param_names" => grad_param_names,
+                    "grad_loglik" => _round_vec(grad_a, 6),
                 ),
                 "b" => Dict{String, Any}(
                     "R" => _round_vec(rb, 6),
@@ -897,6 +917,8 @@ function generate_rt_fixtures(
                     "I_t_sample" => _round_vec([fb.I_t[d] for d in sample_days], 6),
                     "mu_t_sample" => _round_vec([fb.mu_t[d] for d in sample_days], 6),
                     "loglik" => round(ll_b; digits = 6),
+                    "grad_param_names" => grad_param_names,
+                    "grad_loglik" => _round_vec(grad_b, 6),
                 ),
                 "c" => Dict{String, Any}(
                     "R" => _round_vec(rc, 6),
@@ -904,6 +926,8 @@ function generate_rt_fixtures(
                     "I_t_sample" => _round_vec([fc.I_t[d] for d in sample_days], 6),
                     "mu_t_sample" => _round_vec([fc.mu_t[d] for d in sample_days], 6),
                     "loglik" => round(ll_c; digits = 6),
+                    "grad_param_names" => grad_param_names,
+                    "grad_loglik" => _round_vec(grad_c, 6),
                 ),
             ),
             "delta_loglik" => Dict{String, Any}(
@@ -913,6 +937,7 @@ function generate_rt_fixtures(
             "tolerances" => Dict{String, Any}(
                 "expected_counts_rtol" => 1.0e-6,
                 "delta_loglik_rtol" => 1.0e-4,
+                "grad_loglik_rtol" => 1.0e-4,
             ),
         )
         push!(written, _write_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))

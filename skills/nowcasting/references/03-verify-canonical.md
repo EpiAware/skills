@@ -20,6 +20,7 @@ Do not read `assets/fixtures/reference/tier2/` until Step 3 is committed.
    - **Tier 1b (likelihood-exposing generative models)**: verify observed-triangle log-likelihood differences $\Delta\ell_{ab}$ and $\Delta\ell_{ac}$ (`rtol <= 1e-4`) across the three off-truth parameter tuples on `N1_stationary_overdispersed.csv` over all observed cells $t + d \le T$ including zeros.
      Cell-wise independent NB2 models check both Poisson and NB2 $\Delta\ell$.
      Total-NB times multinomial or Dirichlet-multinomial models check Poisson $\Delta\ell$ (identical under both formulations) and skip cell-wise NB2 $\Delta\ell$.
+     Optionally, if your model or custom likelihood exposes gradients, confirm `grad_loglik` (or `poisson_grad_loglik`, ordered by `grad_param_names` or `poisson_grad_param_names`) matches within `rtol <= 1e-4`.
      Purely empirical methods skip Tier 1b cleanly.
 3. **Blind Tier 2 fit and commit-before-reveal**.
    Run the unmodified user nowcast implementation on every triggered CSV in `assets/fixtures/data/` (`N1`, plus `N2` and `N3` if triggered).

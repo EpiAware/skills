@@ -34,4 +34,4 @@ Execute these five stages in order and read only the active stage file:
 
 ## Fixture Integrity
 
-Before running Stage 3 verification, run `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and confirm the `SHA256SUMS` digest equals `21aa9e1ef4d0a5c68764aa41bfe5263b0cbf0c8fa3c9e6dbf1d715dbf9571f6f`.
+Before running Stage 3 verification, run `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and confirm the `SHA256SUMS` digest equals `3cd0dd376d44693cfd5cdbc181162baaa346707e9e55d5fb10cf90b10b830a3d`.
