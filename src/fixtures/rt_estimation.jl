@@ -626,6 +626,32 @@ function _write_csv(path::AbstractString, y::Vector{Int})
     return path
 end
 
+"""
+    generate_rt_fixtures(fixtures_dir::AbstractString; seed = 2026, write_checksums = true) -> Vector{String}
+
+Generate the deterministic static `rt-estimation` fixtures (`R1`–`R4`) using
+`ComposableRecurrences.jl` and `CensoredDistributions.jl` into
+`fixtures_dir/data/` and `fixtures_dir/reference/`, and optionally refresh
+`fixtures_dir/SHA256SUMS`.
+
+# Arguments
+- `fixtures_dir::AbstractString`: Target fixtures directory (typically
+  `skills/rt-estimation/assets/fixtures`).
+- `seed::Int = 2026`: Random seed for deterministic synthetic outbreak data.
+- `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
+  generating the fixture files.
+
+# Returns
+- `Vector{String}`: Relative paths of the generated fixture files.
+
+# Examples
+```julia
+mktempdir() do dir
+    files = EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures(dir)
+    !isempty(files) && isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+end
+```
+"""
 function generate_rt_fixtures(
         fixtures_dir::AbstractString;
         seed::Int = _COMMITTED_SEED,

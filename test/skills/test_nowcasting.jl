@@ -117,7 +117,7 @@ end
         end
     end
 
-    NF = EpiAwareSkills._NowcastingFixtures
+    NF = EpiAwareSkills.NowcastingFixtures
     mktempdir() do tmp
         res = NF.generate_nowcasting_fixtures(tmp; write_sums = false)
 

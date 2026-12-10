@@ -1,8 +1,10 @@
 """
-Internal deterministic generator and verification helpers for the `nowcasting`
+    NowcastingFixtures
+
+Deterministic fixture generator and verification helpers for the `nowcasting`
 skill canonical reporting-triangle fixtures (`N1`–`N3`).
 """
-module _NowcastingFixtures
+module NowcastingFixtures
 
 using CensoredDistributions: double_interval_censored
 using ComposableRecurrences: Convolution, Derived, Increments, Normalised,
@@ -991,6 +993,33 @@ function _oracle_draws(
     return draws
 end
 
+"""
+    generate_nowcasting_fixtures(fixtures_dir::AbstractString; write_sums = true, n_draws = 2000)
+
+Generate the deterministic static `nowcasting` reporting-triangle fixtures
+(`N1`–`N3`) using `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and
+`ScoringRules.jl` into `fixtures_dir/data/` and `fixtures_dir/reference/`, and
+optionally refresh `fixtures_dir/SHA256SUMS`.
+
+# Arguments
+- `fixtures_dir::AbstractString`: Target fixtures directory (typically
+  `skills/nowcasting/assets/fixtures`).
+- `write_sums::Bool = true`: Whether to write `SHA256SUMS` after generating the
+  fixture files.
+- `n_draws::Int = 2000`: Number of posterior/predictive draws used for
+  reference benchmark calibration.
+
+# Returns
+- `NamedTuple`: Calibration summaries for `n1`, `n2`, `n3`, and `tier1`.
+
+# Examples
+```julia
+mktempdir() do dir
+    EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures(dir; n_draws = 200)
+    isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+end
+```
+"""
 function generate_nowcasting_fixtures(
         fixtures_dir::AbstractString;
         write_sums::Bool = true,
@@ -1302,4 +1331,4 @@ function generate_nowcasting_fixtures(
     )
 end
 
-end # module _NowcastingFixtures
+end # module NowcastingFixtures

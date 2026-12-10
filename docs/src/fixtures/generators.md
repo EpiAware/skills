@@ -10,8 +10,8 @@ Each domain generator lives in its own submodule included by `EpiAwareSkills`.
 | :--- | :--- | :--- |
 | `delay-distribution` | `src/fixtures/delay_distribution.jl` | `EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures` |
 | `rt-estimation` | `src/fixtures/rt_estimation.jl` | `EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures` |
-| `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills._NowcastingFixtures.generate_nowcasting_fixtures` |
-| `forecast-evaluation` | `src/fixtures/forecast_evaluation.jl` | `EpiAwareSkills.generate_forecast_evaluation_fixtures` |
+| `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures` |
+| `forecast-evaluation` | `src/fixtures/forecast_evaluation.jl` | `EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures` |
 
 Every generator writes deterministic outputs from fixed seeds and regenerates `SHA256SUMS` via [`write_sha256sums`](@ref).
 
@@ -39,7 +39,11 @@ When updating a fixture generator, re-run the matching generator, update the pin
 
 ```@docs
 EpiAwareSkills.DelayDistributionFixtures
+EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures
 EpiAwareSkills.RtEstimationFixtures
-EpiAwareSkills._NowcastingFixtures
+EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures
+EpiAwareSkills.NowcastingFixtures
+EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures
 EpiAwareSkills.ForecastEvaluationFixtures
+EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures
 ```
