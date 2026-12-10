@@ -35,5 +35,6 @@ flowchart TD
   - Secondary-ascertained surveillance omits cases with $t_2 > T$.
     Condition observed records on $t_2 \le T$ by dividing by `cdf(pc, T - P_L)` after clipping partial final bins at `min(s_upper, T)`.
 - **Never double-adjust**: Under exponential epidemic growth ($r > 0$), forward conditioning on primary time $t_1$ with right truncation already removes dynamical bias (up to a negligible within-day tilt when $w_P = 1$).
+  For backward-only data observed without conditioning on primary time, the backward density scales as $b(\tau) \propto f(\tau) e^{-r\tau}$ under growth rate $r$.
   Applying both forward right truncation and backward dynamical weighting $e^{-r x}$ over-adjusts and severely overestimates the mean delay (`+40%` on `C4`).
 - **Continuous-time models**: If your application records exact continuous times ($w_P, w_S \to 0$), reduce the DIC likelihood to continuous density, survival, or right-truncated density without binning.

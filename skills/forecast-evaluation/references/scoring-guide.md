@@ -12,6 +12,8 @@ All scoring rules below follow the lower-is-better (negative orientation) conven
   - Use the fair estimator whenever compared models have different draw counts $m$.
 - **Weighted Interval Score (WIS, Bracher et al. 2021).**
   Let $q_{0.5}$ be the median and $[l_k, u_k]$ be $K$ central intervals at nominal coverage $1 - \alpha_k$, matching $2K + 1$ symmetric quantile levels $\tau$.
+  Define the interval score $\text{IS}_{\alpha_k}(l_k, u_k, y) = (u_k - l_k) + \frac{2}{\alpha_k}(l_k - y)\mathbf{1}\{y < l_k\} + \frac{2}{\alpha_k}(y - u_k)\mathbf{1}\{y > u_k\}$.
+  Its three additive terms measure dispersion (`u_k - l_k`), overprediction (`y < l_k`), and underprediction (`y > u_k`), which carry linearly into WIS.
   Define $\text{QS}_\tau(q, y) = (\mathbf{1}\{y < q\} - \tau)(q - y)$.
 
   ```text

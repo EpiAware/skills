@@ -5,8 +5,6 @@ requires:
 produces:
   - rt-analysis-log.md#stage-2
 next: references/03-verify-canonical.md
-references:
-  - references/gostic-best-practices.md
 ---
 
 # Stage 02: Model Specification and Scaling Audit

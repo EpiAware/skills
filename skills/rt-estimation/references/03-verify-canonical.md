@@ -5,8 +5,6 @@ requires:
 produces:
   - rt-analysis-log.md#stage-3
 next: references/04-fit-and-diagnose.md
-references:
-  - references/gostic-best-practices.md
 ---
 
 # Stage 03: Canonical Fixture Verification

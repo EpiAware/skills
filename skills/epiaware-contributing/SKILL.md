@@ -12,14 +12,8 @@ Read the [ecosystem design](https://epiaware.org/approaches/) and [package stand
 ## Package Boundaries
 
 Keep each package focused on one composable layer.
-
-| Layer | Packages |
-| :--- | :--- |
-| Distribution primitives and modifiers | `CensoredDistributions.jl`, `ComposedDistributions.jl`, `ConvolvedDistributions.jl`, `ModifiedDistributions.jl`, `LoweredDistributions.jl` |
-| Inference and evaluation | `DistributionsInference.jl`, `ScoringRules.jl` |
-| Temporal recurrences and Turing models | `ComposableRecurrences.jl`, `ComposableTuringIDModels.jl` |
-| Shared AD and package infrastructure | `EpiAwareADTools.jl`, `EpiAwarePackageTools.jl` |
-
+For the canonical ten-package modelling inventory and package roles, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
+Shared contributor infrastructure lives in `EpiAwareADTools.jl` (AD testing hooks and `ADRegistry`) and `EpiAwarePackageTools.jl` (scaffolding, QA checks, and docs tooling).
 Place new censoring code in `CensoredDistributions.jl`, generic distribution modifiers in `ModifiedDistributions.jl`, renewal or convolution operators in `ComposableRecurrences.jl`, and Turing model blocks in `ComposableTuringIDModels.jl`.
 
 ## Reference Modules
