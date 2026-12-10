@@ -9,16 +9,16 @@ Always model the forward delay distribution directly when primary and secondary 
 ```mermaid
 flowchart TD
     A["Linelist delay data"] --> B{"Exact continuous timestamps?"}
-    B -- "No (dates or windows, w >= 1)" --> C["Always adjust for double interval censoring (DIC)"]
+    B -- "No (dates or windows, w >= 1)" --> C["Always adjust for double interval censoring"]
     B -- "Yes (w -> 0)" --> D["Continuous survival or truncation likelihood"]
     C --> E{"How were cases ascertained?"}
     D --> E
     E -- "Primary event (prospective cohort)" --> F{"All primary cases followed past max delay?"}
-    F -- "Yes (closed follow-up)" --> G["DIC only (no truncation)"]
-    F -- "No (cutoff T before all events occur)" --> H["DIC + right censoring: ccdf(primary_censored, T - P_L)"]
+    F -- "Yes (closed follow-up)" --> G["Double interval censoring only (no truncation)"]
+    F -- "No (cutoff T before all events occur)" --> H["Double interval censoring + right censoring: ccdf(primary_censored, T - P_L)"]
     E -- "Secondary event (retrospective surveillance)" --> I{"Data closed well past max delay?"}
     I -- "Yes (e.g. > max delay after last primary)" --> G
-    I -- "No (ongoing or recently closed at T)" --> J["Forward DIC + right truncation at T - P_L"]
+    I -- "No (ongoing or recently closed at T)" --> J["Forward double interval censoring + right truncation at T - P_L"]
     J --> K{"Wide primary windows (w_P >= 3d) under rapid growth?"}
     K -- "No (e.g. daily w_P = 1)" --> L["Uniform primary + forward truncation (never add exp(-r*x))"]
     K -- "Yes (|r| * w_P >= 0.5)" --> M["Exponentially tilted primary on [0, w_P] + forward truncation"]
@@ -38,4 +38,4 @@ flowchart TD
 - **Never double-adjust**: Under exponential epidemic growth ($r > 0$), forward conditioning on primary time $t_1$ with right truncation already removes dynamical bias (up to a negligible within-day tilt when $w_P = 1$).
   For backward-only data observed without conditioning on primary time, the backward density scales as $b(\tau) \propto f(\tau) e^{-r\tau}$ under growth rate $r$.
   Applying both forward right truncation and backward dynamical weighting $e^{-r x}$ over-adjusts and severely overestimates the mean delay (`+40%` on `C4`).
-- **Continuous-time models**: If your application records exact continuous times ($w_P, w_S \to 0$), reduce the DIC likelihood to continuous density, survival, or right-truncated density without binning.
+- **Continuous-time models**: If your application records exact continuous times ($w_P, w_S \to 0$), reduce the doubly interval-censored likelihood to continuous density, survival, or right-truncated density without binning.

@@ -2,7 +2,7 @@
 
 This reference collects the exact likelihoods and bias relationships cited across Stages 01 to 04.
 
-## 1. Signed Daily-DIC Serial Interval Likelihood (`P1`)
+## 1. Signed Daily Doubly Interval-Censored Serial Interval Likelihood (`P1`)
 
 Consider primary onset $t_1 \sim \text{Uniform}(0, 1)$ and continuous serial interval $S \sim \text{Normal}(\mu, \sigma)$.
 The exact probability that secondary onset $t_2 = t_1 + S$ falls in daily bin $[k, k + 1)$ for integer $k \in \mathbb{Z}$ is:
@@ -17,8 +17,9 @@ Dropping or reversing negative pairs destroys the lower tail and biases $\mu$ up
 
 For infectee $i$ with candidate infector set $\mathcal{C}_i$ and prior weights $w_{ik}$ ($\sum_{k \in \mathcal{C}_i} w_{ik} = 1$), marginalise over the unknown true infector inside the log ([Vink, Bootsma & Wallinga 2014](https://doi.org/10.1093/aje/kwu209); [Kenah 2011](https://doi.org/10.1093/biostatistics/kxq068)):
 
-$$\ell(\theta) = \sum_{i=1}^{N} \log \left( \sum_{k \in \mathcal{C}_i} w_{ik} \, P_{\text{DIC}}(s_{L,i}, s_{U,i} \mid p_{L,ik}, p_{U,ik}; \theta) \right)$$
+$$\ell(\theta) = \sum_{i=1}^{N} \log \left( \sum_{k \in \mathcal{C}_i} w_{ik} \, P_{\text{ic}}(s_{L,i}, s_{U,i} \mid p_{L,ik}, p_{U,ik}; \theta) \right)$$
 
+Here $P_{\text{ic}}$ denotes the doubly interval-censored pair probability for candidate infector $k$.
 Picking the nearest preceding candidate systematically biases the mean downward, whereas picking the earliest candidate biases the mean upward.
 For household or tree data with coprimary and tertiary routes, include route weights explicitly or compare against high-confidence single-infector pairs.
 
@@ -30,7 +31,7 @@ Under independent $G$, $I_1$, and $I_2$ with shared incubation distribution $I$,
 $$\operatorname{Var}(S) = \operatorname{Var}(G) + 2\operatorname{Var}(I) > \operatorname{Var}(G)$$
 
 Substituting `SI` variance directly into renewal-equation `R_t` models attenuates $|R_t - 1|$ toward 1 whenever `SI` overstates `GI` variance.
-When $G \sim \text{Gamma}(\alpha_G, \theta_G)$ and $I_1, I_2 \sim \text{Gamma}(\alpha_I, \theta_I)$, the exact daily-DIC integer probability of $S$ has closed-form characteristic function $\varphi_G(\omega)\,(1 + \theta_I^2 \omega^2)^{-\alpha_I}\,\operatorname{sinc}^2(\omega / 2\pi)$.
+When $G \sim \text{Gamma}(\alpha_G, \theta_G)$ and $I_1, I_2 \sim \text{Gamma}(\alpha_I, \theta_I)$, the exact daily doubly interval-censored integer probability of $S$ has closed-form characteristic function $\varphi_G(\omega)\,(1 + \theta_I^2 \omega^2)^{-\alpha_I}\,\operatorname{sinc}^2(\omega / 2\pi)$.
 
 ## 4. Intrinsic vs Realised `GI` and Dynamical Bias
 

@@ -6,7 +6,7 @@ Grounded in [Charniga et al. (2024)](https://doi.org/10.1371/journal.pcbi.101252
 | # | Item | Status | Location | Note |
 |---|---|---|---|---|
 | 1 | Target estimand distinguished (intrinsic GI, realised GI, or SI) | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stage 01 |
-| 2 | Primary and secondary censoring windows audited and modelled via DIC | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stages 01–02 |
+| 2 | Primary and secondary censoring windows audited and modelled with double interval censoring | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stages 01–02 |
 | 3 | Negative serial intervals retained without clamping or onset re-ordering | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stages 01–02 |
 | 4 | Transmission direction basis documented and uncertain pairs flagged | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stage 01 |
 | 5 | Ambiguous or multiple candidate infectors handled via mixture or sensitivity | 🟡 | `transmission-pairs-analysis-log.md` | Complete in Stages 02 and 04 |

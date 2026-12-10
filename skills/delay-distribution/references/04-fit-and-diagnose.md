@@ -20,7 +20,7 @@ Consult [modelling-pitfalls.md](modelling-pitfalls.md) when diagnosing tail inst
    - Simulate delays from the prior before conditioning on real data and confirm matched plausible intervals across candidate families (e.g. Gamma, LogNormal, Weibull) without implausible mass at 0 or extreme tails.
 2. **Fit candidate families and truncation sensitivity**.
    - Fit every candidate family declared in Stage 02 using the verified delay module.
-   - Where right truncation applies, fit both the truncation-adjusted model and an unadjusted DIC comparator so both can be reported per Charniga Table 2.
+   - Where right truncation applies, fit both the truncation-adjusted model and an unadjusted doubly interval-censored comparator so both can be reported per Charniga Table 2.
    - Fit planned subgroup or hierarchical models jointly where sample size supports them.
      For multiple-infector serial intervals, run a sensitivity fit restricting to high-confidence pairs (Charniga Table 3).
 3. **Audit convergence and scaling diagnostics**.

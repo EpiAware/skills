@@ -325,3 +325,30 @@ end
         end
     end
 end
+
+@testitem "No bare DIC acronym in user-facing skill prose" tags = [:skills] begin
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
+
+    root = pkgdir(EpiAwareSkills)
+    skills_dir = joinpath(root, "skills")
+    checked = Ref(0)
+    for skill in sort(readdir(skills_dir))
+        sdir = joinpath(skills_dir, skill)
+        isdir(sdir) || continue
+        files = String[joinpath(sdir, "SKILL.md")]
+        rdir = joinpath(sdir, "references")
+        if isdir(rdir)
+            for fname in sort(readdir(rdir))
+                endswith(fname, ".md") && push!(files, joinpath(rdir, fname))
+            end
+        end
+        for fpath in files
+            isfile(fpath) || continue
+            checked[] += 1
+            txt = read(fpath, String)
+            @test !occursin(r"\bDIC\b", txt)
+        end
+    end
+    @test checked[] >= 50
+end
