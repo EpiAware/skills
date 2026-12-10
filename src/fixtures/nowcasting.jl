@@ -6,8 +6,10 @@ skill canonical reporting-triangle fixtures (`N1`–`N3`).
 """
 module NowcastingFixtures
 
+using ADTypes: AutoForwardDiff
 using ComposableRecurrences: Convolution, Derived, Increments, Normalised,
     Primary, Recurrence, Survival, TimeVarying, contributions
+using Dates: Date, Day, dayname
 using Distributions: Gamma, NegativeBinomial, Poisson, logpdf,
     quantile, rate, shape
 using ForwardDiff: ForwardDiff
@@ -18,6 +20,8 @@ using Statistics: mean
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils: censored_pmf, nb2, save_json, write_csv
+
+const _EPOCH_DATE = Date(2024, 1, 1)
 
 const _WIS_ALPHAS = (
     0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
@@ -30,25 +34,6 @@ const _WIS_QUANTILES = sort!(
         Float64[1.0 - a / 2 for a in _WIS_ALPHAS],
     ),
 )
-
-# Calendar dates starting Monday 2024-01-01 (leap year: Jan=31, Feb=29, Mar=31).
-function _iso_date(day_idx::Int)::String
-    if day_idx <= 31
-        return "2024-01-" * lpad(string(day_idx), 2, '0')
-    elseif day_idx <= 60
-        return "2024-02-" * lpad(string(day_idx - 31), 2, '0')
-    else
-        return "2024-03-" * lpad(string(day_idx - 60), 2, '0')
-    end
-end
-
-function _weekday_name(day_idx::Int)::String
-    names = (
-        "Monday", "Tuesday", "Wednesday", "Thursday",
-        "Friday", "Saturday", "Sunday",
-    )
-    return names[mod1(day_idx, 7)]
-end
 
 _inverse_logit(b::Real, e::Real) = inv(one(promote_type(typeof(b), typeof(e))) + exp(-(b + e)))
 
@@ -171,11 +156,6 @@ function _observed_to_date(obs::AbstractMatrix{Int})::Vector{Int}
         out[t] = s
     end
     return out
-end
-
-function _wis_from_samples(samples::AbstractVector{<:Real}, y::Real)::Float64
-    qs = Float64[quantile(samples, p) for p in _WIS_QUANTILES]
-    return 2.0 * quantile_score(_WIS_QUANTILES, qs, Float64(y))
 end
 
 function _chain_ladder_pmf(
@@ -444,15 +424,12 @@ function _lbfgs_forward_map(
         iterations::Int = 250,
         g_tol::Real = 1.0e-4,
     )::Vector{Float64}
-    x_init = Float64.(x0)
-    cfg = ForwardDiff.GradientConfig(neg_log_post, x_init)
-    g!(G, x) = ForwardDiff.gradient!(G, neg_log_post, x, cfg)
     res = optimize(
         neg_log_post,
-        g!,
-        x_init,
+        Float64.(x0),
         LBFGS(),
-        Optim.Options(; iterations = iterations, g_tol = g_tol),
+        Optim.Options(; iterations = iterations, g_tol = g_tol);
+        autodiff = AutoForwardDiff(),
     )
     return Optim.minimizer(res)
 end
@@ -777,11 +754,19 @@ function _score_summary(
             for t in active_days
     ]
     wis_vals = Float64[
-        _wis_from_samples(collect(@view(draws[:, t])), eventual[t])
+        2.0 * quantile_score(
+            _WIS_QUANTILES,
+            quantile(@view(draws[:, t]), _WIS_QUANTILES),
+            Float64(eventual[t]),
+        )
             for t in active_days
     ]
     log1p_wis_vals = Float64[
-        _wis_from_samples(log1p.(collect(@view(draws[:, t]))), log1p(Float64(eventual[t])))
+        2.0 * quantile_score(
+            _WIS_QUANTILES,
+            quantile(log1p.(@view(draws[:, t])), _WIS_QUANTILES),
+            log1p(Float64(eventual[t])),
+        )
             for t in active_days
     ]
 
@@ -893,10 +878,10 @@ function _write_triangle_csv(path::AbstractString, obs::AbstractMatrix{Int})::St
     T = size(obs, 2)
     rows = Vector{Any}[]
     for t in 1:T
-        ref_d = _iso_date(t)
+        ref_d = string(_EPOCH_DATE + Day(t - 1))
         max_d = min(D, T - t)
         for d in 0:max_d
-            rep_d = _iso_date(t + d)
+            rep_d = string(_EPOCH_DATE + Day(t + d - 1))
             push!(rows, Any[ref_d, rep_d, d, obs[d + 1, t]])
         end
     end
@@ -1345,36 +1330,36 @@ function _generate_details(
                 "id" => "N1_stationary_overdispersed",
                 "file" => "N1_stationary_overdispersed.csv",
                 "trigger" => "mandatory_baseline",
-                "start_date" => _iso_date(1),
-                "cutoff_date" => _iso_date(T1),
-                "cutoff_weekday" => _weekday_name(T1),
+                "start_date" => string(_EPOCH_DATE),
+                "cutoff_date" => string(_EPOCH_DATE + Day(T1 - 1)),
+                "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T1 - 1)),
                 "n_reference_days" => T1,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[_iso_date(t) for t in active1],
+                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active1],
                 "observable_regime" => "Growing epidemic with stationary daily reporting delay and overdispersed count observations.",
             ),
             Dict{String, Any}(
                 "id" => "N2_report_day_of_week",
                 "file" => "N2_report_day_of_week.csv",
                 "trigger" => "report_date_calendar_effects",
-                "start_date" => _iso_date(1),
-                "cutoff_date" => _iso_date(T2),
-                "cutoff_weekday" => _weekday_name(T2),
+                "start_date" => string(_EPOCH_DATE),
+                "cutoff_date" => string(_EPOCH_DATE + Day(T2 - 1)),
+                "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T2 - 1)),
                 "n_reference_days" => T2,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[_iso_date(t) for t in active2],
+                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active2],
                 "observable_regime" => "Smooth incidence with weekend reporting dip keyed on report_date; cutoff falls on Sunday.",
             ),
             Dict{String, Any}(
                 "id" => "N3_time_varying_delay",
                 "file" => "N3_time_varying_delay.csv",
                 "trigger" => "time_varying_reporting_delay",
-                "start_date" => _iso_date(1),
-                "cutoff_date" => _iso_date(T3),
-                "cutoff_weekday" => _weekday_name(T3),
+                "start_date" => string(_EPOCH_DATE),
+                "cutoff_date" => string(_EPOCH_DATE + Day(T3 - 1)),
+                "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T3 - 1)),
                 "n_reference_days" => T3,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[_iso_date(t) for t in active3],
+                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active3],
                 "observable_regime" => "Smooth incidence with reporting slowdown (backlog) developing midway through the 9-week window.",
             ),
         ],
@@ -1393,8 +1378,8 @@ function _generate_details(
             "id" => id,
             "seed" => seed,
             "max_delay_D" => D,
-            "cutoff_date" => _iso_date(T),
-            "active_dates" => String[_iso_date(t) for t in active],
+            "cutoff_date" => string(_EPOCH_DATE + Day(T - 1)),
+            "active_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active],
             "held_out_completed_counts_active" => ev[active],
             "observed_to_date_active" => td[active],
             "expected_counts_active" => lam[active],
