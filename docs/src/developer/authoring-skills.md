@@ -1,7 +1,7 @@
 # [Authoring Skills and v1.0 Governance](@id developer-authoring-skills)
 
 This guide sets out the community authoring rubric, fixture calibration bar, review gates, and semantic versioning rules for contributing skills to `EpiAware/skills`.
-Read `templates/domain-skill/README.md` alongside this page before creating a new skill directory.
+Read [templates/domain-skill/README.md](https://github.com/EpiAware/skills/blob/main/templates/domain-skill/README.md) alongside this page before creating a new skill directory.
 
 ## Authoring Rubric
 
@@ -15,8 +15,8 @@ Every submitted domain skill must satisfy five non-negotiable standards before m
 
 ### 2. Progressive Disclosure and Portability
 
-- Keep `skills/<domain>/SKILL.md` at or below 50 lines with portable `agentskills.io` YAML frontmatter (`name`, `description`, `license` only; never `disable-model-invocation` or `user-invocable`).
-- Keep `description` at or below 650 characters, written in the third person with explicit negative triggers ("Do not use for...").
+- Keep `skills/<domain>/SKILL.md` at or below 50 lines with portable `agentskills.io` YAML frontmatter (`name`, `description`, `license`, plus optional `compatibility`, `metadata`, or `allowed-tools`; never `disable-model-invocation` or `user-invocable`).
+- Keep `name + description` at or below 650 characters, written in the third person with explicit negative triggers ("Do not use for...").
 - Place stage guides one level deep in `references/` (at or below 80 lines per stage), link every reference file from `SKILL.md` with explicit read triggers, and never place nested `SKILL.md` files inside `references/`.
 - Enforce stage ordering across clients through `<domain>-analysis-log.md` in the user's workspace.
 

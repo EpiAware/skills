@@ -8,7 +8,7 @@ It keeps estimands, delay adjustment, competing outcomes, and ascertainment cave
 The workflow draws on Garske et al. (2009), Nishiura et al. (2009), Ghani et al. (2005), Jewell et al. (2007), Reich et al. (2012), Verity et al. (2020), and Overton et al. (2022).
 
 - **Stage 1 (Scope and audit)** defines CFR, HFR, or IFR along the ascertainment pyramid, audits censoring and competing outcomes, and checks sparsity and temporal shifts.
-- **Stage 2 (Specification and scaling)** selects aggregate delay convolution (`u_t`), nonparametric or mixture-cure competing-risks models, hierarchical partial pooling, and scaling checks across `(N, T, D, G)`.
+- **Stage 2 (Specification and scaling)** selects aggregate delay convolution (`u_t`), non-parametric or mixture-cure competing-risks models, hierarchical partial pooling, and scaling checks across `(N, T, D, G)`.
 - **Stage 3 (Canonical verification)** checks deterministic convolution and competing-risks `delta_ll` (Tier 1) plus blind recovery across fixtures `S1`–`S3` (Tier 2).
 - **Stage 4 (Fitting and criticism)** runs prior-predictive checks, convergence audits, observed-scale visual PPCs, and delay and ascertainment sensitivity analyses.
 - **Stage 5 (Reporting and handoff)** completes the severity checklist, reports crude and adjusted ratios together, states relative versus absolute caveats, and exports `severity_summary.csv` and `severity_draws.csv`.

@@ -1,7 +1,7 @@
 # [Linelist Data Audit](@id skill-linelist-data-audit)
 
 The `linelist-data-audit` skill guides method- and tool-neutral pre-modelling auditing and cleaning of epidemiological linelists and surveillance extracts.
-It sits upstream of `delay-distribution`, `nowcasting`, and `rt-estimation` to catch structural data defects before statistical modelling begins.
+It sits upstream of the epidemiological modelling skills to catch structural data defects before statistical modelling begins.
 
 ## Methodological Grounding
 

@@ -29,16 +29,20 @@ using Pkg
 Pkg.test()
 ```
 
+All fixture parity, checksum, truth-leak, prose, and Julia quality test suites execute offline in a single run.
+
 Run repository linting or checksum checks directly during development.
 
 ```julia
 using EpiAwareSkills
 
 res = lint_skills_repo()
-@assert res.ok
+(; ok = res.ok, errors = length(res.errors), skills = length(res.checked_skills))
 ```
 
-When updating a fixture generator, re-run the matching generator, update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `Pkg.test()` before committing.
+The returned named tuple surfaces any lint errors alongside the total count of validated skills.
+
+When updating a fixture generator, re-run the matching generator (or `dev/rotate_seeds.jl` for seed rotation), update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `Pkg.test()` before committing.
 
 ## Calibration Scripts
 
@@ -46,6 +50,7 @@ Non-CI calibration scripts live under `dev/calibration/` and are not executed du
 Use `dev/calibration/delay_distribution.jl` with its isolated `dev/calibration/Project.toml` environment (`Wren.jl` NUTS) to reproduce Bayesian tolerance calibration across `C1`–`C4`, `F1e`, and `F5`.
 Use `dev/calibration/nowcasting.jl` with `dev/calibration/Project.toml` to reproduce the 50-seed multi-paradigm calibration and `Wren.jl` Bayesian NUTS checks across `N1`–`N3`.
 Use `dev/calibration/rt_estimation.jl` to reproduce multi-seed smoother calibration for `rt-estimation`.
+
 ## Fixture Generator Submodules
 
 ```@docs

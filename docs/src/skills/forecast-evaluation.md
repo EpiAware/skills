@@ -1,7 +1,7 @@
 # [Forecast Evaluation](@id skill-forecast-evaluation)
 
 The `forecast-evaluation` skill guides visual criticism, proper probabilistic scoring, and calibration checks for epidemic forecasts and nowcasts.
-It runs standalone or via handoff from `rt-estimation` and `nowcasting`.
+It runs standalone or via handoff from `epidemic-forecasting`, `growth-rate-estimation`, `rt-estimation`, and `nowcasting`.
 
 ## Methodological Grounding
 
