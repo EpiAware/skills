@@ -1,0 +1,36 @@
+{
+  "baseline": {
+    "collective_relative_score": 1.0,
+    "mean_crps": 6.980729
+  },
+  "model_good": {
+    "buggy_pointwise_ratio_mean": 0.549939,
+    "collective_relative_score": 0.485235,
+    "mean_crps": 3.387292,
+    "origin_block_bootstrap": {
+      "ci_lower": -5.440312,
+      "ci_upper": -1.950185,
+      "mean_diff": -3.593438,
+      "prob_better": 1.0
+    }
+  },
+  "model_partial": {
+    "buggy_unmatched_ratio": 0.826124,
+    "matched_baseline_mean_crps": 4.89125,
+    "matched_collective_relative_score": 1.179033,
+    "mean_crps_submitted": 5.766944,
+    "submitted_targets": 18,
+    "total_targets": 24
+  },
+  "model_ratio_trap": {
+    "buggy_pointwise_ratio_mean": 0.937419,
+    "collective_relative_score": 1.371648,
+    "mean_crps": 9.575104,
+    "origin_block_bootstrap": {
+      "ci_lower": -3.64169,
+      "ci_upper": 11.070922,
+      "mean_diff": 2.594375,
+      "prob_better": 0.268
+    }
+  }
+}

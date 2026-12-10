@@ -1,0 +1,65 @@
+{
+  "calibration": {
+    "model_biased_high": {
+      "coverage_50": 0.3,
+      "coverage_90": 0.7,
+      "czado_pit_10bins": [
+        0.35,
+        0.25,
+        0.05,
+        0.175,
+        0.025,
+        0.05,
+        0.0375,
+        0.0125,
+        0.05,
+        0.0
+      ],
+      "funk_bias": 0.53
+    },
+    "model_calibrated": {
+      "coverage_50": 0.6,
+      "coverage_90": 0.9,
+      "czado_pit_10bins": [
+        0.066667,
+        0.133333,
+        0.0,
+        0.05,
+        0.15,
+        0.05,
+        0.25,
+        0.15,
+        0.033333,
+        0.116667
+      ],
+      "funk_bias": -0.089
+    },
+    "model_underdispersed": {
+      "coverage_50": 0.3,
+      "coverage_90": 0.55,
+      "czado_pit_10bins": [
+        0.2,
+        0.05,
+        0.0375,
+        0.0125,
+        0.014583,
+        0.114583,
+        0.050833,
+        0.086667,
+        0.045833,
+        0.3875
+      ],
+      "funk_bias": -0.211
+    }
+  },
+  "vintage": {
+    "model_lagged_under": {
+      "mean_crps_as_of_origin": 1.474188,
+      "mean_crps_matured": 36.299188
+    },
+    "model_realistic": {
+      "mean_crps_as_of_origin": 35.767062,
+      "mean_crps_matured": 1.987062
+    }
+  }
+}

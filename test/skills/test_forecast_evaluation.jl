@@ -57,7 +57,7 @@
     @test linked_files == expected_refs
 
     actual_refs = Set(
-        joinpath("references", f) for f in readdir(refs_dir) if endswith(f, ".md")
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
     @test actual_refs == expected_refs
 
@@ -141,13 +141,13 @@ end
 
         committed_files = sort(
             [
-                relpath(joinpath(r, f), fixtures_dir) for
+                replace(relpath(joinpath(r, f), fixtures_dir), '\\' => '/') for
                     (r, _, fs) in walkdir(fixtures_dir) for f in fs
             ]
         )
         generated_files = sort(
             [
-                relpath(joinpath(r, f), tmpdir) for
+                replace(relpath(joinpath(r, f), tmpdir), '\\' => '/') for
                     (r, _, fs) in walkdir(tmpdir) for f in fs
             ]
         )

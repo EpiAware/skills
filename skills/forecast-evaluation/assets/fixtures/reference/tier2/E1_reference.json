@@ -1,0 +1,25 @@
+{
+  "E1a": {
+    "max_marginal_crps_diff": 0.0,
+    "model_correlated": {
+      "mean_crps_edf": 5.478151,
+      "mean_es_edf": 12.651868,
+      "mean_vs_p05": 21.706973
+    },
+    "model_independent": {
+      "mean_crps_edf": 5.478151,
+      "mean_es_edf": 13.086923,
+      "mean_vs_p05": 23.372116
+    }
+  },
+  "E1b": {
+    "model_log_winner": {
+      "mean_crps_log1p": 0.104905,
+      "mean_crps_natural": 40.321296
+    },
+    "model_nat_winner": {
+      "mean_crps_log1p": 0.541988,
+      "mean_crps_natural": 8.305926
+    }
+  }
+}

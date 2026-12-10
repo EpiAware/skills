@@ -17,11 +17,17 @@ module EpiAwareSkills
 using DocStringExtensions: DocStringExtensions, @template, DOCSTRING, EXPORTS,
     IMPORTS, TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using JSON: JSON
+using LinearAlgebra: cholesky, norm
+using Printf: @sprintf
+using Random: MersenneTwister, randperm
+using ScoringRules: crps, es, interval_score, quantile_score, vs
 using SHA: sha256
+using Statistics: mean, quantile
 
 include("docstrings.jl")
 
-export lint_skills_repo, verify_sha256sums, write_sha256sums
+export generate_forecast_evaluation_fixtures, lint_skills_repo,
+    verify_forecast_evaluation_fixtures, verify_sha256sums, write_sha256sums
 
 const _BANNED_LLM_WORDS = (
     "comprehensive",

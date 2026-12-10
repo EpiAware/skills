@@ -1,0 +1,13 @@
+obs_id,horizon,value
+obs_central,1,20
+obs_central,2,25
+obs_central,3,31
+obs_central,4,38
+obs_upper_tail,1,28
+obs_upper_tail,2,39
+obs_upper_tail,3,55
+obs_upper_tail,4,72
+obs_zero_drop,1,15
+obs_zero_drop,2,10
+obs_zero_drop,3,4
+obs_zero_drop,4,0
