@@ -32,5 +32,32 @@
         bad = lint_skills_repo(dir)
         @test !bad.ok
         @test any(e -> occursin("mcp_config.json", e), bad.errors)
+
+        rm(joinpath(dir, "mcp_config.json"))
+        sdir = joinpath(dir, "skills", "demo")
+        mkpath(sdir)
+        write(
+            joinpath(sdir, "SKILL.md"),
+            """
+            ---
+            name: demo
+            description: Demo skill for prose and link linting.
+            license: MIT
+            ---
+
+            # Demo
+
+            This sentence leverages a framework and visualizes behavior. Second sentence on the same line.
+            See [outside](../../README.md).
+            """,
+        )
+        write(joinpath(dir, "README.md"), "# Root\n")
+        prose_bad = lint_skills_repo(dir)
+        @test !prose_bad.ok
+        @test any(e -> occursin("framework", e), prose_bad.errors)
+        @test any(e -> occursin("leverage", e), prose_bad.errors)
+        @test any(e -> occursin("US spelling", e), prose_bad.errors)
+        @test any(e -> occursin("Multiple sentences on one line", e), prose_bad.errors)
+        @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
     end
 end
