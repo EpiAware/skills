@@ -585,6 +585,22 @@ function _json_approx_equal(a, b; rtol::Float64 = 1.0e-8, atol::Float64 = 1.0e-1
     end
 end
 
+function _s2_tier2_json_approx_equal(a, b)::Bool
+    (a isa AbstractDict && b isa AbstractDict) || return false
+    Set(string.(keys(a))) == Set(string.(keys(b))) || return false
+    lbfgs_keys = ("reference_mle", "negative_controls")
+    for k in keys(a)
+        ks = string(k)
+        ok = if ks in lbfgs_keys
+            _json_approx_equal(a[k], b[ks]; rtol = 1.0e-4, atol = 1.0e-6)
+        else
+            _json_approx_equal(a[k], b[ks]; rtol = 1.0e-8, atol = 1.0e-10)
+        end
+        ok || return false
+    end
+    return true
+end
+
 """
     verify_severity_estimation_fixtures(fixtures_dir::AbstractString) -> Bool
 
@@ -613,13 +629,28 @@ function verify_severity_estimation_fixtures(fixtures_dir::AbstractString)::Bool
                 p_new = joinpath(dir, f)
                 rel = relpath(p_new, tmp)
                 p_old = joinpath(fixtures_dir, rel)
-                isfile(p_old) || return false
+                if !isfile(p_old)
+                    @warn "Missing committed fixture file" rel
+                    return false
+                end
                 if endswith(f, ".json")
                     a = JSON.parse(read(p_old, String))
                     b = JSON.parse(read(p_new, String))
-                    _json_approx_equal(a, b) || return false
+                    rel_posix = replace(rel, '\\' => '/')
+                    ok = if rel_posix == "reference/tier2/S2_competing_risks_linelist.json"
+                        _s2_tier2_json_approx_equal(a, b)
+                    else
+                        _json_approx_equal(a, b)
+                    end
+                    if !ok
+                        @warn "Fixture JSON parity mismatch" rel
+                        return false
+                    end
                 else
-                    read(p_old) == read(p_new) || return false
+                    if read(p_old) != read(p_new)
+                        @warn "Fixture raw byte mismatch" rel
+                        return false
+                    end
                 end
             end
         end

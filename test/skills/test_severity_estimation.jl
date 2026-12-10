@@ -87,6 +87,25 @@
         @test SEF.verify_severity_estimation_fixtures(fixtures_dir)
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
 
+        # Guard against loose Optim tolerance leaking outside S2 LBFGS blocks.
+        s2_t2_raw = EpiAwareSkills.JSON.parse(
+            read(
+                joinpath(
+                    fixtures_dir, "reference", "tier2",
+                    "S2_competing_risks_linelist.json",
+                ),
+                String,
+            )
+        )
+        let opt_drift = deepcopy(s2_t2_raw)
+            opt_drift["reference_mle"]["se"] *= 1.0 + 1.0e-5
+            @test SEF._s2_tier2_json_approx_equal(s2_t2_raw, opt_drift)
+        end
+        let det_drift = deepcopy(s2_t2_raw)
+            det_drift["nonparametric_aalen_johansen_cif"] *= 1.0 + 1.0e-5
+            @test !SEF._s2_tier2_json_approx_equal(s2_t2_raw, det_drift)
+        end
+
         # Verify pinned SHA256SUMS digest in SKILL.md matches on-disk SHA256SUMS.
         actual_digest = bytes2hex(
             EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS")))
