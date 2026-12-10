@@ -1,0 +1,47 @@
+{
+  "fixture_id": "P2_ambiguous_multi_infector",
+  "n_ambiguous": 130,
+  "n_high_confidence": 90,
+  "n_infectees": 220,
+  "negative_controls": {
+    "naive_earliest_onset": {
+      "fails_tier2": true,
+      "mean": 6.08739936566,
+      "sd": 2.91202170585
+    },
+    "naive_nearest_onset": {
+      "fails_tier2": true,
+      "mean": 4.3582254758,
+      "sd": 2.88617650913
+    }
+  },
+  "reference_estimators": {
+    "high_confidence_only_mle": {
+      "mean": 4.84438463098,
+      "n_pairs": 90,
+      "scale": 1.26358164104,
+      "sd": 2.47412115343,
+      "shape": 3.83385170665
+    },
+    "mixture_mle": {
+      "ll_at_mle": -518.374930474,
+      "mean": 5.16383962456,
+      "scale": 1.2367252675,
+      "sd": 2.52710327075,
+      "se_mean": 0.184563288834,
+      "se_sd": 0.16116703662,
+      "shape": 4.17541369959
+    }
+  },
+  "tier2_bands": {
+    "mean": [4.51383962456, 5.81383962456],
+    "sd": [1.97710327075, 3.07710327075]
+  },
+  "true_params": {
+    "family": "Gamma",
+    "mean": 5,
+    "scale": 1.25,
+    "sd": 2.5,
+    "shape": 4
+  }
+}

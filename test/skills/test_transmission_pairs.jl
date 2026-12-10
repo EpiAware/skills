@@ -1,6 +1,5 @@
 @testitem "Transmission-pairs skill fixtures, parity, and contracts" tags = [:skills] begin
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
-    using SHA: sha256
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
@@ -38,6 +37,7 @@
     @testset "Deterministic fixture regeneration parity and SHA256SUMS" begin
         @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
         mktempdir() do tmp
+            cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
             TPF.generate_transmission_pairs_fixtures(tmp)
             @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
 
@@ -161,7 +161,9 @@
         @test fm !== nothing
         @test length(get(fm, "name", "")) + length(get(fm, "description", "")) <= 650
 
-        actual_digest = bytes2hex(sha256(read(joinpath(fixtures_dir, "SHA256SUMS"))))
+        actual_digest = bytes2hex(
+            EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS"))),
+        )
         @test occursin(actual_digest, skill_md)
 
         for stage_file in (

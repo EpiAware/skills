@@ -44,6 +44,7 @@ pages = [
         "Overview" => "skills/index.md",
         "Linelist data audit" => "skills/linelist-data-audit.md",
         "Delay distributions" => "skills/delay-distribution.md",
+        "Transmission pairs" => "skills/transmission-pairs.md",
         "Rt estimation" => "skills/rt-estimation.md",
         "Nowcasting" => "skills/nowcasting.md",
         "Epidemic forecasting" => "skills/epidemic-forecasting.md",
