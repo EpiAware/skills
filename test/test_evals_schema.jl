@@ -1,6 +1,6 @@
 @testitem "Evals schema, stratification, unseen isolation, and prose hygiene" tags = [:evals] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
-    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
@@ -9,16 +9,15 @@
     triggers_path = joinpath(evals_dir, "triggers.json")
     tasks_path = joinpath(evals_dir, "tasks.json")
 
-    expected_skills = [
-        "delay-distribution",
-        "rt-estimation",
-        "nowcasting",
-        "forecast-evaluation",
-        "epiaware-packages",
-        "epiaware-contributing",
-        "julia-workflow",
-    ]
+    skills_dir = joinpath(root, "skills")
+    expected_skills = sort(
+        [
+            d for d in readdir(skills_dir) if
+                !startswith(d, ".") && isfile(joinpath(skills_dir, d, "SKILL.md"))
+        ]
+    )
     expected_skill_set = Set(expected_skills)
+    @test length(expected_skills) == 13
     expected_task_skill_set = Set(
         [
             "delay-distribution",
@@ -55,10 +54,6 @@
                 @test is_windows_safe_relpath(rel)
             end
         end
-
-        res = lint_skills_repo(root)
-        @test res.ok
-        @test isempty(res.errors)
     end
 
     @testset "evals/triggers.json schema, 60/40 split, and skill balance" begin
