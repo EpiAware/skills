@@ -67,12 +67,30 @@
 
     # Opt-in EpiAware routing points to standalone epiaware-packages skill.
     @test !isfile(joinpath(refs_dir, "epiaware-tools.md"))
-    @test occursin(
-        "epiaware-packages", read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
-    )
-    @test occursin(
-        "epiaware-packages", read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String)
-    )
+    spec_text = read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
+    verify_text = read(joinpath(refs_dir, "03-verify-canonical.md"), String)
+    fit_text = read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String)
+    @test occursin("epiaware-packages", spec_text)
+    @test occursin("epiaware-packages", fit_text)
+
+    # Conjugate Gamma-Poisson baseline, discrete-hazard framing, and literature DOIs.
+    for f in readdir(refs_dir)
+        endswith(f, ".md") || continue
+        @test !occursin(r"baselinenowcast"i, read(joinpath(refs_dir, f), String))
+    end
+    for tok in (
+            "10.2307/3315826",
+            "10.1111/biom.12194",
+            "10.1002/bimj.202000112",
+            "10.1371/journal.pcbi.1012021",
+            "10.1371/journal.pcbi.1011394",
+            "NegativeBinomial",
+        )
+        @test occursin(tok, spec_text)
+    end
+    @test occursin("stationary_conjugate_baseline", verify_text)
+    @test occursin("2612.07524", verify_text)
+    @test occursin("conjugate", lowercase(fit_text))
 
     for (r, _, files) in walkdir(skill_dir)
         if r != skill_dir
@@ -247,6 +265,16 @@ end
         @test isapprox(sum(exact_cl), 1.0; atol = 1.0e-12)
         @test raw_cl[1] - exact_cl[1] > 0.08
 
+        # Verify Tier 1a off-truth conjugate Gamma-Poisson predictive quantiles.
+        @test haskey(t1["tier1a_completeness"], "stationary_conjugate_off_truth")
+        conj_t1 = t1["tier1a_completeness"]["stationary_conjugate_off_truth"]
+        @test Float64(conj_t1["prior_shape"]) == 1.0
+        @test Float64(conj_t1["prior_rate"]) == 0.01
+        @test length(conj_t1["exact_q50"]) == length(conj_t1["observed_to_date"])
+        @test all(
+            Float64.(conj_t1["exact_q05"]) .>= Float64.(conj_t1["observed_to_date"])
+        )
+
         # Verify Tier 1b off-truth delta log-likelihoods are finite and non-trivial.
         t1b = t1["tier1b_observed_triangle_likelihood"]
         @test Int(t1b["n_observed_cells"]) == 525
@@ -254,16 +282,68 @@ end
         @test isfinite(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"]))
         @test abs(Float64(t1b["nb2_cellwise_delta_ll_a_minus_b"])) > 1.0
 
-        # Verify all valid reference estimators pass and all negative controls fail
-        # both with and without explicit completeness F_s.
+        # Verify pre-computed stationary conjugate baseline, ScoringRules.jl
+        # metrics on natural and log1p scales, and collective relative score gates.
+        score_keys = (
+            "mean_wis",
+            "mean_log1p_wis",
+            "mean_crps",
+            "mean_log1p_crps",
+            "energy_score",
+            "energy_score_log1p",
+            "variogram_score",
+            "variogram_score_log1p",
+        )
+        for fname in (
+                "N1_stationary_overdispersed.json",
+                "N2_report_day_of_week.json",
+                "N3_time_varying_delay.json",
+            )
+            t2 = EpiAwareSkills.JSON.parse(
+                read(joinpath(fixtures_dir, "reference", "tier2", fname), String)
+            )
+            @test haskey(t2, "stationary_conjugate_baseline")
+            base = t2["stationary_conjugate_baseline"]
+            for k in score_keys
+                @test haskey(base, k)
+                @test isfinite(Float64(base[k]))
+            end
+            for k in ("exact_active_q05", "exact_active_median", "exact_active_q95")
+                @test haskey(base, k)
+                @test length(base[k]) == length(t2["active_dates"])
+            end
+            @test haskey(t2["tier2_pass_criteria"], "max_rel_mean_wis")
+            @test haskey(t2["tier2_pass_criteria"], "max_rel_mean_crps")
+        end
+
+        # Verify all valid reference estimators pass (including collective
+        # relative score gates vs stationary conjugate baseline) and all
+        # negative controls fail both with and without explicit completeness F_s.
         for block in (res.n1, res.n2, res.n3)
+            @test !NF.passes_tier2(
+                block.baseline, block.rules; check_explicit_F = true, baseline = block.baseline
+            )
             for (_, summary) in block.refs
-                @test NF.passes_tier2(summary, block.rules; check_explicit_F = true)
-                @test NF.passes_tier2(summary, block.rules; check_explicit_F = false)
+                for k in score_keys
+                    @test haskey(summary, k)
+                    @test isfinite(Float64(summary[k]))
+                end
+                @test Float64(summary["mean_wis"]) < Float64(block.baseline["mean_wis"])
+                @test Float64(summary["mean_crps"]) < Float64(block.baseline["mean_crps"])
+                @test NF.passes_tier2(
+                    summary, block.rules; check_explicit_F = true, baseline = block.baseline
+                )
+                @test NF.passes_tier2(
+                    summary, block.rules; check_explicit_F = false, baseline = block.baseline
+                )
             end
             for (_, summary) in block.bugs
-                @test !NF.passes_tier2(summary, block.rules; check_explicit_F = true)
-                @test !NF.passes_tier2(summary, block.rules; check_explicit_F = false)
+                @test !NF.passes_tier2(
+                    summary, block.rules; check_explicit_F = true, baseline = block.baseline
+                )
+                @test !NF.passes_tier2(
+                    summary, block.rules; check_explicit_F = false, baseline = block.baseline
+                )
             end
         end
     end
