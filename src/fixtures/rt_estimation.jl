@@ -18,8 +18,7 @@ true
 """
 module RtEstimationFixtures
 
-using ComposableRecurrences: ComposableRecurrences, Recurrence,
-    pressure, window_sums
+using ComposableRecurrences: Recurrence, pressure, window_sums
 using Distributions: BetaPrime, ContinuousUnivariateDistribution, Gamma,
     LogNormal, Normal, logpdf, quantile, rate, shape
 using ForwardDiff: ForwardDiff
@@ -30,7 +29,6 @@ using Statistics: mean
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
 
-const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 2026
 
 struct _RtScenario
@@ -52,29 +50,6 @@ end
 
 function _round_vec(v::AbstractVector{<:Real}, digits::Int = 6)::Vector{Float64}
     return Float64[round(Float64(x); digits = digits) for x in v]
-end
-
-function _forward_expected_cases(
-        R::Vector{Float64},
-        log_I0::Float64,
-        gi::Vector{Float64},
-        w::Vector{Float64};
-        completeness::Union{Nothing, Vector{Float64}} = nothing,
-        dow_mult::Union{Nothing, Vector{Float64}} = nothing,
-    )
-    h_len = max(length(gi), length(w) - 1)
-    ren = Recurrence(gi)
-    r0 = Float64(_CR.growth(ren, R[1]).rate)
-    seed_history = Float64.(_CR.exponential_history(exp(log_I0), r0, h_len))
-    fwd = renewal_forward(
-        R,
-        seed_history,
-        gi,
-        w;
-        completeness = completeness,
-        dow = dow_mult,
-    )
-    return (I_t = fwd.I_t, mu_t = fwd.mu_t, seed_history = seed_history, r0 = r0)
 end
 
 function _build_scenarios()::Vector{_RtScenario}
@@ -169,13 +144,13 @@ function _simulate_scenario(s::_RtScenario, seed::Int)
             (s.T - t) < length(cdf_rep) ? cdf_rep[s.T - t + 1] : 1.0 for t in 1:s.T
         ]
     end
-    fwd = _forward_expected_cases(
+    fwd = renewal_forward(
         s.R_true,
-        s.log_I0_true,
+        exp(s.log_I0_true),
         gi,
         w;
         completeness = comp,
-        dow_mult = s.dow_true,
+        dow = s.dow_true,
     )
     y = Int[rand(rng, nb2(fwd.mu_t[t], s.phi_true)) for t in 1:s.T]
     return (y = y, gi = gi, w = w, w_rep = w_rep, cdf_rep = cdf_rep, comp = comp, fwd = fwd)
@@ -772,18 +747,15 @@ function generate(
             Float64[1.2, 1.1, 1.05, 1.0, 0.95, 0.85, 0.85]
 
         # Explicit shared pre-day-1 seed_history (decouples Tier 1 from seeding conventions)
-        h_len = max(length(sim.gi), length(sim.w) - 1)
-        r0_test = Float64(_CR.growth(Recurrence(sim.gi), ra[1]).rate)
-        seed_hist = Float64.(_CR.exponential_history(exp(log_i0_test), r0_test, h_len))
-
         fa = renewal_forward(
             ra,
-            seed_hist,
+            exp(log_i0_test),
             sim.gi,
             sim.w;
             completeness = sim.comp,
             dow = dow_test,
         )
+        seed_hist = Float64.(fa.seed_history)
         fb = renewal_forward(
             rb,
             seed_hist,

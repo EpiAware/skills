@@ -7,7 +7,7 @@ deterministic canonical fixture generation across `src/fixtures/*.jl`.
 module FixtureUtils
 
 using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: Convolution, Recurrence
+using ComposableRecurrences: Convolution, Recurrence, exponential_history, growth
 using DelimitedFiles: writedlm
 using Distributions: NegativeBinomial, Uniform, pdf
 using FiniteDiff: finite_difference_jacobian
@@ -51,12 +51,16 @@ function nb2(mu::Real, phi::Real)
 end
 
 """
-    renewal_forward(R, history, gi, w; completeness = nothing, dow = nothing)
+    renewal_forward(R, history::AbstractVector{<:Real}, gi, w; completeness = nothing, dow = nothing)
+    renewal_forward(R, I0::Real, gi, w; completeness = nothing, dow = nothing)
 
 Run the deterministic renewal-to-observation forward operator using
 `ComposableRecurrences.Recurrence(gi)` and `Convolution(w)`, optionally scaled
-by a completeness vector and 7-day day-of-week profile `dow`. Preserves generic
-element types for automatic differentiation.
+by a completeness vector and 7-day day-of-week profile `dow`. Passing scalar
+initial incidence `I0` derives an exponential pre-day-1 seed history via
+`ComposableRecurrences.growth` and `exponential_history` and returns
+`(I_t, mu_t, seed_history, r0)`. Both methods preserve generic element types for
+automatic differentiation.
 """
 function renewal_forward(
         R::AbstractVector{<:Real},
@@ -75,6 +79,23 @@ function renewal_forward(
         mu = [mu[t] * dow[mod1(t, 7)] for t in eachindex(mu)]
     end
     return (I_t = inf, mu_t = mu)
+end
+
+function renewal_forward(
+        R::AbstractVector{<:Real},
+        I0::Real,
+        gi::AbstractVector{<:Real},
+        w::AbstractVector{<:Real};
+        completeness::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        dow::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    )
+    h_len = max(length(gi), length(w) - 1)
+    r0 = growth(Recurrence(gi), R[1]).rate
+    seed_history = exponential_history(I0, r0, h_len)
+    fwd = renewal_forward(
+        R, seed_history, gi, w; completeness = completeness, dow = dow
+    )
+    return (I_t = fwd.I_t, mu_t = fwd.mu_t, seed_history = seed_history, r0 = r0)
 end
 
 """

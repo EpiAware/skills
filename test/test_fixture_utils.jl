@@ -7,27 +7,28 @@
     @testset "FixtureUtils helpers" begin
         @test isdefined(EpiAwareSkills, :FixtureUtils)
         FU = EpiAwareSkills.FixtureUtils
-        D = parentmodule(FU.NegativeBinomial)
 
         # censored_pmf (lag 0 and lag 1, normalises to 1)
-        w0 = FU.censored_pmf(D.Gamma(2.0, 2.5), 14; lag_start = 0)
-        @test length(w0) == 15
+        w0 = FU.censored_pmf(FU.Uniform(0.0, 4.0), 6; lag_start = 0)
+        @test length(w0) == 7
         @test isapprox(sum(w0), 1.0; atol = 1.0e-12)
         @test all(>=(0.0), w0)
 
-        w1 = FU.censored_pmf(D.Gamma(6.25, 0.8), 15; lag_start = 1)
-        @test length(w1) == 15
+        w1 = FU.censored_pmf(FU.Uniform(0.5, 4.5), 6; lag_start = 1)
+        @test length(w1) == 6
         @test isapprox(sum(w1), 1.0; atol = 1.0e-12)
         @test all(>=(0.0), w1)
 
         # nb2 mean/variance convention: Var(Y) = mu + mu^2 / phi
         d_nb = FU.nb2(20.0, 5.0)
         @test d_nb isa FU.NegativeBinomial
-        @test isapprox(D.mean(d_nb), 20.0; rtol = 1.0e-12)
-        @test isapprox(D.var(d_nb), 20.0 + 20.0^2 / 5.0; rtol = 1.0e-12)
-        @test isfinite(D.logpdf(d_nb, 18))
+        nb_mean = d_nb.r * (1.0 - d_nb.p) / d_nb.p
+        nb_var = d_nb.r * (1.0 - d_nb.p) / d_nb.p^2
+        @test isapprox(nb_mean, 20.0; rtol = 1.0e-12)
+        @test isapprox(nb_var, 20.0 + 20.0^2 / 5.0; rtol = 1.0e-12)
+        @test isfinite(FU.pdf(d_nb, 18))
 
-        # renewal_forward with completeness and day-of-week multiplier
+        # renewal_forward with vector history and scalar I0 dispatch
         gi = Float64[0.2, 0.5, 0.3]
         obs = Float64[0.6, 0.4]
         hist = Float64[10.0, 11.0, 12.0]
@@ -39,6 +40,15 @@
         @test length(fwd.mu_t) == 7
         @test all(>(0.0), fwd.I_t)
         @test all(>(0.0), fwd.mu_t)
+
+        fwd_i0 = FU.renewal_forward(R, 12.0, gi, obs; completeness = comp, dow = dow)
+        @test length(fwd_i0.seed_history) == max(length(gi), length(obs) - 1)
+        @test fwd_i0.r0 > 0.0
+        fwd_ref = FU.renewal_forward(
+            R, fwd_i0.seed_history, gi, obs; completeness = comp, dow = dow
+        )
+        @test isapprox(fwd_i0.I_t, fwd_ref.I_t; rtol = 1.0e-12)
+        @test isapprox(fwd_i0.mu_t, fwd_ref.mu_t; rtol = 1.0e-12)
 
         # mle_cov and delta_se on exact quadratic NLL
         nll(x) = 2.0 * (x[1] - 1.0)^2 + 8.0 * (x[2] - 3.0)^2

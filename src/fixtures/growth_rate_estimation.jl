@@ -16,7 +16,7 @@ module GrowthRateEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
+using ComposableRecurrences: Convolution
 using Distributions: Gamma, logpdf
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Symmetric, cholesky, diag, dot, eigen
@@ -24,7 +24,6 @@ using Printf: @sprintf
 using Random: MersenneTwister
 using Statistics: mean, std
 
-const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 2026052
 const _MONTH_DAYS_2024 = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
@@ -41,10 +40,6 @@ end
 _round4(x::Float64)::Float64 = round(x; digits = 4)
 _round6(x::Float64)::Float64 = round(x; digits = 6)
 
-function _nb2_sample(rng::MersenneTwister, mu::Float64, phi::Float64)::Int
-    return Int(rand(rng, nb2(mu, phi)))
-end
-
 function _nb2_loglik(y::Vector{Int}, mu::AbstractVector{<:Real}, phi::Real)
     return sum(logpdf(nb2(mu[i], phi), y[i]) for i in eachindex(y, mu))
 end
@@ -56,22 +51,6 @@ function _poisson_loglik(y::Vector{Int}, mu::Vector{Float64})::Float64
         ll += y[i] * log(m) - m - sum(log(k) for k in 1:y[i]; init = 0.0)
     end
     return ll
-end
-
-function _renewal_forward(
-        R::AbstractVector{<:Real},
-        I0::Real,
-        gi::Vector{Float64},
-        w::Vector{Float64},
-        completeness::Vector{Float64},
-    )
-    h_len = max(length(gi), length(w) - 1)
-    ren = Recurrence(gi)
-    r0 = _CR.growth(ren, R[1]).rate
-    seed_hist = _CR.exponential_history(I0, r0, h_len)
-    fwd = renewal_forward(R, seed_hist, gi, w; completeness = completeness)
-    r_t = [log(fwd.I_t[t] / fwd.I_t[t - 1]) for t in 2:length(fwd.I_t)]
-    return (; I_t = fwd.I_t, mu_t = fwd.mu_t, r_t, seed_hist, r0)
 end
 
 function _renewal_forward_and_jac(
@@ -87,9 +66,9 @@ function _renewal_forward_and_jac(
     Lw = length(w)
     h_len = max(Lgi, Lw - 1)
 
-    fwd = _renewal_forward(R, I0, gi, w, completeness)
+    fwd = renewal_forward(R, I0, gi, w; completeness = completeness)
     I_t = fwd.I_t
-    seed_hist = fwd.seed_hist
+    seed_hist = fwd.seed_history
     r0 = fwd.r0
 
     # Implicit derivative of Euler-Lotka sum_l g_l exp(-r0 * l) = 1 / R[1].
@@ -135,7 +114,8 @@ function _renewal_forward_and_jac(
             end
         end
     end
-    return (; I_t = fwd.I_t, mu_t = fwd.mu_t, r_t = fwd.r_t, J_logI, J_mu)
+    r_t = Float64[log(I_t[t] / I_t[t - 1]) for t in 2:T]
+    return (; I_t = fwd.I_t, mu_t = fwd.mu_t, r_t, J_logI, J_mu)
 end
 
 function _rw1_renewal_precision(T::Int, sigma_R::Float64)::Matrix{Float64}
@@ -362,9 +342,9 @@ function _build_g1(rng::MersenneTwister, gi::Vector{Float64}, w_obs::Vector{Floa
     ones_comp = ones(Float64, T)
     # Smoothly varying latent R_t generating positive growth -> peak -> decline.
     R_true = Float64[1.1 + 0.55 * cos(pi * (t - 1) / 55.0) for t in 1:T]
-    fwd = _renewal_forward(R_true, 45.0, gi, w_obs, ones_comp)
-    r_true = fwd.r_t
-    y = Int[_nb2_sample(rng, fwd.mu_t[t], phi_true) for t in 1:T]
+    fwd = renewal_forward(R_true, 45.0, gi, w_obs; completeness = ones_comp)
+    r_true = Float64[log(fwd.I_t[t] / fwd.I_t[t - 1]) for t in 2:length(fwd.I_t)]
+    y = Int[rand(rng, nb2(fwd.mu_t[t], phi_true)) for t in 1:T]
 
     fit_nb = _fit_rw2_smoother(y, ones_comp; obs_model = :nb)
     fit_ren = _fit_renewal_nb(y, gi, w_obs, ones_comp)
@@ -433,10 +413,10 @@ function _build_g2(
     R_true = fill(R_const, T)
     # Transpose of reporting-delay Convolution gives exact completeness share F_t.
     F_comp = Float64.(Convolution(w_rep)'(ones(T)))
-    fwd = _renewal_forward(R_true, 35.0, gi, w_obs, F_comp)
-    r_const = fwd.r0
+    fwd = renewal_forward(R_true, 35.0, gi, w_obs; completeness = F_comp)
+    r_const = Float64(fwd.r0)
 
-    y_obs = Int[_nb2_sample(rng, fwd.mu_t[t], phi_true) for t in 1:T]
+    y_obs = Int[rand(rng, nb2(fwd.mu_t[t], phi_true)) for t in 1:T]
 
     fit_adj = _fit_rw2_smoother(y_obs, F_comp; obs_model = :nb)
     fit_ren = _fit_renewal_nb(y_obs, gi, w_obs, F_comp)
@@ -575,17 +555,20 @@ function _build_tier1()::Dict{String, Any}
     toy_w = [0.5, 0.35, 0.15]
     toy_R = [1.3, 1.3, 1.3, 0.9, 0.9, 0.9]
     toy_F = Float64.(Convolution(toy_w)'(ones(length(toy_R))))
-    toy_fwd = _renewal_forward(toy_R, 20.0, toy_pmf, toy_w, toy_F)
+    toy_fwd = renewal_forward(toy_R, 20.0, toy_pmf, toy_w; completeness = toy_F)
+    toy_r_t = Float64[
+        log(toy_fwd.I_t[t] / toy_fwd.I_t[t - 1]) for t in 2:length(toy_fwd.I_t)
+    ]
     toy_ren_y = [21, 24, 26, 23, 19, 11]
     toy_ren_phi = 6.0
     T_toy = length(toy_R)
     function _toy_renewal_ll(theta::AbstractVector)
-        fwd = _renewal_forward(
+        fwd = renewal_forward(
             @view(theta[1:T_toy]),
             theta[T_toy + 1],
             toy_pmf,
-            toy_w,
-            toy_F,
+            toy_w;
+            completeness = toy_F,
         )
         return _nb2_loglik(toy_ren_y, fwd.mu_t, theta[T_toy + 2])
     end
@@ -614,7 +597,7 @@ function _build_tier1()::Dict{String, Any}
             "completeness_F" => _round6.(toy_F),
             "latent_I_t" => _round6.(toy_fwd.I_t),
             "expected_mu_t" => _round6.(toy_fwd.mu_t),
-            "exact_r_t" => _round6.(toy_fwd.r_t),
+            "exact_r_t" => _round6.(toy_r_t),
             "toy_y" => toy_ren_y,
             "toy_phi" => toy_ren_phi,
             "toy_loglik" => _round6(toy_ren_ll),
