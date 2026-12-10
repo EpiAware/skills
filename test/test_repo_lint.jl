@@ -90,3 +90,24 @@ end
         end
     end
 end
+
+@testitem "Standardised fixture generator submodule entry points" begin
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
+
+    for (submod, fn) in (
+            (:DelayDistributionFixtures, :generate_delay_fixtures),
+            (:RtEstimationFixtures, :generate_rt_fixtures),
+            (:NowcastingFixtures, :generate_nowcasting_fixtures),
+            (:ForecastEvaluationFixtures, :generate_forecast_evaluation_fixtures),
+        )
+        @test isdefined(EpiAwareSkills, submod)
+        m = getfield(EpiAwareSkills, submod)
+        @test m isa Module
+        @test isdefined(m, fn)
+        @test getfield(m, fn) isa Function
+    end
+
+    @test !isdefined(EpiAwareSkills, :_NowcastingFixtures)
+    @test !isdefined(EpiAwareSkills, :generate_forecast_evaluation_fixtures)
+end

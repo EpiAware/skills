@@ -754,6 +754,30 @@ const _PRIMARY_CHECK_SPEC = Dict{String, Any}(
 # Main generator and determinism verifier
 # ---------------------------------------------------------------------------
 
+"""
+    generate_delay_fixtures(fixtures_root::AbstractString; write_checksums = true) -> String
+
+Generate the deterministic static `delay-distribution` fixtures (`C1`–`C4`,
+`F1e`, `F5`) using `CensoredDistributions.jl` into `fixtures_root/data/` and
+`fixtures_root/reference/`, and optionally refresh `fixtures_root/SHA256SUMS`.
+
+# Arguments
+- `fixtures_root::AbstractString`: Target fixtures directory (typically
+  `skills/delay-distribution/assets/fixtures`).
+- `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
+  generating the fixture files.
+
+# Returns
+- `String`: Path to `fixtures_root`.
+
+# Examples
+```julia
+mktempdir() do dir
+    EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures(dir)
+    isempty(verify_sha256sums(joinpath(dir, "SHA256SUMS")))
+end
+```
+"""
 function generate_delay_fixtures(
         fixtures_root::AbstractString;
         write_checksums::Bool = true,

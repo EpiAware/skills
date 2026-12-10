@@ -21,7 +21,7 @@
 
     # Regenerate fixtures into a temp directory and assert byte-for-byte parity.
     mktempdir() do tmp
-        EpiAwareSkills.generate_forecast_evaluation_fixtures(tmp)
+        EpiAwareSkills.ForecastEvaluationFixtures.generate_forecast_evaluation_fixtures(tmp)
         for sub in ("data", joinpath("reference", "tier1"), joinpath("reference", "tier2"))
             gen_sub = joinpath(tmp, sub)
             ref_sub = joinpath(fixtures_dir, sub)
