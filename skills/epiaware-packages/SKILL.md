@@ -27,10 +27,11 @@ Never load all ten cards at once, and never rely on memorised legacy `EpiAware.j
 
 ## Live Lookup Rule
 
-Follow these three steps before writing package code.
+Follow these steps before writing package code.
 
 1. Open the package card and fetch `<site>/stable/llms.txt` (when available) or the linked `stable/` documentation page.
 2. Check the installed package version in the user's project with `Pkg.status()`.
 3. Inspect live signatures with `@doc Pkg.sym`, `names(Pkg)`, or `pkgdir(Pkg)` instead of guessing APIs.
+4. Read the installed package's `[extensions]` table in `joinpath(pkgdir(Pkg), "Project.toml")` to see which `using` triggers activate which methods.
 
 For optional Julia toolchain or warm `AgentREPL.jl` setup, use the `julia-workflow` skill if installed, or read [julia-workflow](https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md).

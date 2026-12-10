@@ -12,7 +12,7 @@ Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` f
 
 - EpiAware split the legacy `EpiAware.jl` monolith into composable packages, so never invent monolithic delay wrappers.
 - Check operation ordering carefully (primary censoring, then truncation, then secondary interval censoring).
-- Numerical quadrature, PPL, and AD extensions activate only after loading trigger packages (`using Integrals`, `using DynamicPPL`, `using ForwardDiff`, `using ReverseDiff`, `using Enzyme`, or `using Mooncake`).
+- Numerical quadrature, PPL, and AD extensions activate only after loading trigger packages (for example `using Integrals`, `using DynamicPPL`, `using Turing`, `using FlexiChains`, `using ChainRulesCore`, `using Enzyme`, or `using Mooncake`).
 
 ## Live Lookup
 

@@ -109,6 +109,49 @@
     @test occursin("GPL-2.0-or-later", sr_text)
     @test occursin("epiaware.org/ScoringRules.jl/stable/", sr_text)
 
+    # Verify every `using <Trigger>` mentioned in cards for installed EpiAware deps
+    # is a real entry in that installed package's `[weakdeps]` table.
+    function loaded_pkgdir(pkg_name::AbstractString)
+        for (pkgid, mod) in Base.loaded_modules
+            pkgid.name == pkg_name && return pkgdir(mod)
+        end
+        return nothing
+    end
+
+    function installed_weakdeps(pkg_name::AbstractString)
+        dir = loaded_pkgdir(pkg_name)
+        @test dir !== nothing
+        toml_path = joinpath(dir, "Project.toml")
+        weak = Set{String}()
+        in_weakdeps = false
+        for raw_line in eachline(toml_path)
+            line = strip(raw_line)
+            if startswith(line, "[")
+                in_weakdeps = (line == "[weakdeps]")
+                continue
+            end
+            if in_weakdeps
+                m = match(r"^([A-Za-z0-9_]+)\s*=", line)
+                m !== nothing && push!(weak, String(m.captures[1]))
+            end
+        end
+        return weak
+    end
+
+    installed_cards = (
+        ("CensoredDistributions", "censored-distributions.md"),
+        ("ComposableRecurrences", "composable-recurrences.md"),
+        ("ScoringRules", "scoring-rules.md"),
+    )
+    for (pkg_name, fname) in installed_cards
+        weak = installed_weakdeps(pkg_name)
+        card_text = read(joinpath(refs_dir, fname), String)
+        for m in eachmatch(r"`using\s+([A-Za-z0-9_]+)`", card_text)
+            trigger = String(m.captures[1])
+            @test trigger in weak
+        end
+    end
+
     # Zero epiaware-tools.md files remain across all problem skills, and Stages 02/04 signpost epiaware-packages.
     problem_stages = (
         ("delay-distribution", "02-specification-and-scaling.md", "04-fit-and-diagnose.md"),
