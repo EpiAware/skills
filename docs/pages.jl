@@ -36,6 +36,19 @@ pages = [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",
     ],
+    "Skills" => [
+        "Overview" => "skills/index.md",
+        "Delay distributions" => "skills/delay-distribution.md",
+        "Rt estimation" => "skills/rt-estimation.md",
+        "Nowcasting" => "skills/nowcasting.md",
+        "Forecast evaluation" => "skills/forecast-evaluation.md",
+        "Julia and contributing" => "skills/tooling.md",
+    ],
+    "Fixtures" => [
+        "Overview" => "fixtures/index.md",
+        "Fixture catalogue" => "fixtures/catalogue.md",
+        "Regenerating fixtures" => "fixtures/generators.md",
+    ],
     "Development" => [
         "Overview" => "developer/index.md",
         "Contributing" => "developer/contributing.md",

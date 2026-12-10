@@ -144,7 +144,10 @@ const LINKCHECK_IGNORE = Regex[]
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.
-const INDEX_REWRITES = Pair{String, String}[]
+const INDEX_REWRITES = Pair{String, String}[
+    "(templates/domain-skill/README.md)" =>
+        "(https://github.com/EpiAware/skills/blob/main/templates/domain-skill/README.md)",
+]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on
 # the home page. Keep `true` for real, runnable examples; set `false` when
@@ -221,7 +224,21 @@ const BENCHMARK_PAGES = Pair{String, Any}[]
 # Whole extra top-level groups for anything outside the skeleton, as
 # `"Title" => content` pairs naming pages relative to `docs/src`. Placed after
 # Benchmarks and before Development, in list order.
-const PACKAGE_SECTIONS = Pair{String, Any}[]
+const PACKAGE_SECTIONS = Pair{String, Any}[
+    "Skills" => [
+        "Overview" => "skills/index.md",
+        "Delay distributions" => "skills/delay-distribution.md",
+        "Rt estimation" => "skills/rt-estimation.md",
+        "Nowcasting" => "skills/nowcasting.md",
+        "Forecast evaluation" => "skills/forecast-evaluation.md",
+        "Julia and contributing" => "skills/tooling.md",
+    ],
+    "Fixtures" => [
+        "Overview" => "fixtures/index.md",
+        "Fixture catalogue" => "fixtures/catalogue.md",
+        "Regenerating fixtures" => "fixtures/generators.md",
+    ],
+]
 
 # The managed "Development" group is always there: Overview
 # (`developer/index.md`, seeded once and then yours), Contributing and

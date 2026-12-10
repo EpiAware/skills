@@ -8,7 +8,7 @@ Each step lists the [Task](https://taskfile.dev) target first and the plain Juli
 
 ```sh
 git clone https://github.com/EpiAware/skills.git
-cd EpiAwareSkills.jl
+cd skills
 task setup
 ```
 

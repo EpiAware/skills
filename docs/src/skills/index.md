@@ -1,0 +1,31 @@
+# [Skills Overview](@id skills-overview)
+
+`EpiAware/skills` ships six focused skills covering end-to-end real-time epidemiological analysis plus optional Julia tooling.
+Every core modelling skill stays neutral across programming languages, packages, and inference methods.
+
+## Skill Catalogue
+
+| Skill | Role | Literature grounding | Static fixtures |
+| :--- | :--- | :--- | :--- |
+| `delay-distribution` | Estimate and report linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
+| `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
+| `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
+| `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
+| `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
+| `epiaware-contributing` | Signpost EpiAware Julia package standards | `EpiAwarePackageTools.jl`, ColPrac | None |
+
+## End-to-End Handoffs
+
+The four modelling skills connect through explicit file contracts without coupling their implementations.
+
+- `delay-distribution` exports 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws.
+- `nowcasting` consumes optional prior delay estimates and exports completed-count draws or completeness CDFs.
+- `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.
+- `forecast-evaluation` scores and visualises forecast and nowcast trajectories handed off from `rt-estimation` and `nowcasting`.
+
+## Shared Five-Stage Template
+
+Every modelling skill places a short router in `skills/<domain>/SKILL.md` with one-level-deep stage files in `references/`.
+No nested `SKILL.md` files exist, preventing out-of-order triggering across Claude Code, Antigravity, and `agentskills.io` clients.
+An analysis log (`<domain>-analysis-log.md`) in the user's project enforces stage ordering across every client.
+Each domain skill also provides an opt-in `references/epiaware-tools.md` file listing EpiAware Julia packages only when the user asks for tool options.

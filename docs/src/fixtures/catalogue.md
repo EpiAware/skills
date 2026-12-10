@@ -1,0 +1,48 @@
+# [Fixture Catalogue](@id fixtures-catalogue)
+
+All static fixtures live under `skills/<domain>/assets/fixtures/` and are verified in CI against their Julia generators and `SHA256SUMS` manifests.
+
+## Delay Distributions (`delay-distribution`)
+
+Generated with `CensoredDistributions.jl` and cross-checked between `AnalyticalSolver()` and `QuadGKJL()`.
+
+| Fixture | Trigger | Observation regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `C1_dic_daily_short` | Mandatory | Daily symmetric DIC, short skewed delay | Single censoring, `+0.5` midpoint, zero clamping, dropping zeros |
+| `C2_dic_mixed_windows` | Unequal or variable windows | Mixed primary and secondary widths (`0.5` to `7` days) with overlap | Integer-grid assumptions, midpoint clamping, single censoring |
+| `C3_rcens_dic` | Primary-ascertained cohort | Daily DIC with ~46% right censoring | Dropping right-censored cases (also benchmarks drop+truncate) |
+| `C4_outbreak_trunc_partial` | Right-truncated outbreak | Growing outbreak, 3-day secondary bins, raw unclipped `s_upper` | Wrong `IC -> Trunc` order, no truncation, double-adjusted growth |
+| `F1e_dic_tilted_primary` | Wide exposure under fast growth | Exponentially tilted 7-day primary window | Uniform within-window primary assumption |
+| `F5_serial_interval_signed` | Negative-capable serial intervals | Signed-support daily DIC | Dropping or clamping negative serial intervals |
+
+## Rt Estimation (`rt-estimation`)
+
+Generated with `ComposableRecurrences.jl` and `CensoredDistributions.jl`, calibrated across 50 seeds for generative smoothers and midpoint-centred two-step methods.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `R1_step_change_delayed` | Mandatory | Sharp `R_t` step observed through reporting delay | No delay, naive mean-delay shift, backward subtraction, lag-0 GI |
+| `R2_realtime_truncated` | Real-time truncation | Ongoing growth at cutoff `T` with incomplete recent rows | Ignored truncation collapse, reversed CDF, naive `y / F` plug-in |
+| `R3_overdispersed_wave` | Count-data models | Smooth wave with strong NB overdispersion | Poisson overconfidence, unsmoothed `R_t`, omitted delay |
+| `R4_dayofweek_reporting` | Calendar reporting effects | 7-day multiplicative reporting profile | Omitted day-of-week dispersion collapse and lag-7 ACF |
+
+## Nowcasting (`nowcasting`)
+
+Generated with `ComposableRecurrences.jl`, `CensoredDistributions.jl`, and `ScoringRules.jl`, calibrated across chain-ladder, GAM, and joint hazard models.
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `N1_stationary_overdispersed` | Mandatory | Stationary DIC reporting delay with NB overdispersion | Unadjusted counts, unconditioned raw column sums, Poisson intervals |
+| `N2_report_day_of_week` | Calendar reporting effects | Report-date weekend hazard dip at Sunday cutoff | Stationary delay bias mistaking weekend dip for incidence drop |
+| `N3_time_varying_delay` | Reporting speed drift | Primary-indexed reporting slowdown | Global stationary delay assumption under triangle drift |
+
+## Forecast Evaluation (`forecast-evaluation`)
+
+Generated with `ScoringRules.jl` (`crps`, `es`, `vs`, and quantile `wis`).
+
+| Fixture | Trigger | Regime | Primary buggy modes caught |
+| :--- | :--- | :--- | :--- |
+| `E0_unit_kernel` | Tier 1 mandatory | Deterministic `4 x 5` matrix at three observation vectors | Wrong CRPS, ES, VS, WIS normalisation, or EDF vs fair convention |
+| `E1_correlated_trajectories_and_scale` | Trajectory ensembles | Identical-marginal joint vs permuted ensembles + scale reversal | Marginal-only scoring, `log(CRPS)` mistake, single-scale bias |
+| `E2_relative_scores_and_missingness` | Model comparison | Multi-regime matched and partial-coverage targets | Mean of pointwise score ratios (`arXiv:2612.07524`), unmatched sets |
+| `E3_calibration_and_vintage_discipline` | Calibration and vintages | Count cells with as-of-origin vs matured truth and vintage dates | Overconfident low-MAE models, immature truth, data-vintage leakage |
