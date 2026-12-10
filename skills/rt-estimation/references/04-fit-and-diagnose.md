@@ -5,8 +5,6 @@ requires:
 produces:
   - rt-analysis-log.md#stage-4
 next: references/05-report-and-handoff.md
-references:
-  - references/gostic-best-practices.md
 ---
 
 # Stage 04: Fit, Diagnostics, and Criticism

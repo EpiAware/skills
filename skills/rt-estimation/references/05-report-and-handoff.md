@@ -19,7 +19,7 @@ Verify that `rt-analysis-log.md` contains a completed `## Stage 4` diagnostics a
 ## Steps
 
 1. **Complete the auditable checklist**.
-   Fill out every row of the four-column table (`Item | Status | Location | Note`) in `references/rt-checklist.md`.
+   Fill out every row of the five-column table (`# | Item | Status | Location | Note`) in `references/rt-checklist.md`.
    Use `✅` (fully verified in code and output), `🟡` (partially met, approximate, or sensitivity-only), or `❌` (not met).
    Err on `🟡` whenever an assumption is approximate, such as substituting a serial interval for a generation interval or using fixed delay PMFs without uncertainty propagation.
 2. **State right-edge interpretation and unmodelled limitations**.

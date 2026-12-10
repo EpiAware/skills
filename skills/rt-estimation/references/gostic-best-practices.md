@@ -28,7 +28,7 @@ Observed counts (symptom onsets, lab reports, hospitalisations, or deaths) refle
 - **Lag-1-first generation interval**: renewal equations require `g_0 = 0` with `g[1..L]` summing to `1`.
   Putting day-0 mass into a lag-1 renewal vector shifts the mean generation interval by one day and biases plateau $R_t$ by roughly $e^{\pm r}$ (about $\pm 6\%$ when $R_t = 1.40$ and mean GI is 6 days).
 - **Lag-0-first observation delay**: infection-to-observation delays allow same-day events (`w_0 >= 0`), so observation kernels start at lag `0` (`w[0..L_w-1]`, summing to `1`).
-- **Serial interval as proxy**: empirical serial intervals often have higher variance than true generation intervals (and can be negative under presymptomatic transmission), which biases $|R_t - 1|$ away from truth.
+- **Serial interval as proxy**: empirical serial intervals often have higher variance than true generation intervals (and can be negative under presymptomatic transmission), which attenuates $R_t$ toward `1` at fixed mean.
   Document when a serial interval is used as a proxy and run sensitivity checks.
 
 ## 4. Two Distinct Right-Edge Mechanisms at Cutoff $T$
@@ -46,6 +46,7 @@ Observed counts (symptom onsets, lab reports, hospitalisations, or deaths) refle
   Fitting a Poisson likelihood understates $R_t$ uncertainty and lets daily noise drive spurious $R_t$ oscillations.
   Use a Negative Binomial likelihood ($\text{Var}(C_t) = \mu_t + \mu_t^2 / \phi$) and verify the parameterisation carefully across languages.
 - **Strictly positive, smooth $R_t$**: model $\log R_t$ so $R_t > 0$ always holds, and impose temporal smoothness (random walk, AR(1), GP, or splines) rather than unregularised daily $R_t$.
+- **Sliding-window width $\tau$**: trailing-window estimators face a bias-variance trade-off where wider $\tau$ reduces variance while blurring transitions and lags true changes by $(\tau - 1) / 2$ days unless re-indexed to the window midpoint.
 - **Hierarchical funnel**: never run joint MAP optimisation over both $\log R_{1:T}$ and its innovation scale $\sigma_R$.
   Use non-centred MCMC or marginalise $\log R_{1:T}$ via Laplace or REML.
 - **Day-of-week and ascertainment**: weekend reporting dips create 7-day residual periodicity and inflate estimated dispersion if ignored.

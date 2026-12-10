@@ -1,6 +1,7 @@
 ---
 name: rt-estimation
 description: Guides method-neutral estimation and verification of the time-varying reproduction number (Rt) from delayed epidemiological incidence series using renewal equations, observation convolution, right-truncation handling, and canonical static fixtures. Use when estimating Rt, auditing Rt code, or mapping delayed cases to latent infections. Do not use for estimating delay distributions from linelist pairs (use delay-distribution), standalone reporting-triangle nowcasting (use nowcasting), or standalone forecast scoring (use forecast-evaluation).
+license: MIT
 ---
 
 # Time-Varying Reproduction Number ($R_t$) Estimation

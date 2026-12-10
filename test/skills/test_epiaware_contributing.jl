@@ -99,21 +99,19 @@ end
         @test !occursin(r"^description:"m, ref_text)
     end
 
-    # Router signposts core composable package boundaries.
-    for pkg in (
+    # Router signposts epiaware-packages for the canonical modelling inventory
+    # and names contributor infrastructure and key boundary packages.
+    for token in (
+            "`epiaware-packages`",
+            "https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages",
             "CensoredDistributions.jl",
-            "ComposedDistributions.jl",
-            "ConvolvedDistributions.jl",
             "ModifiedDistributions.jl",
-            "LoweredDistributions.jl",
-            "DistributionsInference.jl",
             "ComposableRecurrences.jl",
             "ComposableTuringIDModels.jl",
-            "ScoringRules.jl",
             "EpiAwareADTools.jl",
             "EpiAwarePackageTools.jl",
         )
-        @test occursin(pkg, skill_text)
+        @test occursin(token, skill_text)
     end
 
     # Tooling reference signposts package kit, Taskfile, Runic, QA, and docs.

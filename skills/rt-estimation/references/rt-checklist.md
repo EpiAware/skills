@@ -1,6 +1,6 @@
 # Auditable $R_t$ Estimation and Reporting Checklist
 
-Use this four-column table in Stage 05 (`rt-analysis-log.md` and final report).
+Use this five-column table in Stage 05 (`rt-analysis-log.md` and final report).
 Assign `✅` (fully verified in code and output), `🟡` (partially met, approximate, or checked via sensitivity only), or `❌` (not met).
 Err on `🟡` whenever an assumption is approximate.
 
