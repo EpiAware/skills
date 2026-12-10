@@ -5,12 +5,6 @@
     const JSON = EpiAwareSkills.JSON
     root = pkgdir(EpiAwareSkills)
 
-    @testset "ForwardDiff declared in root Project.toml" begin
-        proj = read(joinpath(root, "Project.toml"), String)
-        @test occursin("ForwardDiff = \"f6369f11-7733-5829-9624-2563aa707210\"", proj)
-        @test occursin(r"^ForwardDiff\s*=\s*\"1\""m, proj)
-    end
-
     @testset "delay-distribution Tier 1 grad_loglik vectors" begin
         t1_dir = joinpath(
             root, "skills", "delay-distribution", "assets", "fixtures", "reference", "tier1"
@@ -53,13 +47,13 @@
             @test get(t1["tolerances"], "grad_loglik_rtol", nothing) == 1.0e-4
             for traj_key in ("a", "b", "c")
                 tr = t1["trajectories"][traj_key]
-                T = length(tr["R"])
+                sample_days = Int.(t1["sample_days"])
                 @test haskey(tr, "grad_param_names")
                 @test haskey(tr, "grad_loglik")
                 names = String.(tr["grad_param_names"])
                 grad = Float64.(tr["grad_loglik"])
-                @test names == vcat(["R[$t]" for t in 1:T], ["phi"])
-                @test length(grad) == T + 1
+                @test names == vcat(["R[$d]" for d in sample_days], ["phi"])
+                @test length(grad) == length(sample_days) + 1
                 @test all(isfinite, grad)
                 @test any(!iszero, grad)
             end

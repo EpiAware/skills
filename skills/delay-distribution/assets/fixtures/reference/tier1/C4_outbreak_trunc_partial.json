@@ -1,5 +1,5 @@
 {
-  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Optional grad_loglik vectors at theta_a/theta_b/theta_c (ordered by grad_param_names) match within rtol <= 1e-4 when gradients are exposed. Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
   "canonical_checks_at_theta_a": {
     "partial_bin_D10_wS3": {
       "pmf": [0.458082140891, 0.425643411987, 0.103203192575, 0.0130712545475],
@@ -22,6 +22,8 @@
   "eval_points": {
     "theta_a": {
       "family": "LogNormal",
+      "grad_loglik": [321.280287203, -179.832663107],
+      "grad_param_names": ["meanlog", "sdlog"],
       "params": {
         "meanlog": 1,
         "sdlog": 0.65
@@ -29,6 +31,8 @@
     },
     "theta_b": {
       "family": "LogNormal",
+      "grad_loglik": [-694.757081073, 1088.04443122],
+      "grad_param_names": ["meanlog", "sdlog"],
       "params": {
         "meanlog": 1.6,
         "sdlog": 0.4
@@ -36,6 +40,8 @@
     },
     "theta_c": {
       "family": "LogNormal",
+      "grad_loglik": [219.261924461, -264.375799567],
+      "grad_param_names": ["meanlog", "sdlog"],
       "params": {
         "meanlog": 1.1,
         "sdlog": 0.8

@@ -15,6 +15,7 @@ Never read files under `assets/fixtures/reference/tier2/` until after running yo
 - Verify that your doubling-time helper matches `ln(2) / 0.10` and handles intervals spanning zero cleanly without returning broken intervals across `+-Inf`.
 - Verify that your NB2 log-likelihood difference matches the Tier 1 toy delta to numerical tolerance.
 - Verify that your renewal-to-growth transform matches `renewal_growth_operator_toy` exact `r_t = log(I_t / I_{t-1})` values if deriving `r(t)` from a latent renewal model.
+- Optionally, if your renewal likelihood exposes gradients, confirm `grad_loglik` on `renewal_growth_operator_toy` (ordered by `grad_param_names`) matches within `rtol <= 1e-4`.
 
 ## 3. Tier 2 Canonical Fixtures
 

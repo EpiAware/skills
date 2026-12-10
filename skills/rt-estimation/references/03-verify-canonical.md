@@ -24,6 +24,7 @@ Do not read `assets/fixtures/reference/tier2/` until Step 5 below.
 2. **Run Tier 1 off-truth operator verification (`assets/fixtures/reference/tier1/`)**.
    For likelihood-exposing generative models, evaluate the deterministic mean recursion (`Recurrence` + `Convolution` + optional completeness or day-of-week multiplier) on the explicit `seed_history` and three off-truth trajectories `a`, `b`, `c` in `assets/fixtures/reference/tier1/<id>.json`.
    Verify expected counts (`rtol <= 1e-6`) and off-truth log-likelihood differences $\Delta\ell_{ab}, \Delta\ell_{ac}$ (`rtol <= 1e-4`, NB2 convention $\text{Var}(Y) = \mu + \mu^2/\phi$).
+   Optionally, if your model or custom likelihood exposes gradients, confirm `grad_loglik` at `sample_days` and `phi` (ordered by `grad_param_names`) matches within `rtol <= 1e-4` on trajectories `a`, `b`, and `c`.
    Stochastic latent-infection models and non-generative two-step methods declare their class in `rt-analysis-log.md`, verify their renewal denominator and convolution operator directly, and proceed to Step 3.
 3. **Fit applicable fixtures blind and commit before reveal**.
    Run the unmodified production module with one shared generic prior family across every fixture locked in Stage 02 (`assets/fixtures/data/*.csv` and `manifest.json`).

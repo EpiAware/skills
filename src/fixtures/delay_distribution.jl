@@ -25,9 +25,11 @@ using Distributions:
     ccdf,
     cdf,
     logpdf,
+    params,
     pdf,
     scale,
     shape
+using ForwardDiff: ForwardDiff
 using JSON: JSON
 using Printf: @printf, @sprintf
 using Random: MersenneTwister
@@ -182,29 +184,29 @@ end
 _make_dist(::Type{LogNormal}, θ::Vector{Float64}) = LogNormal(θ[1], exp(θ[2]))
 _to_unconstrained(d::LogNormal) = Float64[d.μ, log(d.σ)]
 _family_name(::Type{<:LogNormal}) = "LogNormal"
-_param_dict(d::LogNormal) = Dict{String, Float64}("meanlog" => Float64(d.μ), "sdlog" => Float64(d.σ))
+_param_pairs(d::LogNormal) = ("meanlog" => Float64(d.μ), "sdlog" => Float64(d.σ))
+_param_dict(d::LogNormal) = Dict{String, Float64}(_param_pairs(d))
 
 _make_dist(::Type{Gamma}, θ::Vector{Float64}) = Gamma(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Gamma) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Gamma}) = "Gamma"
+_param_pairs(d::Gamma) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
 _param_dict(d::Gamma) = Dict{String, Float64}(
-    "shape" => Float64(shape(d)),
-    "scale" => Float64(scale(d)),
+    _param_pairs(d)...,
     "rate" => 1.0 / Float64(scale(d)),
 )
 
 _make_dist(::Type{Weibull}, θ::Vector{Float64}) = Weibull(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Weibull) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Weibull}) = "Weibull"
-_param_dict(d::Weibull) = Dict{String, Float64}(
-    "shape" => Float64(shape(d)),
-    "scale" => Float64(scale(d)),
-)
+_param_pairs(d::Weibull) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
+_param_dict(d::Weibull) = Dict{String, Float64}(_param_pairs(d))
 
 _make_dist(::Type{Normal}, θ::Vector{Float64}) = Normal(θ[1], exp(θ[2]))
 _to_unconstrained(d::Normal) = Float64[d.μ, log(d.σ)]
 _family_name(::Type{<:Normal}) = "Normal"
-_param_dict(d::Normal) = Dict{String, Float64}("mean" => Float64(d.μ), "sd" => Float64(d.σ))
+_param_pairs(d::Normal) = ("mean" => Float64(d.μ), "sd" => Float64(d.σ))
+_param_dict(d::Normal) = Dict{String, Float64}(_param_pairs(d))
 
 function _summary_dict(d::UnivariateDistribution)::Dict{String, Float64}
     return Dict{String, Float64}(
@@ -316,11 +318,12 @@ function _cells_loglik(
         single_censored::Bool = false,
         drop_censored::Bool = false,
         method = AnalyticalSolver(),
-    )::Float64
-    ll = 0.0
+    )
+    T = promote_type(typeof(mean(dist)), Float64)
+    ll = zero(T)
     # Cache PrimaryCensored object per unique wp and CDF evaluations per (wp, x)
     pc_cache = Dict{Float64, Any}()
-    cdf_cache = Dict{Tuple{Float64, Float64}, Float64}()
+    cdf_cache = Dict{Tuple{Float64, Float64}, T}()
     get_pc(wp::Float64) = if single_censored
         dist
     else
@@ -330,14 +333,14 @@ function _cells_loglik(
         end
     end
     get_cdf(wp::Float64, x::Float64) = get!(cdf_cache, (wp, x)) do
-        Float64(cdf(get_pc(wp), x))
+        T(cdf(get_pc(wp), x))
     end
 
     for c in cells
         if c.is_rc == 1
             drop_censored && continue
-            sv = Float64(ccdf(get_pc(c.wp), c.d_val))
-            sv > 1.0e-300 || return -Inf
+            sv = T(ccdf(get_pc(c.wp), c.d_val))
+            sv > 1.0e-300 || return T(-Inf)
             ll += c.cnt * log(sv)
         elseif is_truncated
             if wrong_order
@@ -348,11 +351,11 @@ function _cells_loglik(
                 denom = get_cdf(c.wp, c.d_val)
                 num = get_cdf(c.wp, hi) - get_cdf(c.wp, c.lo)
             end
-            (denom > 1.0e-300 && num > 1.0e-300) || return -Inf
+            (denom > 1.0e-300 && num > 1.0e-300) || return T(-Inf)
             ll += c.cnt * log(num / denom)
         else
             num = get_cdf(c.wp, c.raw_hi) - get_cdf(c.wp, c.lo)
-            num > 1.0e-300 || return -Inf
+            num > 1.0e-300 || return T(-Inf)
             ll += c.cnt * log(num)
         end
     end
@@ -552,6 +555,33 @@ end
 # Tier 1 builder (3 strictly off-truth points; zero truth leak)
 # ---------------------------------------------------------------------------
 
+function _tier1_eval_point(
+        d::UnivariateDistribution,
+        cells::AbstractVector{AggCell};
+        r_tilt::Float64,
+        is_truncated::Bool,
+    )::Dict{String, Any}
+    ctor = Base.typename(typeof(d)).wrapper
+    p0 = collect(Float64, params(d))
+    grad = Float64.(
+        ForwardDiff.gradient(
+            p -> _cells_loglik(
+                ctor(p...),
+                cells;
+                r_tilt = r_tilt,
+                is_truncated = is_truncated,
+            ),
+            p0,
+        )
+    )
+    return Dict{String, Any}(
+        "family" => _family_name(typeof(d)),
+        "params" => _param_dict(d),
+        "grad_param_names" => String[first(kv) for kv in _param_pairs(d)],
+        "grad_loglik" => grad,
+    )
+end
+
 function _build_tier1(
         id::String,
         cells::AbstractVector{AggCell},
@@ -563,20 +593,26 @@ function _build_tier1(
         convention_note::String,
         canonical_at_a::AbstractDict,
     )::Dict{String, Any}
-    ll_a = _cells_loglik(d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated)
-    ll_b = _cells_loglik(d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated)
-    ll_c = _cells_loglik(d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated)
+    ll_a = Float64(_cells_loglik(d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated))
+    ll_b = Float64(_cells_loglik(d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated))
+    ll_c = Float64(_cells_loglik(d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated))
     return Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "fixture_id" => id,
         "tier" => 1,
         "contains_truth" => false,
         "likelihood_convention" => convention_note,
-        "binding_check" => "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+        "binding_check" => "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Optional grad_loglik vectors at theta_a/theta_b/theta_c (ordered by grad_param_names) match within rtol <= 1e-4 when gradients are exposed. Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
         "eval_points" => Dict{String, Any}(
-            "theta_a" => Dict{String, Any}("family" => _family_name(typeof(d_a)), "params" => _param_dict(d_a)),
-            "theta_b" => Dict{String, Any}("family" => _family_name(typeof(d_b)), "params" => _param_dict(d_b)),
-            "theta_c" => Dict{String, Any}("family" => _family_name(typeof(d_c)), "params" => _param_dict(d_c)),
+            "theta_a" => _tier1_eval_point(
+                d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated
+            ),
+            "theta_b" => _tier1_eval_point(
+                d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated
+            ),
+            "theta_c" => _tier1_eval_point(
+                d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated
+            ),
         ),
         "dataset_loglik" => Dict{String, Float64}(
             "ll_a" => ll_a,

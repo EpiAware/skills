@@ -11,6 +11,7 @@ using ComposableRecurrences: Convolution, Derived, Increments, Normalised,
     Primary, Recurrence, Survival, TimeVarying, contributions
 using Distributions: Gamma, NegativeBinomial, Poisson, Uniform, logpdf, pdf,
     quantile, rate, shape
+using ForwardDiff: ForwardDiff
 using Optim: Optim, Brent, LBFGS, optimize
 using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, vs
@@ -42,20 +43,21 @@ function _weekday_name(day_idx::Int)::String
 end
 
 function _nb_dist(mu::Real, phi::Real)
-    mu_safe = max(Float64(mu), 1.0e-9)
-    phi_safe = max(Float64(phi), 1.0e-4)
+    T = promote_type(typeof(mu), typeof(phi), Float64)
+    mu_safe = max(T(mu), T(1.0e-9))
+    phi_safe = max(T(phi), T(1.0e-4))
     p = phi_safe / (phi_safe + mu_safe)
     return NegativeBinomial(phi_safe, p)
 end
 
-function _dic_pmf(dist, D::Int)::Vector{Float64}
+function _dic_pmf(dist, D::Int)
     c = double_interval_censored(
         dist;
         primary_event = Uniform(0.0, 1.0),
         upper = Float64(D + 1),
         interval = 1.0,
     )
-    w = Float64[pdf(c, l + 0.5) for l in 0:D]
+    w = [pdf(c, l + 0.5) for l in 0:D]
     return w ./ sum(w)
 end
 
@@ -974,25 +976,40 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     )
     ll_pois = Float64[]
     ll_nb = Float64[]
-    n_obs_cells = 0
-    for p in pts
-        w = _dic_pmf(Gamma(p.shape, p.scale), D)
-        lp = 0.0
-        lnb = 0.0
-        cnt = 0
+    grads_pois = Vector{Float64}[]
+    grads_nb = Vector{Float64}[]
+    n_obs_cells = sum(min(D, T1 - t) + 1 for t in 1:T1)
+    function _triangle_pois_ll(theta::AbstractVector)
+        lam, sh, sc = theta[1], theta[2], theta[3]
+        w = _dic_pmf(Gamma(sh, sc), D)
+        lp = zero(eltype(theta))
         for t in 1:T1
             max_d = min(D, T1 - t)
             for d in 0:max_d
-                y = obs_n1[d + 1, t]
-                mu = p.lam * w[d + 1]
-                lp += logpdf(Poisson(mu), y)
-                lnb += logpdf(_nb_dist(mu, p.phi), y)
-                cnt += 1
+                lp += logpdf(Poisson(lam * w[d + 1]), obs_n1[d + 1, t])
             end
         end
-        n_obs_cells = cnt
-        push!(ll_pois, lp)
-        push!(ll_nb, lnb)
+        return lp
+    end
+    function _triangle_nb_ll(theta::AbstractVector)
+        lam, sh, sc, phi = theta[1], theta[2], theta[3], theta[4]
+        w = _dic_pmf(Gamma(sh, sc), D)
+        lnb = zero(eltype(theta))
+        for t in 1:T1
+            max_d = min(D, T1 - t)
+            for d in 0:max_d
+                lnb += logpdf(_nb_dist(lam * w[d + 1], phi), obs_n1[d + 1, t])
+            end
+        end
+        return lnb
+    end
+    for p in pts
+        theta_p = Float64[p.lam, p.shape, p.scale]
+        theta_nb = Float64[p.lam, p.shape, p.scale, p.phi]
+        push!(ll_pois, Float64(_triangle_pois_ll(theta_p)))
+        push!(ll_nb, Float64(_triangle_nb_ll(theta_nb)))
+        push!(grads_pois, Float64.(ForwardDiff.gradient(_triangle_pois_ll, theta_p)))
+        push!(grads_nb, Float64.(ForwardDiff.gradient(_triangle_nb_ll, theta_nb)))
     end
 
     return Dict{String, Any}(
@@ -1059,14 +1076,19 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
                     "shape" => p.shape,
                     "scale" => p.scale,
                     "phi_cell" => p.phi,
+                    "grad_param_names" => String["lambda_const", "shape", "scale", "phi_cell"],
+                    "grad_loglik" => grads_nb[i],
+                    "poisson_grad_param_names" => String["lambda_const", "shape", "scale"],
+                    "poisson_grad_loglik" => grads_pois[i],
                 )
-                    for p in pts
+                    for (i, p) in enumerate(pts)
             ],
             "poisson_delta_ll_a_minus_b" => ll_pois[1] - ll_pois[2],
             "poisson_delta_ll_a_minus_c" => ll_pois[1] - ll_pois[3],
             "nb2_cellwise_delta_ll_a_minus_b" => ll_nb[1] - ll_nb[2],
             "nb2_cellwise_delta_ll_a_minus_c" => ll_nb[1] - ll_nb[3],
             "rtol" => 1.0e-4,
+            "grad_rtol" => 1.0e-4,
         ),
     )
 end

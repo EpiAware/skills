@@ -102,31 +102,44 @@
     "convention": "Independent cells n_{t,d} over all observed cells t + d <= T (including zeros), mu_{t,d} = lambda * w_d, NB2 variance = mu + mu^2 / phi. Delta log-likelihood is invariant to additive normalising constants.",
     "dataset": "N1_stationary_overdispersed.csv",
     "formulation_note": "Cell-wise NB2 delta_ll applies to the cell-wise independent NB2 formulation only; NB-total times multinomial or Dirichlet-multinomial models have a different NB delta_ll, while Poisson delta_ll is identical under both cell-wise and total-times-multinomial formulations.",
+    "grad_rtol": 0.0001,
     "n_observed_cells": 525,
     "nb2_cellwise_delta_ll_a_minus_b": -329.278387449,
     "nb2_cellwise_delta_ll_a_minus_c": 399.80123128,
     "points": [
       {
         "delay_family": "Gamma",
+        "grad_loglik": [-1.44944594236, -957.480189329, -401.811685559, -104.000448485],
+        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
         "lambda_const": 80,
         "name": "theta_a",
         "phi_cell": 5,
+        "poisson_grad_loglik": [-6.08683459726, -1451.65618684, -585.668552831],
+        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
         "scale": 2.5,
         "shape": 2
       },
       {
         "delay_family": "Gamma",
+        "grad_loglik": [-3.91552955137, -452.767025834, -162.566841768, -145.740668406],
+        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
         "lambda_const": 120,
         "name": "theta_b",
         "phi_cell": 3,
+        "poisson_grad_loglik": [-17.0110234859, -954.239195792, -223.490801486],
+        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
         "scale": 3,
         "shape": 1.5
       },
       {
         "delay_family": "Gamma",
+        "grad_loglik": [4.51101535466, -1090.35804325, -759.760771259, -68.231715681],
+        "grad_param_names": ["lambda_const", "shape", "scale", "phi_cell"],
         "lambda_const": 60,
         "name": "theta_c",
         "phi_cell": 8,
+        "poisson_grad_loglik": [3.98604298966, -1361.90906182, -967.308214516],
+        "poisson_grad_param_names": ["lambda_const", "shape", "scale"],
         "scale": 1.8,
         "shape": 2.5
       }

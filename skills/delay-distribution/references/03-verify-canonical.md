@@ -26,6 +26,7 @@ Do not open `assets/fixtures/reference/tier2/` until Step 5.
    - Read `assets/fixtures/reference/tier1/<id>.json` for each locked fixture (three off-truth points `theta_a`, `theta_b`, `theta_c` with zero truth).
    - Confirm binding log-likelihood ratios $\Delta\ell_{ab}$ and $\Delta\ell_{ac}$ match within `rtol <= 1e-4` (or `atol <= 1e-3`).
      Confirm absolute log-likelihoods match within `atol <= 1e-4` when normalised, and canonical PMF, CDF, or survival values at `theta_a` match within `atol <= 1e-6` (`1e-4` for coarse quadrature).
+     Optionally, if your delay likelihood exposes gradients, confirm `grad_loglik` at `theta_a`, `theta_b`, and `theta_c` (ordered by `grad_param_names`) matches within `rtol <= 1e-4`.
    - Latent-variable MCMC and explicitly declared discretised approximations skip Tier 1 and record why in `delay-analysis-log.md`.
 3. **Run blind Tier 2 fits and data-dominance check**.
    - Fit the single unmodified delay module to every locked `assets/fixtures/data/<id>.csv` using only observable metadata in `assets/fixtures/data/manifest.json` (remembering to clip `min(s_upper, obs_cutoff)` on `C4`).

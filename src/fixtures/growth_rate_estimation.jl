@@ -19,6 +19,7 @@ using CensoredDistributions: double_interval_censored
 using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
 using Distributions: ContinuousUnivariateDistribution, Gamma, NegativeBinomial,
     logpdf, pdf
+using ForwardDiff: ForwardDiff
 using LinearAlgebra: Symmetric, cholesky, diag, dot, eigen
 using Printf: @sprintf
 using Random: MersenneTwister
@@ -72,10 +73,11 @@ function _nb2_sample(rng::MersenneTwister, mu::Float64, phi::Float64)::Int
     return rand(rng, NegativeBinomial(phi, p))
 end
 
-function _nb2_loglik(y::Vector{Int}, mu::Vector{Float64}, phi::Float64)::Float64
-    ll = 0.0
+function _nb2_loglik(y::Vector{Int}, mu::AbstractVector{<:Real}, phi::Real)
+    T = promote_type(eltype(mu), typeof(phi), Float64)
+    ll = zero(T)
     for i in eachindex(y, mu)
-        m = max(mu[i], 1.0e-10)
+        m = max(T(mu[i]), T(1.0e-10))
         p = phi / (phi + m)
         ll += logpdf(NegativeBinomial(phi, p), y[i])
     end
@@ -92,19 +94,19 @@ function _poisson_loglik(y::Vector{Int}, mu::Vector{Float64})::Float64
 end
 
 function _renewal_forward(
-        R::Vector{Float64},
-        I0::Float64,
+        R::AbstractVector{<:Real},
+        I0::Real,
         gi::Vector{Float64},
         w::Vector{Float64},
         completeness::Vector{Float64},
     )
     h_len = max(length(gi), length(w) - 1)
     ren = Recurrence(gi)
-    r0 = Float64(_CR.growth(ren, R[1]).rate)
-    seed_hist = Float64.(_CR.exponential_history(I0, r0, h_len))
-    I_t = Float64.(ren(R; history = seed_hist))
-    mu_t = Float64.(Convolution(w)(I_t; history = seed_hist)) .* completeness
-    r_t = Float64[log(I_t[t] / I_t[t - 1]) for t in 2:length(I_t)]
+    r0 = _CR.growth(ren, R[1]).rate
+    seed_hist = _CR.exponential_history(I0, r0, h_len)
+    I_t = ren(R; history = seed_hist)
+    mu_t = Convolution(w)(I_t; history = seed_hist) .* completeness
+    r_t = [log(I_t[t] / I_t[t - 1]) for t in 2:length(I_t)]
     return (; I_t, mu_t, r_t, seed_hist, r0)
 end
 
@@ -610,6 +612,23 @@ function _build_tier1()::Dict{String, Any}
     toy_R = [1.3, 1.3, 1.3, 0.9, 0.9, 0.9]
     toy_F = Float64.(Convolution(toy_w)'(ones(length(toy_R))))
     toy_fwd = _renewal_forward(toy_R, 20.0, toy_pmf, toy_w, toy_F)
+    toy_ren_y = [21, 24, 26, 23, 19, 11]
+    toy_ren_phi = 6.0
+    T_toy = length(toy_R)
+    function _toy_renewal_ll(theta::AbstractVector)
+        fwd = _renewal_forward(
+            @view(theta[1:T_toy]),
+            theta[T_toy + 1],
+            toy_pmf,
+            toy_w,
+            toy_F,
+        )
+        return _nb2_loglik(toy_ren_y, fwd.mu_t, theta[T_toy + 2])
+    end
+    toy_ren_theta0 = vcat(toy_R, [20.0, toy_ren_phi])
+    toy_ren_ll = Float64(_toy_renewal_ll(toy_ren_theta0))
+    toy_ren_grad = Float64.(ForwardDiff.gradient(_toy_renewal_ll, toy_ren_theta0))
+    toy_grad_names = vcat(["R_t[$t]" for t in 1:T_toy], ["I0", "phi"])
 
     toy_y = [18, 25, 34, 42]
     toy_mu_a = [20.0, 24.0, 30.0, 38.0]
@@ -632,6 +651,12 @@ function _build_tier1()::Dict{String, Any}
             "latent_I_t" => _round6.(toy_fwd.I_t),
             "expected_mu_t" => _round6.(toy_fwd.mu_t),
             "exact_r_t" => _round6.(toy_fwd.r_t),
+            "toy_y" => toy_ren_y,
+            "toy_phi" => toy_ren_phi,
+            "toy_loglik" => _round6(toy_ren_ll),
+            "grad_param_names" => toy_grad_names,
+            "grad_loglik" => _round6.(toy_ren_grad),
+            "grad_rtol" => 1.0e-4,
         ),
         "doubling_time_toy" => Dict{String, Any}(
             "r" => 0.1,
