@@ -1,0 +1,9 @@
+scenario_id,r_est,r_se
+S1_decline,-0.1000,0.0150
+S2_mild_decline,-0.0500,0.0120
+S3_flat_zero,0.0000,0.0100
+S4_slow_growth,0.0400,0.0100
+S5_moderate_growth,0.0800,0.0120
+S6_fast_growth,0.1200,0.0150
+S7_rapid_growth,0.1600,0.0180
+S8_surge,0.2000,0.0200

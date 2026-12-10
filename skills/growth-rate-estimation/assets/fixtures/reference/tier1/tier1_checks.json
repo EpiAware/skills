@@ -1,0 +1,28 @@
+{
+  "discrete_wallinga_lipsitch_toy": {
+    "R_at_r_neg_005": 0.87947,
+    "R_at_r_pos_010": 1.28566,
+    "R_at_r_zero": 1.0,
+    "lag1_pmf": [
+      0.1,
+      0.4,
+      0.35,
+      0.15
+    ]
+  },
+  "doubling_time_toy": {
+    "doubling_days_at_r_010": 6.931472,
+    "r": 0.1
+  },
+  "nb2_likelihood_delta_toy": {
+    "delta_loglik_b_minus_a": 0.064726,
+    "phi": 6.0,
+    "y": [
+      18,
+      25,
+      34,
+      42
+    ]
+  },
+  "purpose": "Off-truth deterministic MGF, doubling-time, and NB2 checks for Stage 3 Tier 1"
+}

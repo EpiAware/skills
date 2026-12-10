@@ -10,6 +10,7 @@ Each domain generator lives in its own submodule included by `EpiAwareSkills`.
 | :--- | :--- | :--- |
 | `linelist-data-audit` | `src/fixtures/linelist_data_audit.jl` | `EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures` |
 | `delay-distribution` | `src/fixtures/delay_distribution.jl` | `EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures` |
+| `growth-rate-estimation` | `src/fixtures/growth_rate_estimation.jl` | `EpiAwareSkills.GrowthRateEstimationFixtures.generate_growth_rate_fixtures` |
 | `rt-estimation` | `src/fixtures/rt_estimation.jl` | `EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures` |
 | `nowcasting` | `src/fixtures/nowcasting.jl` | `EpiAwareSkills.NowcastingFixtures.generate_nowcasting_fixtures` |
 | `epidemic-forecasting` | `src/fixtures/epidemic_forecasting.jl` | `EpiAwareSkills.EpidemicForecastingFixtures.generate_epidemic_forecasting_fixtures` |
@@ -51,6 +52,8 @@ EpiAwareSkills.LinelistDataAuditFixtures
 EpiAwareSkills.LinelistDataAuditFixtures.generate_linelist_data_audit_fixtures
 EpiAwareSkills.DelayDistributionFixtures
 EpiAwareSkills.DelayDistributionFixtures.generate_delay_fixtures
+EpiAwareSkills.GrowthRateEstimationFixtures
+EpiAwareSkills.GrowthRateEstimationFixtures.generate_growth_rate_fixtures
 EpiAwareSkills.RtEstimationFixtures
 EpiAwareSkills.RtEstimationFixtures.generate_rt_fixtures
 EpiAwareSkills.NowcastingFixtures

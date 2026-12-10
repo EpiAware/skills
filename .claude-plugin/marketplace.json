@@ -24,6 +24,7 @@
         "./skills/epiaware-packages",
         "./skills/epidemic-forecasting",
         "./skills/forecast-evaluation",
+        "./skills/growth-rate-estimation",
         "./skills/julia-workflow",
         "./skills/linelist-data-audit",
         "./skills/modelling-workflow",
@@ -105,6 +106,21 @@
       "strict": false,
       "skills": [
         "./skills/forecast-evaluation"
+      ],
+      "category": "research"
+    },
+    {
+      "name": "growth-rate-estimation",
+      "version": "0.1.0",
+      "description": "Estimate time-varying epidemic growth rates r(t), doubling or halving times, and discrete Wallinga-Lipsitch reproduction numbers R(t) from incidence count series across any language or smoothing method, handling overdispersion and real-time right truncation.",
+      "author": {
+        "name": "EpiAware",
+        "url": "https://epiaware.org"
+      },
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/growth-rate-estimation"
       ],
       "category": "research"
     },

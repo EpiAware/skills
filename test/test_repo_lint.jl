@@ -99,6 +99,7 @@ end
 
     for (submod, fn) in (
             (:LinelistDataAuditFixtures, :generate_linelist_data_audit_fixtures),
+            (:GrowthRateEstimationFixtures, :generate_growth_rate_fixtures),
             (:DelayDistributionFixtures, :generate_delay_fixtures),
             (:RtEstimationFixtures, :generate_rt_fixtures),
             (:NowcastingFixtures, :generate_nowcasting_fixtures),

@@ -12,6 +12,7 @@
         [
             "linelist-data-audit",
             "modelling-workflow",
+            "growth-rate-estimation",
             "delay-distribution",
             "rt-estimation",
             "nowcasting",
