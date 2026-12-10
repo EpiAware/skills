@@ -14,6 +14,7 @@ Never read files under `assets/fixtures/reference/tier2/` until after running yo
 - Verify that your discrete Wallinga and Lipsitch function returns `1.0` at `r = 0`, matches the toy PMF values at `r = 0.10` and `r = -0.05`, and uses 1-indexed lags (`l = 1..L`).
 - Verify that your doubling-time helper matches `ln(2) / 0.10` and handles intervals spanning zero cleanly without returning broken intervals across `+-Inf`.
 - Verify that your NB2 log-likelihood difference matches the Tier 1 toy delta to numerical tolerance.
+- Verify that your renewal-to-growth transform matches `renewal_growth_operator_toy` exact `r_t = log(I_t / I_{t-1})` values if deriving `r(t)` from a latent renewal model.
 
 ## 3. Tier 2 Canonical Fixtures
 
@@ -22,6 +23,7 @@ Never read files under `assets/fixtures/reference/tier2/` until after running yo
   - `G2_realtime_truncated_growth.csv` (real-time cutoff) checks completeness-adjusted recovery of positive recent growth against right-truncation collapse.
   - `G3_wallinga_lipsitch_conversion.csv` and `G3_gi_pmf.csv` (when converting `r` to `R`) check exact discrete MGF inversion against continuous Gamma, serial-interval substitution, and lag-0 controls.
 - Fit your estimator blindly to each selected CSV, record your estimates in `growth-rate-analysis-log.md`, and then compare against the matching JSON in `assets/fixtures/reference/tier2/`.
+- Both direct NB2 smoothers and renewal-derived estimators using the discrete PMFs in `data/manifest.json` are benchmarked in `reference/tier2/`.
 - Confirm your estimator stays inside `acceptance_bands` and clearly outperforms the documented negative controls.
 
 ## 4. Stage 3 Exit Gate

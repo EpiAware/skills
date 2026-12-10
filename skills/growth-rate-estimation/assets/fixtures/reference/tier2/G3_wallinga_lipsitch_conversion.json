@@ -23,13 +23,13 @@
       "scenario_id": "S2_mild_decline"
     },
     {
-      "R_continuous_gamma": 1.0,
+      "R_continuous_gamma": 1,
       "R_discrete_ci95_hi": 1.150827,
       "R_discrete_ci95_lo": 0.867163,
-      "R_discrete_gi": 1.0,
-      "R_lag0_shifted": 1.0,
-      "R_si_substitution": 1.0,
-      "r_est": 0.0,
+      "R_discrete_gi": 1,
+      "R_lag0_shifted": 1,
+      "R_si_substitution": 1,
+      "r_est": 0,
       "r_se": 0.01,
       "scenario_id": "S3_flat_zero"
     },

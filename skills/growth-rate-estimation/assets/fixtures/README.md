@@ -4,12 +4,12 @@ These static CSV and JSON files provide deterministic, language-neutral verifica
 
 ## File Layout
 
-- `data/manifest.json`: observable metadata, indexing conventions, and fixture triggers (zero ground truth).
+- `data/manifest.json`: observable metadata, indexing conventions, discrete generation-interval and delay PMFs, and fixture triggers (zero ground truth).
 - `data/G1_overdispersed_changing_growth.csv`: mandatory baseline with smoothly changing $r(t)$ across zero and Negative Binomial overdispersion.
 - `data/G2_realtime_truncated_growth.csv`: ongoing positive growth observed at a real-time cutoff with known reporting completeness `completeness_F`.
 - `data/G3_wallinga_lipsitch_conversion.csv` and `data/G3_gi_pmf.csv`: growth-rate scenarios (`r_est, r_se`) paired with a lag-1-first discrete generation-interval PMF (`gi_pmf`) and wider-variance serial-interval comparator (`si_pmf`).
-- `reference/tier1/tier1_checks.json`: off-truth discrete Wallinga–Lipsitch MGF, doubling-time, and NB2 $\Delta\ell$ checks.
-- `reference/tier2/*.json`: held-out truth trajectories, calibrated benchmarks, and negative-control failure signatures (inspect only after blind commit).
+- `reference/tier1/tier1_checks.json`: off-truth renewal growth operator, discrete Wallinga–Lipsitch MGF, doubling-time, and NB2 $\Delta\ell$ checks.
+- `reference/tier2/*.json`: held-out truth trajectories, calibrated NB2 smoother and renewal-derived benchmarks, and negative-control failure signatures (inspect only after blind commit).
 - `SHA256SUMS`: SHA-256 checksums for all fixture files (`shasum -a 256 -c SHA256SUMS`).
 
 ## Verification Rules

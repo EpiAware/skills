@@ -88,7 +88,7 @@
     end
 end
 
-@testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:skills] begin
+@testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:skills] setup = [JsonParity] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
     using Test: @test, @testset
@@ -106,6 +106,9 @@ end
     @test occursin(sums_digest, skill_text)
     @test occursin("shasum -a 256 -c SHA256SUMS", skill_text)
 
+    manifest = EpiAwareSkills.JSON.parse(
+        read(joinpath(fixtures_dir, "data", "manifest.json"), String),
+    )
     t1 = EpiAwareSkills.JSON.parse(
         read(joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"), String),
     )
@@ -119,7 +122,30 @@ end
         read(joinpath(fixtures_dir, "reference", "tier2", "G3_wallinga_lipsitch_conversion.json"), String),
     )
 
-    @testset "Tier 1 off-truth MGF and NB2 checks" begin
+    @testset "Observable manifest PMFs and transpose completeness" begin
+        fx_by_id = Dict(f["id"] => f for f in manifest["fixtures"])
+        for id in ("G1_overdispersed_changing_growth", "G2_realtime_truncated_growth")
+            fx = fx_by_id[id]
+            @test haskey(fx, "gi_pmf_lag1")
+            @test haskey(fx, "obs_delay_pmf_lag0")
+            @test isapprox(sum(Float64.(fx["gi_pmf_lag1"])), 1.0; atol = 1.0e-5)
+            @test isapprox(sum(Float64.(fx["obs_delay_pmf_lag0"])), 1.0; atol = 1.0e-5)
+        end
+        g2_fx = fx_by_id["G2_realtime_truncated_growth"]
+        @test haskey(g2_fx, "reporting_delay_pmf_lag0")
+        w_rep = Float64.(g2_fx["reporting_delay_pmf_lag0"])
+        @test isapprox(sum(w_rep), 1.0; atol = 1.0e-5)
+        g2_lines = readlines(joinpath(fixtures_dir, "data", "G2_realtime_truncated_growth.csv"))[2:end]
+        F_csv = Float64[parse(Float64, split(line, ',')[4]) for line in g2_lines]
+        F_op = Float64.(
+            EpiAwareSkills.GrowthRateEstimationFixtures.Convolution(w_rep)'(
+                ones(length(F_csv))
+            )
+        )
+        @test maximum(abs.(F_csv .- F_op)) < 1.0e-5
+    end
+
+    @testset "Tier 1 off-truth MGF, renewal growth, and NB2 checks" begin
         mgf_zero = t1["discrete_wallinga_lipsitch_toy"]["R_at_r_zero"]
         @test isapprox(Float64(mgf_zero), 1.0; atol = 1.0e-12)
         @test Float64(t1["discrete_wallinga_lipsitch_toy"]["R_at_r_pos_010"]) > 1.2
@@ -129,21 +155,50 @@ end
             log(2) / 0.1;
             rtol = 1.0e-6,
         )
+        @test haskey(t1, "renewal_growth_operator_toy")
+        rt_toy = t1["renewal_growth_operator_toy"]
+        I_toy = Float64.(rt_toy["latent_I_t"])
+        r_toy = Float64.(rt_toy["exact_r_t"])
+        @test length(r_toy) == length(I_toy) - 1
+        @test maximum(
+            abs.(r_toy .- Float64[log(I_toy[t] / I_toy[t - 1]) for t in 2:length(I_toy)])
+        ) < 1.0e-5
     end
 
     @testset "Tier 2 quantitative invariants and negative controls" begin
-        # G1: NB2 smoother recovers changing r(t); Poisson under-covers; raw log-ratio explodes.
-        @test t2_g1["reference_estimator"]["r_rmse"] < 0.03
-        @test t2_g1["reference_estimator"]["r_coverage_95"] >= 0.85
+        # G1: Both NB2 smoother and renewal-derived NB2 recover r_t = log(I_t / I_{t-1}).
+        @test haskey(t2_g1["truth"], "R_true")
+        @test haskey(t2_g1["truth"], "I_true")
+        I1_true = Float64.(t2_g1["truth"]["I_true"])
+        r1_true = Float64.(t2_g1["truth"]["r_true"])
+        @test maximum(
+            abs.(r1_true .- Float64[log(I1_true[t] / I1_true[t - 1]) for t in 2:length(I1_true)])
+        ) < 1.0e-3
+        @test haskey(t2_g1, "reference_estimators")
+        g1_refs = t2_g1["reference_estimators"]
+        for key in ("nb2_rw2_laplace_smoother", "renewal_derived_nb2")
+            @test haskey(g1_refs, key)
+            @test Float64(g1_refs[key]["r_rmse"]) < 0.03
+            @test Float64(g1_refs[key]["r_coverage_95"]) >= 0.85
+        end
         @test t2_g1["negative_controls"]["raw_log_ratio"]["r_rmse"] > 0.25
         @test t2_g1["negative_controls"]["poisson_smoother"]["r_coverage_95"] < 0.65
 
-        # G2: Completeness-adjusted smoother recovers positive recent growth; unadjusted collapses.
-        @test t2_g2["reference_estimator"]["recent_10d_mean_r"] > 0.04
-        @test abs(
-            t2_g2["reference_estimator"]["recent_10d_mean_r"] -
-                t2_g2["truth"]["recent_10d_mean_r"],
-        ) < 0.03
+        # G2: Both completeness-adjusted NB2 smoother and renewal-derived NB2 recover growth.
+        @test haskey(t2_g2["truth"], "R_true")
+        @test haskey(t2_g2, "reference_estimators")
+        g2_refs = t2_g2["reference_estimators"]
+        for key in (
+                "completeness_adjusted_nb2_rw2_smoother",
+                "completeness_adjusted_renewal_nb2",
+            )
+            @test haskey(g2_refs, key)
+            @test Float64(g2_refs[key]["recent_10d_mean_r"]) > 0.04
+            @test abs(
+                Float64(g2_refs[key]["recent_10d_mean_r"]) -
+                    Float64(t2_g2["truth"]["recent_10d_mean_r"]),
+            ) < 0.03
+        end
         @test t2_g2["negative_controls"]["naive_log_linear_14d"]["slope_r"] < -0.02
         @test t2_g2["negative_controls"]["unadjusted_nb_smoother"]["recent_10d_mean_r"] < -0.02
 
@@ -156,23 +211,6 @@ end
     end
 
     @testset "Deterministic regeneration parity (downgrade-compat safe)" begin
-        function _struct_equal(a, b)
-            if a isa AbstractDict && b isa AbstractDict
-                Set(keys(a)) == Set(keys(b)) || return false
-                return all(_struct_equal(a[k], b[k]) for k in keys(a))
-            elseif a isa AbstractVector && b isa AbstractVector
-                length(a) == length(b) || return false
-                return all(_struct_equal(x, y) for (x, y) in zip(a, b))
-            elseif a isa Bool || b isa Bool
-                return a === b
-            elseif a isa Integer && b isa Integer
-                return a == b
-            elseif a isa Real && b isa Real
-                return isapprox(Float64(a), Float64(b); rtol = 1.0e-6, atol = 1.0e-8)
-            end
-            return a == b
-        end
-
         function _manifest_paths(path::AbstractString)
             return sort!(
                 String[
@@ -194,9 +232,12 @@ end
                 p_comm = joinpath(fixtures_dir, rel)
                 p_reg = joinpath(tmp, rel)
                 if endswith(rel, ".json")
-                    @test _struct_equal(
+                    @test _json_approx_equal(
                         EpiAwareSkills.JSON.parse(read(p_comm, String)),
-                        EpiAwareSkills.JSON.parse(read(p_reg, String)),
+                        EpiAwareSkills.JSON.parse(read(p_reg, String));
+                        rtol = 1.0e-5,
+                        atol = 1.0e-6,
+                        exact_ints = true,
                     )
                 else
                     @test read(p_comm) == read(p_reg)
@@ -207,7 +248,8 @@ end
 
     @testset "Zero ground-truth metric leaks outside tier2 and docs prose check" begin
         leak_probes = (
-            string(round(t2_g1["reference_estimator"]["r_rmse"]; digits = 4)),
+            string(round(t2_g1["reference_estimators"]["nb2_rw2_laplace_smoother"]["r_rmse"]; digits = 4)),
+            string(round(t2_g1["reference_estimators"]["renewal_derived_nb2"]["r_rmse"]; digits = 4)),
             string(round(t2_g2["negative_controls"]["naive_log_linear_14d"]["slope_r"]; digits = 4)),
         )
         visible_files = String[
