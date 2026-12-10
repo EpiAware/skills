@@ -4,7 +4,7 @@
 
 Verify that `nowcast-analysis-log.md` contains a completed Stage 1 audit.
 Ask the user which language, tool, and modelling paradigm they want to use before writing model code.
-Read [epiaware-tools.md](epiaware-tools.md) only if the user asks for tool options or selects EpiAware Julia packages.
+If the user chooses EpiAware Julia packages to implement this model, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Steps
 

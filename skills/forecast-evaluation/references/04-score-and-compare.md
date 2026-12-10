@@ -40,6 +40,7 @@ Confirm Stage 3 passed all `E0`–`E3` and property checks in `evaluation-analys
 6. **Check algorithmic and statistical scaling (no wall-clock benchmarks).**
    Pairwise `es` and `crps` scale $O(m^2)$ per target (sorted univariate EDF `crps` scales $O(m \log m)$), and `vs` scales $O(d^2 m)$ across joint dimension `d`.
    State explicitly whether `d` covers per-location horizons (`d = H`) alongside a joint multi-location vector (`d = S` or `S * H`), and flag sparse strata by reporting `n`.
+   If the user agrees to an optional implementation cross-check on real data, compare scores against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Exit Gate
 

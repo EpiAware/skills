@@ -1,6 +1,14 @@
-# [Optional Julia and Contributing Skills](@id skill-tooling)
+# [Optional Julia, Package, and Contributing Skills](@id skill-tooling)
 
-Two optional skills support Julia users and `EpiAware` package contributors without intruding on tool-neutral modelling workflows.
+Three optional skills support EpiAware package users, Julia setups, and package contributors without intruding on tool-neutral modelling workflows.
+
+## `epiaware-packages`
+
+The `epiaware-packages` skill routes opt-in EpiAware Julia users to the right package and live documentation without mirroring API tables.
+
+- Uses a compact ten-row routing table in `SKILL.md` paired with ten short per-package cards under `references/` so agents load only the 1 or 2 packages needed.
+- Enforces a three-step live-lookup rule: fetch `<site>/stable/llms.txt` (when available) or the `stable/` docs page, run `Pkg.status()`, and inspect `@doc` or `names(Pkg)`.
+- Flags post-split package boundaries, weakdep extension triggers, `DistributionsInference.jl` `public` bindings (nothing exported), and the `epiaware.org/ScoringRules.jl/stable/` project-path URL.
 
 ## `julia-workflow`
 

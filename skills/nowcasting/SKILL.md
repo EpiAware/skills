@@ -25,7 +25,6 @@ Read only one reference file at a time.
 - Reporting-triangle pitfalls: [references/nowcasting-pitfalls.md](references/nowcasting-pitfalls.md) (read during Stages 1 and 2)
 - Auditable checklist: [references/nowcasting-checklist.md](references/nowcasting-checklist.md) (read during Stages 1 and 5)
 - Upstream and downstream handoffs: [references/handoff-contracts.md](references/handoff-contracts.md) (read during Stages 1, 4, and 5)
-- Optional EpiAware Julia packages: [references/epiaware-tools.md](references/epiaware-tools.md) (read only if the user asks for tool options or chooses EpiAware)
 
 ## Fast-Entry Rule
 

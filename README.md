@@ -17,9 +17,10 @@ Method- and tool-neutral agent skills for infectious disease modelling, backed b
 
 ## Getting started
 
-Pick and install only the skills you need (`delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, `julia-workflow`, or `epiaware-contributing`), or install the full `epiaware-skills` bundle.
+Pick and install only the skills you need (`delay-distribution`, `rt-estimation`, `nowcasting`, `forecast-evaluation`, `epiaware-packages`, `julia-workflow`, or `epiaware-contributing`), or install the full `epiaware-skills` bundle.
 
 In Claude Code, add the marketplace once and install individual skills or the full bundle.
+Install either the bundle or individual skills, not both.
 
 ```bash
 claude plugin marketplace add EpiAware/skills
@@ -28,7 +29,7 @@ claude plugin marketplace add EpiAware/skills
 claude plugin install delay-distribution@epiaware-skills
 claude plugin install rt-estimation@epiaware-skills
 
-# Or install all six skills together
+# Or install all seven skills together
 claude plugin install epiaware-skills@epiaware-skills
 ```
 

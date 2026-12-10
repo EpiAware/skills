@@ -34,6 +34,7 @@ Consult [modelling-pitfalls.md](modelling-pitfalls.md) when diagnosing tail inst
 5. **Compare candidate families**.
    - Compare models using LOO-CV / WAIC (Bayesian) or AIC / BIC (frequentist) alongside the visual PPCs.
    - Where pointwise log-likelihoods are unavailable or obstructed in a complex joint model, state this openly and rely on observed-scale visual PPCs and held-out predictive checks rather than forcing invalid information criteria.
+   - If the user agrees to an optional implementation cross-check on real data, compare results against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Stop Rules
 

@@ -13,7 +13,7 @@ Read [bias-decision-tree.md](bias-decision-tree.md) when classifying censoring, 
 ## Entry Gate
 
 - Confirm the user's scientific question, target delay (incubation period, serial interval, onset-to-hospitalisation, or onset-to-report), and preferred language or toolchain.
-  Do not suggest tools unless asked, and load [epiaware-tools.md](epiaware-tools.md) only if requested.
+  Do not suggest tools unless asked, and load `epiaware-packages` only if the user opts into EpiAware Julia packages.
 
 ## Steps
 

@@ -9,6 +9,7 @@ next: references/03-verify-canonical.md
 
 Inspect predictive plots across scales, vintages, and facets before computing summary score tables.
 Read [references/visualisation-checklist.md](visualisation-checklist.md) for concrete plot specifications.
+If the user chooses EpiAware Julia packages for scoring or plotting helpers, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Entry Gate
 

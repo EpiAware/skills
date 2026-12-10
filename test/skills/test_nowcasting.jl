@@ -37,7 +37,6 @@
             "references/nowcasting-checklist.md",
             "references/nowcasting-pitfalls.md",
             "references/handoff-contracts.md",
-            "references/epiaware-tools.md",
         ]
     )
 
@@ -66,15 +65,14 @@
         @test length(readlines(stage_path)) <= 80
     end
 
-    # Opt-in epiaware-tools.md lists EpiAware Julia packages only.
-    tools_text = read(joinpath(refs_dir, "epiaware-tools.md"), String)
-    @test occursin("ComposableRecurrences.jl", tools_text)
-    @test occursin("CensoredDistributions.jl", tools_text)
-    @test occursin("ScoringRules.jl", tools_text)
-    @test occursin("julia-workflow", tools_text)
-    @test !occursin("scoringutils", lowercase(tools_text))
-    @test !occursin("baselinenowcast", lowercase(tools_text))
-    @test !occursin("epinowcast", lowercase(tools_text))
+    # Opt-in EpiAware routing points to standalone epiaware-packages skill.
+    @test !isfile(joinpath(refs_dir, "epiaware-tools.md"))
+    @test occursin(
+        "epiaware-packages", read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
+    )
+    @test occursin(
+        "epiaware-packages", read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String)
+    )
 
     for (r, _, files) in walkdir(skill_dir)
         if r != skill_dir

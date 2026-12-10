@@ -25,4 +25,4 @@ The workflow follows Charniga et al. (2024, *PLOS Comput Biol* 20(10):e1012520, 
 
 ## Optional EpiAware Packages
 
-When a user opts into EpiAware Julia tools, `references/epiaware-tools.md` signposts `CensoredDistributions.jl`, `ComposedDistributions.jl`, `ConvolvedDistributions.jl`, `ModifiedDistributions.jl`, `LoweredDistributions.jl`, `DistributionsInference.jl`, and `julia-workflow`.
+When a user opts into EpiAware Julia tools for implementation or an optional cross-check, Stages 2 and 4 point to the standalone `epiaware-packages` skill (see [Optional Julia, Package, and Contributing Skills](@ref skill-tooling)).

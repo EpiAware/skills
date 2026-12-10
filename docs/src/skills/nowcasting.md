@@ -23,4 +23,4 @@ The workflow separates reference-date incidence dynamics from reporting-delay pr
 
 ## Optional EpiAware Packages
 
-When a user opts into EpiAware Julia tools, `references/epiaware-tools.md` signposts `ComposableRecurrences.jl`, `CensoredDistributions.jl`, `ComposableTuringIDModels.jl`, `ScoringRules.jl`, and `julia-workflow`.
+When a user opts into EpiAware Julia tools for implementation or an optional cross-check, Stages 2 and 4 point to the standalone `epiaware-packages` skill (see [Optional Julia, Package, and Contributing Skills](@ref skill-tooling)).

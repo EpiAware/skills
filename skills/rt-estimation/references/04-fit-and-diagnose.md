@@ -38,6 +38,7 @@ Do not fit the real dataset until canonical fixture verification and fresh-seed 
    - *Smoothness sensitivity*: compare at least one alternative smoothness strength or prior family to confirm key transitions and $P(R_t > 1)$ conclusions are not artefacts of over-smoothing.
 6. **Hand off forecast evaluation if projecting forward**.
    If the model generates multi-horizon case forecasts beyond $T$, invoke the standalone `forecast-evaluation` skill for multi-scale visual criticism, multivariate trajectory scoring (`es`/`vs`), and collective relative scores.
+   If the user agrees to an optional implementation cross-check on real data, compare results against an EpiAware Julia implementation via the `epiaware-packages` skill (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Stop or Loop Rules
 
