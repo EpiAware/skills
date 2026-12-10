@@ -7,7 +7,7 @@ Client installation commands for Claude Code, `agentskills.io`, and Antigravity 
 
 - Run an end-to-end delay-to-reproduction-number analysis in [Walkthrough: Delay Estimation to Rt Handoff](@ref tutorial-delay-to-rt).
 - Run a right-truncated nowcast and scoring workflow in [Walkthrough: Nowcasting to Forecast Evaluation](@ref tutorial-nowcast-to-evaluation).
-- Browse all thirteen shipped skills and cross-skill handoffs in the [Skills overview](@ref skills-overview).
+- Browse all thirteen shipped skills and cross-skill handoffs in the [Skills catalogue](@ref skills-overview).
 
 ## How a Domain Skill Runs
 
@@ -21,7 +21,7 @@ Each domain skill runs through five sequential stages gated by a markdown analys
 
 ## Where to Go Next
 
-- Inspect the canonical test suites in [Fixtures and known-good solutions](@ref fixtures-overview).
+- Inspect the two-tier protocol and anti-reward-hacking controls in [Verification architecture](@ref fixtures-overview) and the [Fixture catalogue](@ref fixtures-catalogue).
 - Read the Julia linting and fixture-generator interface in the [Public API](@ref public-api).
 - Follow repository setup, testing, and authoring rules in the [Developer overview](@ref developer-overview).
 - Report bugs or suggest improvements on [GitHub](https://github.com/EpiAware/skills).

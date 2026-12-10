@@ -33,7 +33,7 @@ julia --project=test -e 'using TestItemRunner; @run_package_tests filter = ti ->
 
 ## Add a new skill
 
-Scaffold a new domain skill, test stub, and docs page from the template, then regenerate `.claude-plugin/marketplace.json`.
+Scaffold a new domain skill and test stub from the template, then regenerate `.claude-plugin/marketplace.json`.
 
 ```sh
 julia --project=. -e 'using EpiAwareSkills; scaffold_skill("my-domain"); sync_skill_manifests()'
@@ -41,7 +41,13 @@ julia --project=. -e 'using EpiAwareSkills; scaffold_skill("my-domain"); sync_sk
 
 Pass `kind = :tooling` for lightweight workflow skills.
 After rebasing onto `main`, run `julia --project=. -e 'using EpiAwareSkills; sync_skill_manifests()'` to regenerate `.claude-plugin/marketplace.json` deterministically.
-Register the new docs page under `PACKAGE_SECTIONS` in `docs/docs_config.jl` when adding a documentation entry.
+Add one catalogue row linking `skills/<name>/SKILL.md` to `docs/src/skills/index.md` so the documentation stays in sync with shipped skills.
+
+## [Regenerate and calibrate fixtures](@id developer-fixtures)
+
+Deterministic fixture generators live under `src/fixtures/` (with public helpers documented in [Public API](@ref public-api)), and each generator updates `SHA256SUMS` via [`write_sha256sums`](@ref).
+When updating a generator or rotating seeds, re-run the generator (or `dev/rotate_seeds.jl`), update the pinned `SHA256SUMS` digest in that skill's `SKILL.md`, format with Runic, and run `task test` before committing.
+Non-CI Bayesian and multi-seed calibration scripts live under `dev/calibration/` (`delay_distribution.jl`, `nowcasting.jl`, and `rt_estimation.jl`) using `dev/calibration/Project.toml` and do not run during `Pkg.test()`.
 
 ## Format and pre-commit
 

@@ -439,47 +439,15 @@ function _render_skill_test_stub(name::String, slug::String)::String
     """
 end
 
-function _render_skill_doc_page(name::String, title::String, kind::Symbol)::String
-    domain_phrase = lowercase(title)
-    if kind === :tooling
-        return """
-        # [$title](@id skill-$name)
-
-        The `$name` skill provides focused guidance for $domain_phrase tasks in the EpiAware ecosystem.
-        It stays opt-in and points to canonical upstream documentation rather than mirroring API tables.
-        """
-    end
-    return """
-    # [$title](@id skill-$name)
-
-    The `$name` skill guides method- and tool-neutral $domain_phrase modelling across data auditing, verification, diagnostics, and reporting.
-    It keeps estimand definitions and verification checks consistent across languages and inference tools.
-
-    ## Methodological Grounding
-
-    The workflow follows the five-stage progressive-disclosure template from data audit to honest checklist reporting.
-
-    - **Stage 1 (Scope and data audit)** defines the target estimand, data resolution, and active bias regime.
-    - **Stage 2 (Specification and scaling)** separates process and observation models, checks scaling, and lists required fixtures.
-    - **Stage 3 (Canonical verification)** runs Tier 1 deterministic checks and commit-before-reveal Tier 2 recovery checks.
-    - **Stage 4 (Fitting and criticism)** runs prior-predictive checks, convergence diagnostics, and observed-scale PPCs.
-    - **Stage 5 (Reporting and handoff)** completes the honest checklist and exports downstream handoff artefacts.
-
-    ## Optional EpiAware Packages
-
-    When a user opts into EpiAware Julia tools for implementation or cross-checking, Stages 2 and 4 point to the standalone `epiaware-packages` skill (see [Optional Julia, Package, and Contributing Skills](@ref skill-tooling)).
-    """
-end
-
 """
     scaffold_skill(name::AbstractString; kind::Symbol = :domain, root::AbstractString = pkgdir(EpiAwareSkills), description::Union{Nothing, AbstractString} = nothing, force::Bool = false)
 
 Create a new skill skeleton under `skills/<name>/` (with `SKILL.md` and
-`references/`), a `@testitem` stub at `test/skills/test_<slug>.jl`, and a
-documentation page at `docs/src/skills/<name>.md`.
+`references/`) and a `@testitem` stub at `test/skills/test_<slug>.jl`.
 
 Run [`sync_skill_manifests`](@ref) afterwards to regenerate
-`.claude-plugin/marketplace.json` deterministically.
+`.claude-plugin/marketplace.json` deterministically, and add a row to
+`docs/src/skills/index.md`.
 
 # Arguments
 - `name::AbstractString`: Lowercase kebab-case skill name (up to 64 characters, e.g. `"serology-analysis"`).
@@ -567,13 +535,6 @@ function scaffold_skill(
     if !isfile(test_path) || force
         write(test_path, _render_skill_test_stub(skill, slug))
         push!(created, test_path)
-    end
-
-    doc_path = joinpath(root, "docs", "src", "skills", "$skill.md")
-    mkpath(dirname(doc_path))
-    if !isfile(doc_path) || force
-        write(doc_path, _render_skill_doc_page(skill, title, kind))
-        push!(created, doc_path)
     end
 
     return (skill = skill, kind = kind, created = created)

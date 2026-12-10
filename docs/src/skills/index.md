@@ -1,43 +1,47 @@
-# [Skills Overview](@id skills-overview)
+# [Skills Catalogue](@id skills-overview)
 
-`EpiAware/skills` ships focused skills covering end-to-end real-time epidemiological analysis plus optional EpiAware and Julia tooling.
-Every core modelling skill stays neutral across programming languages, packages, and inference methods.
+This page lists every shipped skill in `EpiAware/skills` with a direct link to its source `SKILL.md` so documentation never drifts from the installed skill routers.
+Installation commands live on the [home page](../index.md), and the static verification protocol is explained in [Verification architecture](@ref fixtures-overview).
 
-## Skill Catalogue
+## Modelling and Orchestrator Skills
 
-| Skill | Role | Literature grounding | Static fixtures |
+Every modelling skill is neutral across programming languages, packages, and inference methods, with zero Julia or Python runtime requirement for skill users.
+
+| Skill | Purpose | Literature grounding | Fixtures |
 | :--- | :--- | :--- | :--- |
-| `modelling-workflow` | Orchestrate multi-source compositional modelling | Abbott et al. (2026), Gelman et al. (2020) | None (orchestrator) |
-| `linelist-data-audit` | Audit, clean, and de-identify raw linelists | Abbott et al. (2026), Badker et al. (2021), Charniga et al. (2024) | `L1`–`L3` |
-| `delay-distribution` | Estimate and report linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
-| `transmission-pairs` | Estimate SI, GI, and presymptomatic fractions from pairs and clusters | Charniga et al. (2024) Table 3, Lehtinen et al. (2021) | `P1`–`P3` |
-| `growth-rate-estimation` | Estimate growth rates `r(t)` and convert to `R(t)` | Wallinga and Lipsitch (2007), Parag et al. (2022) | `G1`–`G3` |
-| `rt-estimation` | Estimate time-varying reproduction numbers | Gostic et al. (2020) | `R1`–`R4` |
-| `nowcasting` | Correct right-truncated reporting triangles | Reporting-triangle methods | `N1`–`N3` |
-| `epidemic-forecasting` | Generate multi-horizon probabilistic forecasts | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
-| `forecast-evaluation` | Visualise and score probabilistic forecasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
-| `severity-estimation` | Estimate delay-adjusted CFR, HFR, and IFR | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
-| `epiaware-packages` | Route opt-in users to EpiAware Julia packages | Live `stable/` or `dev/` docs and `@doc` lookup | None |
-| `julia-workflow` | Opt-in `juliaup`, projects, and `AgentREPL.jl` | MCP consent rules | None |
-| `epiaware-contributing` | Signpost EpiAware Julia package standards | `EpiAwarePackageTools.jl`, ColPrac | None |
+| [`modelling-workflow`](https://github.com/EpiAware/skills/blob/main/skills/modelling-workflow/SKILL.md) | Orchestrate multi-source compositional workflows and handoffs | Abbott et al. (2026), Gelman et al. (2020) | None (orchestrator) |
+| [`linelist-data-audit`](https://github.com/EpiAware/skills/blob/main/skills/linelist-data-audit/SKILL.md) | Audit, clean, and de-identify raw linelists upstream of modelling | Abbott et al. (2026), Badker et al. (2021), Charniga et al. (2024) | `L1`–`L3` |
+| [`delay-distribution`](https://github.com/EpiAware/skills/blob/main/skills/delay-distribution/SKILL.md) | Estimate and report censored and truncated linelist delays | Charniga et al. (2024) | `C1`–`C4`, `F1e`, `F5` |
+| [`transmission-pairs`](https://github.com/EpiAware/skills/blob/main/skills/transmission-pairs/SKILL.md) | Estimate serial intervals, generation intervals, and presymptomatic fractions | Charniga et al. (2024) Table 3, Lehtinen et al. (2021) | `P1`–`P3` |
+| [`growth-rate-estimation`](https://github.com/EpiAware/skills/blob/main/skills/growth-rate-estimation/SKILL.md) | Estimate exponential growth rates `r(t)` and convert to `R(t)` | Wallinga and Lipsitch (2007), Parag et al. (2022) | `G1`–`G3` |
+| [`rt-estimation`](https://github.com/EpiAware/skills/blob/main/skills/rt-estimation/SKILL.md) | Estimate time-varying reproduction numbers with delay and truncation adjustment | Gostic et al. (2020) | `R1`–`R4` |
+| [`nowcasting`](https://github.com/EpiAware/skills/blob/main/skills/nowcasting/SKILL.md) | Correct right-truncated reporting triangles and reporting-delay shifts | Reporting-triangle methods | `N1`–`N3` |
+| [`epidemic-forecasting`](https://github.com/EpiAware/skills/blob/main/skills/epidemic-forecasting/SKILL.md) | Generate calibrated multi-horizon probabilistic forecast trajectories | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
+| [`forecast-evaluation`](https://github.com/EpiAware/skills/blob/main/skills/forecast-evaluation/SKILL.md) | Visualise and score probabilistic forecasts and nowcasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
+| [`severity-estimation`](https://github.com/EpiAware/skills/blob/main/skills/severity-estimation/SKILL.md) | Estimate delay-adjusted CFR, HFR, and IFR from aggregate or linelist data | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
+
+## Optional Julia and EpiAware Tooling Skills
+
+Three optional skills support Julia environments, EpiAware package lookup, and package contributors without intruding on tool-neutral modelling workflows.
+
+| Skill | Purpose | Key safeguards |
+| :--- | :--- | :--- |
+| [`epiaware-packages`](https://github.com/EpiAware/skills/blob/main/skills/epiaware-packages/SKILL.md) | Route opt-in Julia users to the right EpiAware package and live `stable/` or `dev/` docs | Three-step live lookup (`llms.txt`/docs, `Pkg.status()`, `@doc`); zero mirrored API tables |
+| [`julia-workflow`](https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md) | Guide opt-in `juliaup`, `--project=.` discipline, and warm `AgentREPL.jl` setup | Explicit user consent before any install or MCP registration; zero auto-started MCP configs |
+| [`epiaware-contributing`](https://github.com/EpiAware/skills/blob/main/skills/epiaware-contributing/SKILL.md) | Signpost EpiAware Julia package boundaries, `EpiAwarePackageTools.jl`, and ColPrac norms | Maps all twelve composable packages, `EpiAwareADTools.jl`, and managed QA conventions |
 
 ## End-to-End Handoffs
 
-The `modelling-workflow` orchestrator coordinates the epidemiological skills through explicit file contracts without coupling their implementations.
+The `modelling-workflow` orchestrator coordinates domain skills through explicit file contracts without coupling their implementations.
 
-- `linelist-data-audit` exports UTC-normalised audited linelists, deterministic cleaning ledgers, and provenance metadata upstream of modelling skills.
-- `delay-distribution` exports 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws.
-- `transmission-pairs` estimates serial and generation intervals from pair and cluster data and exports 1-indexed `GI` PMFs and posterior draws for `rt-estimation`.
-- `growth-rate-estimation` estimates `r(t)` and doubling times, consumes optional completeness curves or 1-indexed generation intervals, and exports growth-rate draws.
-- `nowcasting` consumes optional prior delay estimates and exports completed-count draws or completeness CDFs.
-- `rt-estimation` consumes generation-time and observation-delay PMFs plus right-truncation completeness or nowcast draws.
-- `epidemic-forecasting` separates historical estimation from forward projection dynamics and exports joint multi-horizon forecast trajectories.
-- `forecast-evaluation` scores and visualises forecast and nowcast trajectories handed off from `epidemic-forecasting`, `growth-rate-estimation`, `rt-estimation`, and `nowcasting`.
+- `linelist-data-audit` exports UTC-normalised audited linelists, cleaning ledgers, and provenance metadata upstream of modelling skills.
+- `delay-distribution` and `transmission-pairs` export 0-indexed observation PMFs, 1-indexed generation-time PMFs, and posterior parameter draws for downstream inference.
+- `nowcasting` exports completed-count draws or completeness CDFs consumed by `growth-rate-estimation`, `rt-estimation`, and `epidemic-forecasting`.
+- `growth-rate-estimation`, `rt-estimation`, `nowcasting`, and `epidemic-forecasting` hand off uncertainty-preserving trajectory archives to `forecast-evaluation`.
 - `severity-estimation` consumes onset-to-death and onset-to-recovery delay draws from `delay-distribution` and exports calibrated severity summaries and draws.
 
-## Shared Five-Stage Template
+## How a Skill Runs
 
-Every modelling skill places a short router in `skills/<domain>/SKILL.md` with one-level-deep stage files in `references/`.
-No nested `SKILL.md` files exist, preventing out-of-order triggering across Claude Code, Antigravity, and `agentskills.io` clients.
-An analysis log (`<domain>-analysis-log.md`) in the user's project enforces stage ordering across every client.
-Problem skills stay strictly tool-neutral and point opt-in EpiAware users to the standalone `epiaware-packages` skill in Stages 2 and 4.
+Each modelling skill loads only its short `SKILL.md` router first and opens stage guides under `references/` one step at a time.
+An analysis log (`<domain>-analysis-log.md`) in the user's workspace enforces the five-stage order from data audit through commit-before-reveal canonical verification, real-data fitting, and honest checklist reporting.
+When a user opts into EpiAware Julia packages, modelling skills point to `epiaware-packages` rather than embedding package API tables.

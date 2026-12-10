@@ -1,10 +1,19 @@
-# [Fixtures and Known-Good Solutions](@id fixtures-overview)
+# [Verification Architecture](@id fixtures-overview)
 
-Every modelling skill ships a compact suite of static CSV and JSON fixtures under `skills/<domain>/assets/fixtures/`.
-Skill users run their own estimator in their own language and test runner against these plain files, with zero Julia or Python dependency at user runtime.
+This page explains how `EpiAware/skills` structures progressive-disclosure skills and verifies epidemiological models against static canonical fixtures.
+Browse individual datasets in the [Fixture catalogue](@ref fixtures-catalogue), or see the [Developer overview](@ref developer-overview) for maintainer regeneration commands.
+
+## Progressive-Disclosure Skill Design
+
+Every modelling skill keeps a short router in `skills/<domain>/SKILL.md` (at or below 50 lines) paired with one-level-deep stage guides in `references/`.
+No nested `SKILL.md` files exist, preventing out-of-order triggering across Claude Code, Antigravity, and `agentskills.io` clients.
+An analysis log (`<domain>-analysis-log.md`) in the user's workspace records each completed stage so stage ordering holds across every client.
+Core modelling skills stay strictly neutral across languages and inference tools, pointing opt-in EpiAware users to the standalone `epiaware-packages` skill.
 
 ## Two-Tier Verification Protocol
 
+Every modelling skill ships a compact suite of static CSV and JSON fixtures under `skills/<domain>/assets/fixtures/`.
+Skill users run their own estimator in their own language and test runner against these plain files, with zero Julia or Python dependency at user runtime.
 Verification separates deterministic operator checks from full statistical estimation so every valid paradigm has a fair check.
 
 1. **Tier 1 (`reference/tier1/`)** checks deterministic PMFs, CDFs, survival probabilities, renewal expectations, scoring kernels, or off-truth log-likelihood ratios (`Δℓ`).
@@ -34,4 +43,4 @@ User CI pipelines can download a tagged archive and verify `SHA256SUMS.release` 
 Because committed fixtures are public, maintainers rotate dataset seeds annually or on major releases using the Julia script `dev/rotate_seeds.jl`.
 Run `julia --project=. dev/rotate_seeds.jl --salt <int> --dry-run` to preview rotated fixtures, re-verify negative controls and checksums, and check `SKILL.md` pin updates before committing without `--dry-run`.
 
-See the [Fixture catalogue](@ref fixtures-catalogue) for every committed dataset and [Regenerating fixtures](@ref fixtures-generators) for maintainer Julia tooling.
+See the [Fixture catalogue](@ref fixtures-catalogue) for every committed dataset and [Regenerate and calibrate fixtures](@ref developer-fixtures) for maintainer tooling.

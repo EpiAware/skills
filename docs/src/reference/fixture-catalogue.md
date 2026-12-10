@@ -1,6 +1,7 @@
 # [Fixture Catalogue](@id fixtures-catalogue)
 
-All static fixtures live under `skills/<domain>/assets/fixtures/` and are verified in CI against their Julia generators and `SHA256SUMS` manifests.
+This reference lists every committed static verification fixture under `skills/<domain>/assets/fixtures/`, its activation trigger, data regime, and primary negative controls.
+Read [Verification architecture](@ref fixtures-overview) for the two-tier commit-before-reveal protocol, and see [Public API](@ref public-api) for the Julia verification helpers.
 
 ## Linelist Data Audit (`linelist-data-audit`)
 
