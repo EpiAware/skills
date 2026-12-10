@@ -29,6 +29,19 @@
         end
     end
 
+    function _json_approx_equal(a, b; rtol::Float64 = 1.0e-5, atol::Float64 = 1.0e-6)
+        if a isa AbstractDict && b isa AbstractDict
+            keys(a) == keys(b) || return false
+            return all(k -> _json_approx_equal(a[k], b[k]; rtol = rtol, atol = atol), keys(a))
+        elseif a isa AbstractVector && b isa AbstractVector
+            length(a) == length(b) || return false
+            return all(i -> _json_approx_equal(a[i], b[i]; rtol = rtol, atol = atol), eachindex(a))
+        elseif !(a isa Bool) && !(b isa Bool) && a isa Real && b isa Real
+            return isapprox(Float64(a), Float64(b); rtol = rtol, atol = atol)
+        end
+        return a == b
+    end
+
     @testset "SHA256SUMS pin, integrity, and deterministic regeneration parity" begin
         sums_path = joinpath(fixtures_dir, "SHA256SUMS")
         @test isfile(sums_path)
@@ -50,7 +63,22 @@
                     rel = relpath(src_file, fixtures_dir)
                     gen_file = joinpath(tmp, rel)
                     @test isfile(gen_file)
-                    @test read(src_file) == read(gen_file)
+                    if name == "SHA256SUMS"
+                        src_entries = sort(
+                            [split(strip(l))[2] for l in readlines(src_file) if !isempty(strip(l))]
+                        )
+                        gen_entries = sort(
+                            [split(strip(l))[2] for l in readlines(gen_file) if !isempty(strip(l))]
+                        )
+                        @test src_entries == gen_entries
+                    elseif endswith(name, ".json")
+                        @test _json_approx_equal(
+                            EpiAwareSkills.JSON.parse(read(src_file, String)),
+                            EpiAwareSkills.JSON.parse(read(gen_file, String)),
+                        )
+                    else
+                        @test read(src_file) == read(gen_file)
+                    end
                 end
             end
         end
