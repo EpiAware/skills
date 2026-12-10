@@ -1,0 +1,44 @@
+{
+  "binding_check": "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+  "canonical_checks_at_theta_a": {
+    "follow_up_T_minus_PL": [1, 3, 6, 9, 12],
+    "survival_ccdf": [0.967346701437, 0.64536552599, 0.240894303936, 0.0753707116677, 0.0216415367503]
+  },
+  "contains_truth": false,
+  "dataset_loglik": {
+    "delta_ll_a_minus_b": -53.6767048699,
+    "delta_ll_a_minus_c": -81.300644953,
+    "ll_a": -1000.69499164,
+    "ll_b": -947.018286771,
+    "ll_c": -919.394346688
+  },
+  "eval_points": {
+    "theta_a": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.5,
+        "scale": 2,
+        "shape": 2
+      }
+    },
+    "theta_b": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.5,
+        "scale": 2,
+        "shape": 3.5
+      }
+    },
+    "theta_c": {
+      "family": "Gamma",
+      "params": {
+        "rate": 0.3125,
+        "scale": 3.2,
+        "shape": 2
+      }
+    }
+  },
+  "fixture_id": "C3_rcens_dic",
+  "likelihood_convention": "Primary-ascertained cohort: observed records contribute F_S(S_U - P_L) - F_S(S_L - P_L) (no truncation division); right-censored records contribute survival probability ccdf(primary_censored(dist, Uniform(0, w_P)), obs_cutoff - P_L).",
+  "tier": 1
+}
