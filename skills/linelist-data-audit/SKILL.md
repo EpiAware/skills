@@ -31,4 +31,4 @@ Read only one reference file at a time.
 
 If asked only to verify an audit script (Stage 3) or review a cleaning report (Stage 5), log Stage 1 and 2 prerequisites in `data-audit-log.md` first.
 Never inspect `assets/fixtures/reference/tier2/` before committing blind outputs to `data-audit-log.md`.
-Fixture manifest digest (`SHA256SUMS`): `be2a10082a702c4e7a399fd6e5b0e358058239b5c0628b2857dc663de76da826`.
+Verify `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` and confirm `shasum -a 256 assets/fixtures/SHA256SUMS` matches `be2a10082a702c4e7a399fd6e5b0e358058239b5c0628b2857dc663de76da826`.
