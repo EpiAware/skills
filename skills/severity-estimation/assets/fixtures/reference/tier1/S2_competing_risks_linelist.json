@@ -31,6 +31,7 @@
     }
   },
   "fixture_id": "S2_competing_risks_linelist",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Primary-ascertained competing-risks mixture-cure likelihood: death log(p)+log f_D(t), recovery log(1-p)+log f_R(t), right-censored log(p*S_D(c)+(1-p)*S_R(c)) (Ghani et al. 2005).",
   "tier": 1,
   "tolerances": {

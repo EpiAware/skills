@@ -16,6 +16,8 @@ using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, vs
 using Statistics: mean
 
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+
 const _WIS_ALPHAS = (
     0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
 )
@@ -1135,6 +1137,8 @@ optionally refresh `fixtures_dir/SHA256SUMS`.
   fixture files.
 - `n_draws::Int = 2000`: Number of posterior/predictive draws used for
   reference benchmark calibration.
+- `seed_salt::Int = 0`: Optional integer offset added to scenario and sampler
+  seeds for release seed rotation.
 
 # Returns
 - `NamedTuple`: Calibration summaries for `n1`, `n2`, `n3`, and `tier1`.
@@ -1151,6 +1155,7 @@ function generate_nowcasting_fixtures(
         fixtures_dir::AbstractString;
         write_sums::Bool = true,
         n_draws::Int = 2000,
+        seed_salt::Int = 0,
     )
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
@@ -1173,29 +1178,29 @@ function generate_nowcasting_fixtures(
     F1_true = _reported_share(delay1, T1)
     phi1 = 2.0
     active1 = (T1 - 7):T1
-    seed1 = 1006
+    seed1 = 1006 + seed_salt
 
     cells1 = _simulate_triangle_nb(exp1, phi1, MersenneTwister(seed1))
     obs1 = _truncate_triangle(cells1, T1)
     ev1 = vec(sum(@view(cells1[:, 1:T1]); dims = 1))
     td1 = _observed_to_date(obs1)
 
-    odraws1 = _oracle_draws(lam1, P1_true, phi1, td1, D, n_draws, MersenneTwister(9001))
+    odraws1 = _oracle_draws(lam1, P1_true, phi1, td1, D, n_draws, MersenneTwister(9001 + seed_salt))
     cb1 = _fit_stationary_conjugate_baseline(
-        obs1; n_draws = n_draws, rng = MersenneTwister(9051)
+        obs1; n_draws = n_draws, rng = MersenneTwister(9051 + seed_salt)
     )
-    bl1 = _fit_chain_ladder_nb(obs1; M = 14, n_draws = n_draws, rng = MersenneTwister(9101))
+    bl1 = _fit_chain_ladder_nb(obs1; M = 14, n_draws = n_draws, rng = MersenneTwister(9101 + seed_salt))
     bl1_w28 = _fit_chain_ladder_nb(
-        obs1; window = 28, M = 14, n_draws = n_draws, rng = MersenneTwister(9111)
+        obs1; window = 28, M = 14, n_draws = n_draws, rng = MersenneTwister(9111 + seed_salt)
     )
     bl1_pool = _fit_chain_ladder_nb(
         obs1; window = 28, pooled_phi = true, raw_ratio = true, M = 14,
-        n_draws = n_draws, rng = MersenneTwister(9121),
+        n_draws = n_draws, rng = MersenneTwister(9121 + seed_salt),
     )
-    jn1 = _fit_joint_nb_stationary(obs1; n_draws = n_draws, rng = MersenneTwister(9201))
-    gn1 = _fit_gam_nb(obs1; mode = :stationary, n_draws = n_draws, rng = MersenneTwister(9251))
-    rc1 = _fit_unconditioned_raw_delay(obs1; n_draws = n_draws, rng = MersenneTwister(9301))
-    po1 = _fit_poisson_only(obs1; n_draws = n_draws, rng = MersenneTwister(9401))
+    jn1 = _fit_joint_nb_stationary(obs1; n_draws = n_draws, rng = MersenneTwister(9201 + seed_salt))
+    gn1 = _fit_gam_nb(obs1; mode = :stationary, n_draws = n_draws, rng = MersenneTwister(9251 + seed_salt))
+    rc1 = _fit_unconditioned_raw_delay(obs1; n_draws = n_draws, rng = MersenneTwister(9301 + seed_salt))
+    po1 = _fit_poisson_only(obs1; n_draws = n_draws, rng = MersenneTwister(9401 + seed_salt))
     un1 = repeat(Float64.(td1)', n_draws, 1)
 
     rules1 = Dict{String, Any}(
@@ -1238,30 +1243,30 @@ function generate_nowcasting_fixtures(
     F2_true = _reported_share(delay2, T2)
     phi2 = 4.0
     active2 = (T2 - 6):T2
-    seed2 = 6007
+    seed2 = 6007 + seed_salt
 
     cells2 = _simulate_triangle_nb(exp2, phi2, MersenneTwister(seed2))
     obs2 = _truncate_triangle(cells2, T2)
     ev2 = vec(sum(@view(cells2[:, 1:T2]); dims = 1))
     td2 = _observed_to_date(obs2)
 
-    odraws2 = _oracle_draws(lam2, P2_true, phi2, td2, D, n_draws, MersenneTwister(9002))
+    odraws2 = _oracle_draws(lam2, P2_true, phi2, td2, D, n_draws, MersenneTwister(9002 + seed_salt))
     cb2 = _fit_stationary_conjugate_baseline(
-        obs2; n_draws = n_draws, rng = MersenneTwister(9052)
+        obs2; n_draws = n_draws, rng = MersenneTwister(9052 + seed_salt)
     )
     dcl2 = _fit_chain_ladder_nb(
-        obs2; stratify_dow = true, M = 14, n_draws = n_draws, rng = MersenneTwister(9102)
+        obs2; stratify_dow = true, M = 14, n_draws = n_draws, rng = MersenneTwister(9102 + seed_salt)
     )
     dcl2_pool = _fit_chain_ladder_nb(
         obs2; stratify_dow = true, pooled_phi = true, raw_ratio = true,
-        M = 14, n_draws = n_draws, rng = MersenneTwister(9122),
+        M = 14, n_draws = n_draws, rng = MersenneTwister(9122 + seed_salt),
     )
-    jd2 = _fit_joint_nb_dow(obs2; n_draws = n_draws, rng = MersenneTwister(9202))
-    gd2 = _fit_gam_nb(obs2; mode = :dow, n_draws = n_draws, rng = MersenneTwister(9252))
+    jd2 = _fit_joint_nb_dow(obs2; n_draws = n_draws, rng = MersenneTwister(9202 + seed_salt))
+    gd2 = _fit_gam_nb(obs2; mode = :dow, n_draws = n_draws, rng = MersenneTwister(9252 + seed_salt))
     scl2 = _fit_chain_ladder_nb(
-        obs2; stratify_dow = false, M = 14, n_draws = n_draws, rng = MersenneTwister(9302)
+        obs2; stratify_dow = false, M = 14, n_draws = n_draws, rng = MersenneTwister(9302 + seed_salt)
     )
-    snb2 = _fit_joint_nb_stationary(obs2; n_draws = n_draws, rng = MersenneTwister(9402))
+    snb2 = _fit_joint_nb_stationary(obs2; n_draws = n_draws, rng = MersenneTwister(9402 + seed_salt))
     un2 = repeat(Float64.(td2)', n_draws, 1)
 
     rules2 = Dict{String, Any}(
@@ -1304,30 +1309,30 @@ function generate_nowcasting_fixtures(
     F3_true = _reported_share(delay3, T3)
     phi3 = 4.0
     active3 = (T3 - 7):T3
-    seed3 = 11005
+    seed3 = 11005 + seed_salt
 
     cells3 = _simulate_triangle_nb(exp3, phi3, MersenneTwister(seed3))
     obs3 = _truncate_triangle(cells3, T3)
     ev3 = vec(sum(@view(cells3[:, 1:T3]); dims = 1))
     td3 = _observed_to_date(obs3)
 
-    odraws3 = _oracle_draws(lam3, P3_true, phi3, td3, D, n_draws, MersenneTwister(9003))
+    odraws3 = _oracle_draws(lam3, P3_true, phi3, td3, D, n_draws, MersenneTwister(9003 + seed_salt))
     cb3 = _fit_stationary_conjugate_baseline(
-        obs3; n_draws = n_draws, rng = MersenneTwister(9053)
+        obs3; n_draws = n_draws, rng = MersenneTwister(9053 + seed_salt)
     )
     wcl3 = _fit_chain_ladder_nb(
-        obs3; window = 21, M = 14, n_draws = n_draws, rng = MersenneTwister(9103)
+        obs3; window = 21, M = 14, n_draws = n_draws, rng = MersenneTwister(9103 + seed_salt)
     )
     wcl3_pool = _fit_chain_ladder_nb(
         obs3; window = 21, pooled_phi = true, raw_ratio = true,
-        M = 14, n_draws = n_draws, rng = MersenneTwister(9123),
+        M = 14, n_draws = n_draws, rng = MersenneTwister(9123 + seed_salt),
     )
-    jtv3 = _fit_joint_nb_timevarying(obs3; n_draws = n_draws, rng = MersenneTwister(9203))
-    gw3 = _fit_gam_nb(obs3; mode = :window28, n_draws = n_draws, rng = MersenneTwister(9253))
+    jtv3 = _fit_joint_nb_timevarying(obs3; n_draws = n_draws, rng = MersenneTwister(9203 + seed_salt))
+    gw3 = _fit_gam_nb(obs3; mode = :window28, n_draws = n_draws, rng = MersenneTwister(9253 + seed_salt))
     gcl3 = _fit_chain_ladder_nb(
-        obs3; window = nothing, M = 14, n_draws = n_draws, rng = MersenneTwister(9303)
+        obs3; window = nothing, M = 14, n_draws = n_draws, rng = MersenneTwister(9303 + seed_salt)
     )
-    gnb3 = _fit_joint_nb_stationary(obs3; n_draws = n_draws, rng = MersenneTwister(9403))
+    gnb3 = _fit_joint_nb_stationary(obs3; n_draws = n_draws, rng = MersenneTwister(9403 + seed_salt))
     un3 = repeat(Float64.(td3)', n_draws, 1)
 
     rules3 = Dict{String, Any}(
@@ -1365,6 +1370,7 @@ function generate_nowcasting_fixtures(
     _write_triangle_csv(joinpath(data_dir, "N3_time_varying_delay.csv"), obs3)
 
     manifest = Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "schema" => ["reference_date", "report_date", "delay", "count"],
         "conventions" => Dict{String, Any}(
             "delay_indexing" => "0-indexed integer days: delay = report_date - reference_date in 0..max_delay_D (D+1 delay classes; max_delay_D=14 means 15 delay classes d=0..14).",
@@ -1414,12 +1420,14 @@ function generate_nowcasting_fixtures(
     _write_json(joinpath(data_dir, "manifest.json"), manifest)
 
     t1 = _build_tier1_checks(obs1)
+    t1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     _write_json(joinpath(t1_dir, "tier1_checks.json"), t1)
 
     function write_t2(
             fname, id, seed, T, active, ev, td, lam, F_true, base, refs, bugs, rules, meta
         )
         payload = Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "id" => id,
             "seed" => seed,
             "max_delay_D" => D,

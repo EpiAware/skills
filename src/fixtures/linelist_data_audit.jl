@@ -12,7 +12,7 @@ dirty-linelist fixtures (`L1`–`L3`) under
 """
 module LinelistDataAuditFixtures
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using JSON: JSON
 using Printf: @sprintf
 using Random: MersenneTwister
@@ -486,6 +486,8 @@ and `SHA256SUMS` checksum manifest under `out_dir`.
 # Arguments
 - `out_dir::AbstractString`: Output fixture directory. Defaults to
   `skills/linelist-data-audit/assets/fixtures/`.
+- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
+  release seed rotation.
 
 # Returns
 - `String`: Path to the generated `SHA256SUMS` file.
@@ -505,7 +507,8 @@ function generate_linelist_data_audit_fixtures(
             "linelist-data-audit",
             "assets",
             "fixtures",
-        ),
+        );
+        seed_salt::Int = 0,
     )::String
     data_dir = joinpath(out_dir, "data")
     t1_dir = joinpath(out_dir, "reference", "tier1")
@@ -514,7 +517,7 @@ function generate_linelist_data_audit_fixtures(
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    rng = MersenneTwister(_COMMITTED_SEED)
+    rng = MersenneTwister(_COMMITTED_SEED + seed_salt)
     l1 = _build_l1(rng)
     l2 = _build_l2(rng)
     l3 = _build_l3(rng)
@@ -524,6 +527,7 @@ function generate_linelist_data_audit_fixtures(
     _write_csv(joinpath(data_dir, "L3_informative_missingness.csv"), l3.header, l3.rows)
 
     manifest = Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "skill" => "linelist-data-audit",
         "conventions" => Dict{String, Any}(
             "date_format" => "ISO 8601 (YYYY-MM-DD or full RFC 3339 timestamp with offset)",
@@ -552,8 +556,13 @@ function generate_linelist_data_audit_fixtures(
             ),
         ],
     )
+    t1 = _build_tier1()
+    t1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    l1.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    l2.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    l3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     _write_json_file(joinpath(data_dir, "manifest.json"), manifest)
-    _write_json_file(joinpath(t1_dir, "tier1_checks.json"), _build_tier1())
+    _write_json_file(joinpath(t1_dir, "tier1_checks.json"), t1)
     _write_json_file(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2)
     _write_json_file(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2)
     _write_json_file(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2)

@@ -20,6 +20,8 @@ using Printf: @printf
 using Random: MersenneTwister
 using Statistics: mean, std
 
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION
+
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
     "P2_ambiguous_multi_infector",
@@ -286,8 +288,8 @@ end
 # Fixture P1: signed daily-DIC transmission pairs
 # ---------------------------------------------------------------------------
 
-function _build_p1(data_dir::String)
-    rng = MersenneTwister(20260511)
+function _build_p1(data_dir::String; seed_salt::Int = 0)
+    rng = MersenneTwister(20260511 + seed_salt)
     true_mu = 3.2
     true_sd = 3.0
     n_pairs = 260
@@ -452,8 +454,8 @@ const _ClusterInfectee = NamedTuple{
     Tuple{Vector{Int}, Vector{Float64}, Bool},
 }
 
-function _build_p2(data_dir::String)
-    rng = MersenneTwister(20260512)
+function _build_p2(data_dir::String; seed_salt::Int = 0)
+    rng = MersenneTwister(20260512 + seed_salt)
     true_shape = 4.0
     true_scale = 1.25
     d_true = Gamma(true_shape, true_scale)
@@ -668,8 +670,8 @@ end
 # Fixture P3: joint incubation + serial-interval GI deconvolution
 # ---------------------------------------------------------------------------
 
-function _build_p3(data_dir::String)
-    rng = MersenneTwister(20260513)
+function _build_p3(data_dir::String; seed_salt::Int = 0)
+    rng = MersenneTwister(20260513 + seed_salt)
     true_ag = 6.25
     true_tg = 0.8
     true_ai = 4.0
@@ -858,13 +860,14 @@ function _build_p3(data_dir::String)
 end
 
 """
-    generate_transmission_pairs_fixtures(out_dir::AbstractString = default_fixtures_dir) -> String
+    generate_transmission_pairs_fixtures(out_dir::AbstractString = default_fixtures_dir; seed_salt = 0) -> String
 
 Generate the deterministic CSV and JSON canonical fixture suite (`P1`–`P3`) and
 `SHA256SUMS` manifest for the `transmission-pairs` skill under `out_dir`.
 
 # Arguments
 - `out_dir::AbstractString`: Target fixture root directory. Defaults to `skills/transmission-pairs/assets/fixtures/`.
+- `seed_salt::Int = 0`: Optional integer offset added to scenario seeds for release seed rotation.
 
 # Returns
 - `String`: Path to the generated `SHA256SUMS` file.
@@ -884,7 +887,8 @@ function generate_transmission_pairs_fixtures(
             "transmission-pairs",
             "assets",
             "fixtures",
-        ),
+        );
+        seed_salt::Int = 0,
     )::String
     data_dir = joinpath(out_dir, "data")
     tier1_dir = joinpath(out_dir, "reference", "tier1")
@@ -893,13 +897,14 @@ function generate_transmission_pairs_fixtures(
     mkpath(tier1_dir)
     mkpath(tier2_dir)
 
-    t1_p1, t2_p1, m_p1 = _build_p1(data_dir)
-    t1_p2, t2_p2, m_p2 = _build_p2(data_dir)
-    t1_p3, t2_p3, m_p3 = _build_p3(data_dir)
+    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; seed_salt = seed_salt)
+    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; seed_salt = seed_salt)
+    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; seed_salt = seed_salt)
 
     _save_json(
         joinpath(data_dir, "manifest.json"),
         Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "skill" => "transmission-pairs",
             "version" => "0.1.0",
             "fixtures" => Dict{String, Any}(
@@ -913,6 +918,7 @@ function generate_transmission_pairs_fixtures(
     _save_json(
         joinpath(tier1_dir, "tier1_checks.json"),
         Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "fixtures" => Dict{String, Any}(
                 "P1_signed_dic_pairs" => t1_p1,
                 "P2_ambiguous_multi_infector" => t1_p2,
@@ -921,6 +927,9 @@ function generate_transmission_pairs_fixtures(
         ),
     )
 
+    t2_p1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    t2_p2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    t2_p3["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     _save_json(joinpath(tier2_dir, "P1_signed_dic_pairs.json"), t2_p1)
     _save_json(joinpath(tier2_dir, "P2_ambiguous_multi_infector.json"), t2_p2)
     _save_json(joinpath(tier2_dir, "P3_joint_gi_from_si_and_ip.json"), t2_p3)

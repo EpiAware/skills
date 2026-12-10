@@ -17,6 +17,7 @@
     ],
     "strict_origin_cutoff": "Observable CSVs contain days 1..T_obs only; forecast targets are completed counts over days T_obs+1..T_obs+H."
   },
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "H": 28,

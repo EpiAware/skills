@@ -90,6 +90,7 @@
     }
   ],
   "fixture_id": "G3_wallinga_lipsitch_conversion",
+  "fixture_schema_version": "1.0",
   "gi_summary": {
     "mean_days": 7.22,
     "sd_days": 2.309,

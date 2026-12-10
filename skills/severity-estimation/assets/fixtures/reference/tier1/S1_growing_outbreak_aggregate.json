@@ -20,6 +20,7 @@
     }
   },
   "fixture_id": "S1_growing_outbreak_aggregate",
+  "fixture_schema_version": "1.0",
   "likelihood_convention": "Daily Poisson deaths D_t ~ Poisson(p * u_t) where u_t = sum_{d=0}^{min(t-1,D)} f_d * C_{t-d} (Nishiura et al. 2009).",
   "sample_days": [1, 15, 30, 45],
   "tier": 1,

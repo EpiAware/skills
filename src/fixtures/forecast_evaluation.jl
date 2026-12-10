@@ -6,7 +6,7 @@ canonical fixtures (`E0`–`E3`).
 """
 module ForecastEvaluationFixtures
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using Distributions: Binomial, NegativeBinomial, Normal, quantile
 using LinearAlgebra: norm
 using Printf: @sprintf
@@ -286,7 +286,7 @@ function _fe_q_from_norm(mu::Float64, sd::Float64, q_levels::Vector{Float64})::V
     return vals
 end
 
-function _generate(fixtures_dir::AbstractString)::String
+function _generate(fixtures_dir::AbstractString; seed_salt::Int = 0)::String
     data_dir = joinpath(fixtures_dir, "data")
     t1_dir = joinpath(fixtures_dir, "reference", "tier1")
     t2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -313,6 +313,7 @@ function _generate(fixtures_dir::AbstractString)::String
     end
 
     t1_unit = (
+        fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         fixture_id = "E0_unit_kernel",
         description = "Deterministic 4x5 trajectory matrix scored at 3 observation vectors (EDF and fair values for CRPS/ES; VS and WIS have no EDF/fair distinction).",
         tolerances = (atol = 1.0e-6, rtol = 1.0e-6),
@@ -325,7 +326,7 @@ function _generate(fixtures_dir::AbstractString)::String
     _fe_save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit)
 
     # E1: Correlated vs independent trajectories and natural vs log1p scale contrast.
-    rng1 = MersenneTwister(20260120)
+    rng1 = MersenneTwister(20260120 + seed_salt)
     k1 = 20
     h1 = 4
     m1 = 30
@@ -407,6 +408,7 @@ function _generate(fixtures_dir::AbstractString)::String
         large_tuned = _fe_summarise_e1(e1_tasks, :large_tuned),
     )
     e1_ref = (
+        fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         fixture_id = "E1_correlated_trajectories_and_scale",
         tolerances = (atol = 1.0e-4, rtol = 1.0e-4),
         invariants = (
@@ -422,7 +424,7 @@ function _generate(fixtures_dir::AbstractString)::String
     )
 
     # E2: Collective relative scores (Pohle et al. arXiv:2612.07524) and missingness.
-    rng2 = MersenneTwister(20260202)
+    rng2 = MersenneTwister(20260202 + seed_salt)
     n2 = 40
     q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
     e2_scores = Dict{String, Dict{Int, Float64}}(
@@ -491,6 +493,7 @@ function _generate(fixtures_dir::AbstractString)::String
     ids_partial = sort(collect(keys(e2_scores["model_partial"])))
 
     e2_ref = (
+        fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         fixture_id = "E2_relative_scores_and_missingness",
         tolerances = (atol = 1.0e-4, rtol = 1.0e-4),
         invariants = (
@@ -522,7 +525,7 @@ function _generate(fixtures_dir::AbstractString)::String
     )
 
     # E3: Calibration (coverage, Funk bias, Czado non-randomised PIT) and vintage discipline.
-    rng3 = MersenneTwister(20260322)
+    rng3 = MersenneTwister(20260322 + seed_salt)
     m3 = 40
     completeness_curve = (0.22, 0.4, 0.56, 0.7, 0.81, 0.89, 0.94, 0.98)
     e3_data = Dict{String, Vector{_FE3Cell}}(
@@ -595,6 +598,7 @@ function _generate(fixtures_dir::AbstractString)::String
     end
 
     e3_ref = (
+        fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         fixture_id = "E3_calibration_and_vintage_discipline",
         tolerances = (
             score_atol = 1.0e-4,
@@ -625,6 +629,7 @@ function _generate(fixtures_dir::AbstractString)::String
     )
 
     manifest = (
+        fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         suite = "forecast-evaluation",
         version = "0.1.0",
         fixtures = [
@@ -670,7 +675,7 @@ function _generate(fixtures_dir::AbstractString)::String
 end
 
 """
-    generate_forecast_evaluation_fixtures(fixtures_dir::AbstractString) -> String
+    generate_forecast_evaluation_fixtures(fixtures_dir::AbstractString; seed_salt = 0) -> String
 
 Generate the deterministic static `forecast-evaluation` fixtures (`E0`–`E3`)
 using `ScoringRules.jl` into `fixtures_dir/data/` and `fixtures_dir/reference/`,
@@ -679,6 +684,8 @@ and update `fixtures_dir/SHA256SUMS`.
 # Arguments
 - `fixtures_dir::AbstractString`: Target fixtures directory (typically
   `skills/forecast-evaluation/assets/fixtures`).
+- `seed_salt::Int = 0`: Optional integer offset added to scenario RNG seeds for
+  release seed rotation.
 
 # Returns
 - `String`: Path to the generated `SHA256SUMS` file.
@@ -693,8 +700,11 @@ mktempdir() do dir
 end
 ```
 """
-function generate_forecast_evaluation_fixtures(fixtures_dir::AbstractString)::String
-    return _generate(fixtures_dir)
+function generate_forecast_evaluation_fixtures(
+        fixtures_dir::AbstractString;
+        seed_salt::Int = 0,
+    )::String
+    return _generate(fixtures_dir; seed_salt = seed_salt)
 end
 
 end # module ForecastEvaluationFixtures

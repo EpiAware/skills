@@ -1,0 +1,81 @@
+name: Release Fixture Archives
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Archive version label for dry-run packaging'
+        required: false
+        default: 'dry-run'
+
+permissions:
+  contents: write
+
+jobs:
+  package-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify SHA256SUMS and SKILL.md pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          for sums in skills/*/assets/fixtures/SHA256SUMS; do
+            dir=$(dirname "$sums")
+            skill_dir=$(dirname "$(dirname "$dir")")
+            skill=$(basename "$skill_dir")
+            echo "Verifying $skill fixtures..."
+            (cd "$dir" && shasum -a 256 -c SHA256SUMS)
+            digest=$(shasum -a 256 "$sums" | awk '{print $1}')
+            if ! grep -Fq "$digest" "$skill_dir/SKILL.md"; then
+              echo "ERROR: $skill_dir/SKILL.md does not pin $digest" >&2
+              exit 1
+            fi
+          done
+
+      - name: Build checksummed fixture archives
+        shell: bash
+        env:
+          ARCHIVE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for sums in skills/*/assets/fixtures/SHA256SUMS; do
+            skill=$(basename "$(dirname "$(dirname "$(dirname "$sums")")")")
+            tar --sort=name --mtime='UTC 2024-01-01' --owner=0 --group=0 --numeric-owner \
+              -czf "dist/epiaware-skills-${skill}-fixtures-${ARCHIVE_TAG}.tar.gz" \
+              -C "skills/${skill}/assets" fixtures
+          done
+          tar --sort=name --mtime='UTC 2024-01-01' --owner=0 --group=0 --numeric-owner \
+            -czf "dist/epiaware-skills-all-fixtures-${ARCHIVE_TAG}.tar.gz" \
+            skills/*/assets/fixtures
+          (cd dist && shasum -a 256 *.tar.gz > SHA256SUMS.release)
+          cat dist/SHA256SUMS.release
+
+      - name: Upload dry-run archives
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fixture-archives-${{ inputs.tag_name }}
+          path: dist/
+
+      - name: Publish fixture archives to GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/*.tar.gz dist/SHA256SUMS.release --clobber
+          else
+            gh release create "$TAG_NAME" dist/*.tar.gz dist/SHA256SUMS.release \
+              --title "$TAG_NAME" \
+              --notes "Checksummed canonical fixture archives for $TAG_NAME. Verify downloads with \`shasum -a 256 -c SHA256SUMS.release\`."
+          fi

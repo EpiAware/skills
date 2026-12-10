@@ -6,6 +6,7 @@
     "unique_cases": 2,
     "vintage_amendments_superseded": 1
   },
+  "fixture_schema_version": "1.0",
   "heaping_chi2_toy": {
     "chi2": 22.0909,
     "df": 6,

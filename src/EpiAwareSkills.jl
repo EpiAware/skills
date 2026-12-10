@@ -22,8 +22,25 @@ using SHA: sha256
 
 include("docstrings.jl")
 
-export lint_skills_repo, scaffold_skill, sync_skill_manifests, verify_sha256sums,
-    write_sha256sums
+export FIXTURE_SCHEMA_VERSION, lint_skills_repo, scaffold_skill, sync_skill_manifests,
+    verify_sha256sums, write_sha256sums
+
+"""
+    FIXTURE_SCHEMA_VERSION
+
+Current fixture JSON schema version stamped on every skill fixture
+`data/manifest.json`, `reference/tier1/*.json`, and `reference/tier2/*.json`.
+
+# Examples
+```julia
+using EpiAwareSkills
+
+FIXTURE_SCHEMA_VERSION == "1.0"
+```
+"""
+const FIXTURE_SCHEMA_VERSION = "1.0"
+
+const _SUPPORTED_FIXTURE_SCHEMA_VERSIONS = (FIXTURE_SCHEMA_VERSION,)
 
 # Matches EpiAwarePackageTools.BANNED_README_WORDS (stem-matched).
 const _BANNED_PROSE_WORDS = (
@@ -173,7 +190,7 @@ function _write_json(io::IO, val, indent::Int = 0)::Nothing
         if isnan(val) || isinf(val)
             write(io, "null")
         else
-            @printf(io, "%.12g", Float64(val))
+            @printf(io, "%.14g", Float64(val))
         end
     elseif val isa AbstractString || val isa Symbol
         write(io, _json_escape(string(val)))
@@ -378,6 +395,18 @@ function _parse_frontmatter(text::AbstractString)::Union{Nothing, Dict{String, S
         end
     end
     return kv
+end
+
+function _is_fixture_schema_json(rel_posix::AbstractString)::Bool
+    return rel_posix == "assets/fixtures/data/manifest.json" ||
+        (
+        startswith(rel_posix, "assets/fixtures/reference/tier1/") &&
+            endswith(rel_posix, ".json")
+    ) ||
+        (
+        startswith(rel_posix, "assets/fixtures/reference/tier2/") &&
+            endswith(rel_posix, ".json")
+    )
 end
 
 function _contains_forbidden_keys(obj, keys_set)::Vector{String}
@@ -899,11 +928,23 @@ function lint_skills_repo(
                         push!(errors, "Invalid JSON in skills/$entry/$rel: $err")
                         nothing
                     end
-                    if parsed !== nothing && occursin("/data/", "/" * replace(rel, '\\' => '/'))
+                    rel_posix = replace(rel, '\\' => '/')
+                    if parsed !== nothing && _is_fixture_schema_json(rel_posix)
+                        ver = parsed isa AbstractDict ?
+                            get(parsed, "fixture_schema_version", nothing) : nothing
+                        if !(ver isa AbstractString) ||
+                                !(String(ver) in _SUPPORTED_FIXTURE_SCHEMA_VERSIONS)
+                            push!(
+                                errors,
+                                "Invalid or missing fixture_schema_version (expected $(FIXTURE_SCHEMA_VERSION)) in skills/$entry/$rel_posix",
+                            )
+                        end
+                    end
+                    if parsed !== nothing && occursin("/data/", "/" * rel_posix)
                         for leaked in _contains_forbidden_keys(parsed, _FORBIDDEN_DATA_KEYS)
                             push!(
                                 errors,
-                                "Ground-truth key '$leaked' leaked into data JSON: skills/$entry/$rel",
+                                "Ground-truth key '$leaked' leaked into data JSON: skills/$entry/$rel_posix",
                             )
                         end
                     end

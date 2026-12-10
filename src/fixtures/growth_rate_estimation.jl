@@ -12,7 +12,7 @@ canonical fixtures (`G1`–`G3`) under
 """
 module GrowthRateEstimationFixtures
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using Distributions: Gamma, NegativeBinomial, cdf, logpdf
 using JSON: JSON
 using LinearAlgebra: Symmetric, cholesky, diag, dot, eigen
@@ -435,6 +435,8 @@ manifest under `out_dir`.
 # Arguments
 - `out_dir::AbstractString`: Output fixture directory. Defaults to
   `skills/growth-rate-estimation/assets/fixtures/`.
+- `seed_salt::Int = 0`: Optional integer offset added to the scenario seed for
+  release seed rotation.
 
 # Returns
 - `String`: Path to the generated `SHA256SUMS` file.
@@ -454,7 +456,8 @@ function generate_growth_rate_fixtures(
             "growth-rate-estimation",
             "assets",
             "fixtures",
-        ),
+        );
+        seed_salt::Int = 0,
     )::String
     data_dir = joinpath(out_dir, "data")
     t1_dir = joinpath(out_dir, "reference", "tier1")
@@ -463,7 +466,7 @@ function generate_growth_rate_fixtures(
     mkpath(t1_dir)
     mkpath(t2_dir)
 
-    rng = MersenneTwister(_COMMITTED_SEED)
+    rng = MersenneTwister(_COMMITTED_SEED + seed_salt)
     g1 = _build_g1(rng)
     g2 = _build_g2(rng)
     g3 = _build_g3()
@@ -474,6 +477,7 @@ function generate_growth_rate_fixtures(
     _write_csv(joinpath(data_dir, "G3_gi_pmf.csv"), g3.pmf_header, g3.pmf_rows)
 
     manifest = Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "skill" => "growth-rate-estimation",
         "conventions" => Dict{String, Any}(
             "growth_rate_units" => "per day (natural log scale)",
@@ -503,8 +507,13 @@ function generate_growth_rate_fixtures(
             ),
         ],
     )
+    t1 = _build_tier1()
+    t1["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    g1.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    g2.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
+    g3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     _write_json_file(joinpath(data_dir, "manifest.json"), manifest)
-    _write_json_file(joinpath(t1_dir, "tier1_checks.json"), _build_tier1())
+    _write_json_file(joinpath(t1_dir, "tier1_checks.json"), t1)
     _write_json_file(joinpath(t2_dir, "G1_overdispersed_changing_growth.json"), g1.tier2)
     _write_json_file(joinpath(t2_dir, "G2_realtime_truncated_growth.json"), g2.tier2)
     _write_json_file(joinpath(t2_dir, "G3_wallinga_lipsitch_conversion.json"), g3.tier2)

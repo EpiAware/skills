@@ -1,5 +1,6 @@
 {
   "fixture_id": "P2_ambiguous_multi_infector",
+  "fixture_schema_version": "1.0",
   "n_ambiguous": 130,
   "n_high_confidence": 90,
   "n_infectees": 220,

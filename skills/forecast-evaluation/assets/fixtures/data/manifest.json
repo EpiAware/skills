@@ -1,4 +1,5 @@
 {
+  "fixture_schema_version": "1.0",
   "suite": "forecast-evaluation",
   "version": "0.1.0",
   "fixtures": [

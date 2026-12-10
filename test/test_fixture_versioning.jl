@@ -36,24 +36,14 @@
 
     @testset "lint_skills_repo validates fixture_schema_version dynamically" begin
         mktempdir() do dir
-            write(joinpath(dir, "plugin.json"), "{}\n")
+            write(joinpath(dir, "Project.toml"), "name = \"Demo\"\nversion = \"0.1.0\"\n")
+            write(
+                joinpath(dir, "plugin.json"),
+                "{\n  \"name\": \"epiaware-skills\",\n  \"version\": \"0.1.0\"\n}\n",
+            )
             mkpath(joinpath(dir, ".agents"))
             write(joinpath(dir, ".agents", "skills.json"), "{}\n")
             mkpath(joinpath(dir, ".claude-plugin"))
-            write(
-                joinpath(dir, ".claude-plugin", "marketplace.json"),
-                """
-                {
-                  "plugins": [
-                    {
-                      "name": "demo-skill",
-                      "skills": ["./skills/demo-skill"],
-                      "strict": false
-                    }
-                  ]
-                }
-                """,
-            )
             sdir = joinpath(dir, "skills", "demo-skill")
             data_dir = joinpath(sdir, "assets", "fixtures", "data")
             t1_dir = joinpath(sdir, "assets", "fixtures", "reference", "tier1")
@@ -75,6 +65,7 @@
                 Follow the fixture schema checks.
                 """,
             )
+            EpiAwareSkills.sync_skill_manifests(dir)
 
             # Missing version across manifest, tier1, and tier2 must fail.
             write(joinpath(data_dir, "manifest.json"), "{\"fixtures\": []}\n")

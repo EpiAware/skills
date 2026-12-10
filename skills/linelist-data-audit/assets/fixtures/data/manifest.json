@@ -5,6 +5,7 @@
     "timezone_normalisation": "Convert timestamps to UTC before deriving calendar dates",
     "vintage_resolution": "Deduplicate exact duplicates first, then keep latest vintage_date"
   },
+  "fixture_schema_version": "1.0",
   "fixtures": [
     {
       "file": "data/L1_date_swaps_and_amendments.csv",

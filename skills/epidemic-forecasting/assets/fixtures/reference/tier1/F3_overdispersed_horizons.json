@@ -6,6 +6,7 @@
     "a_minus_c": 69.050922
   },
   "deterministic_mean_recursion": true,
+  "fixture_schema_version": "1.0",
   "id": "F3_overdispersed_horizons",
   "seed_history_oldest_first": [
     97.2719,

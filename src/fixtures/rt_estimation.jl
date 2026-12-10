@@ -26,7 +26,7 @@ using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
-using ..EpiAwareSkills: write_sha256sums
+using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 
 const _CR = ComposableRecurrences
 const _COMMITTED_SEED = 2026
@@ -761,6 +761,8 @@ Generate the deterministic static `rt-estimation` fixtures (`R1`–`R4`) using
 - `fixtures_dir::AbstractString`: Target fixtures directory (typically
   `skills/rt-estimation/assets/fixtures`).
 - `seed::Int = 2026`: Random seed for deterministic synthetic outbreak data.
+- `seed_salt::Int = 0`: Optional integer offset added to `seed` for release
+  seed rotation.
 - `write_checksums::Bool = true`: Whether to write `SHA256SUMS` after
   generating the fixture files.
 
@@ -778,8 +780,10 @@ end
 function generate_rt_fixtures(
         fixtures_dir::AbstractString;
         seed::Int = _COMMITTED_SEED,
+        seed_salt::Int = 0,
         write_checksums::Bool = true,
     )::Vector{String}
+    eff_seed = seed + seed_salt
     data_dir = joinpath(fixtures_dir, "data")
     tier1_dir = joinpath(fixtures_dir, "reference", "tier1")
     tier2_dir = joinpath(fixtures_dir, "reference", "tier2")
@@ -792,7 +796,7 @@ function generate_rt_fixtures(
     written = String[]
 
     for s in scenarios
-        sim = _simulate_scenario(s, seed)
+        sim = _simulate_scenario(s, eff_seed)
         T = s.T
         csv_rel = "data/$(s.id).csv"
         push!(written, _write_csv(joinpath(fixtures_dir, csv_rel), sim.y))
@@ -869,6 +873,7 @@ function generate_rt_fixtures(
         sample_days = Int[1, 10, 35, T]
 
         t1_obj = Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "id" => s.id,
             "note" => "Off-truth test trajectories only; safe to run before blind Tier 2 fitting.",
             "deterministic_mean_recursion" => true,
@@ -913,10 +918,11 @@ function generate_rt_fixtures(
         push!(written, _write_json(joinpath(tier1_dir, "$(s.id).json"), t1_obj))
 
         cal_obj = _tier2_calibration_spec(s.id)
-        cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = seed)
+        cal_obj["conjugate_baselines"] = _rt_conjugate_baselines(s, sim; seed = eff_seed)
         t2_obj = Dict{String, Any}(
+            "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "id" => s.id,
-            "seed" => seed,
+            "seed" => eff_seed,
             "truth" => Dict{String, Any}(
                 "R_true" => _round_vec(s.R_true, 5),
                 "I_true" => _round_vec(sim.fwd.I_t, 4),
@@ -930,6 +936,7 @@ function generate_rt_fixtures(
     end
 
     manifest_obj = Dict{String, Any}(
+        "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "schema_version" => 1,
         "conventions" => Dict{String, Any}(
             "rt_index" => "infection_day",

@@ -4,6 +4,7 @@
     "min_r_coverage_95": 0.8
   },
   "fixture_id": "G1_overdispersed_changing_growth",
+  "fixture_schema_version": "1.0",
   "negative_controls": {
     "poisson_smoother": {
       "r_coverage_95": 0.4493,
