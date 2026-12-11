@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify SHA256SUMS and SKILL.md pins
         shell: bash
@@ -59,7 +59,7 @@ jobs:
 
       - name: Upload dry-run archives
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fixture-archives-${{ inputs.tag_name }}
           path: dist/
