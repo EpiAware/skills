@@ -12,42 +12,18 @@ if !(_REPO_ROOT in LOAD_PATH)
     push!(LOAD_PATH, _REPO_ROOT)
 end
 
-using ComposableRecurrences: ComposableRecurrences, Convolution, Recurrence
+using ComposableRecurrences: Convolution, Recurrence, pressure, window_sums
 using Distributions: Gamma, NegativeBinomial, Poisson, logpdf
 using EpiAwareSkills: EpiAwareSkills
+using EpiAwareSkills.FixtureUtils: renewal_forward
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: I, Symmetric, cholesky, diag, dot, eigen
 using Optim: LBFGS, Optim, optimize
 using Statistics: cor, mean, median
 
 const _MOD = EpiAwareSkills.RtEstimationFixtures
-const _CR = ComposableRecurrences
 const _VALID_MODEL_TYPES = (:rw1, :rw2, :ar1, :gp)
 const _VALID_OBS_TYPES = (:nb, :poisson)
-
-function _forward_ad(
-        R::AbstractVector{T},
-        log_I0::T,
-        gi::AbstractVector{<:Real},
-        w::AbstractVector{<:Real};
-        completeness::Union{Nothing, AbstractVector{<:Real}} = nothing,
-        dow_mult::Union{Nothing, AbstractVector{T}} = nothing,
-    ) where {T <: Real}
-    h_len = max(length(gi), length(w) - 1)
-    ren = Recurrence(gi)
-    r0 = _CR.growth(ren, R[1]).rate
-    seed = _CR.exponential_history(exp(log_I0), r0, h_len)
-    inf = ren(R; history = seed)
-    mu = Convolution(w)(inf; history = seed)
-    if completeness !== nothing
-        mu = mu .* completeness
-    end
-    if dow_mult !== nothing
-        Tlen = length(mu)
-        mu = [mu[t] * dow_mult[mod1(t, 7)] for t in 1:Tlen]
-    end
-    return (; I_t = inf, mu_t = mu)
-end
 
 function _matern32_prec(T::Int, alpha::Float64, ell::Float64)
     K = Matrix{Float64}(undef, T, T)
@@ -126,13 +102,13 @@ function fit_generative_eb(
                 dow_mult = S(7.0) .* (ez ./ sum(ez))
                 lp += -S(0.5) * sum(theta[idx_dow] .^ 2)
             end
-            fwd = _forward_ad(
+            fwd = renewal_forward(
                 R,
-                log_I0,
+                exp(log_I0),
                 gi,
                 w;
                 completeness = completeness,
-                dow_mult = dow_mult,
+                dow = dow_mult,
             )
             if obs_type == :nb
                 phi = max(exp(theta[idx_phi]), S(1.0e-6))
@@ -231,13 +207,13 @@ function fit_generative_eb(
             else
                 nothing
             end
-            fwd_hat = _forward_ad(
+            fwd_hat = renewal_forward(
                 R_hat,
-                th[T + 1],
+                exp(th[T + 1]),
                 gi,
                 w;
                 completeness = completeness,
-                dow_mult = dow_hat,
+                dow = dow_hat,
             )
             mu_h = fwd_hat.mu_t
             var_h = obs_type == :nb ? (mu_h .+ (mu_h .^ 2) ./ phi_hat) : mu_h
@@ -257,57 +233,34 @@ function fit_rl_cori_centred(
         n_iter::Int = 20,
     )
     T = length(y)
-    Lw = length(w)
-    pad = Lw - 1
+    pad = length(w) - 1
     N_inf = T + pad
-    q = zeros(N_inf)
-    for s in 1:N_inf
-        acc = 0.0
-        for t in 1:T
-            d = t + pad - s
-            if 0 <= d < Lw
-                acc += w[d + 1]
-            end
-        end
-        q[s] = max(acc, 1.0e-3)
-    end
+    conv = Convolution(w)
+    r_pad = zeros(N_inf)
+    r_pad[(pad + 1):end] .= 1.0
+    q = max.(conv'(r_pad), 1.0e-3)
     I_est = fill(max(mean(y[1:min(7, T)]), 1.0), N_inf)
     y_f = Float64.(y)
     for _ in 1:n_iter
-        mu = [
-            max(sum(w[d + 1] * I_est[t + pad - d] for d in 0:(Lw - 1)), 1.0e-8) for
-                t in 1:T
-        ]
-        ratio = y_f ./ mu
-        I_new = similar(I_est)
-        for s in 1:N_inf
-            acc = 0.0
-            for t in 1:T
-                d = t + pad - s
-                if 0 <= d < Lw
-                    acc += w[d + 1] * ratio[t]
-                end
-            end
-            I_new[s] = I_est[s] * (acc / q[s])
-        end
-        I_est = max.(I_new, 1.0e-4)
+        mu = max.(conv(I_est; start = pad + 1), 1.0e-8)
+        r_pad[(pad + 1):end] .= y_f ./ mu
+        I_est = max.(I_est .* (conv'(r_pad) ./ q), 1.0e-4)
     end
     Lgi = length(gi)
     I_day = I_est[(pad + 1):end]
-    lam = [
-        max(
-            sum(gi[l] * (t + pad - l >= 1 ? I_est[t + pad - l] : I_est[1]) for l in 1:Lgi),
-            1.0e-6,
-        ) for t in 1:T
-    ]
+    hist = if pad >= Lgi
+        I_est[(pad - Lgi + 1):pad]
+    else
+        vcat(fill(I_est[1], Lgi - pad), I_est[1:pad])
+    end
+    lam = max.(pressure(Recurrence(gi), I_day; history = hist), 1.0e-6)
     half = div(tau - 1, 2)
+    starts = (1:T) .- half
+    stops = (1:T) .+ half
+    cases_w = window_sums(I_day, starts, stops)
+    press_w = window_sums(lam, starts, stops)
     R_hat = Float64[
-        median(
-            Gamma(
-                1.0 + sum(I_day[max(1, t - half):min(T, t + half)]),
-                1.0 / (0.2 + sum(lam[max(1, t - half):min(T, t + half)])),
-            ),
-        ) for t in 1:T
+        median(Gamma(1.0 + cases_w[t], 1.0 / (0.2 + press_w[t]))) for t in 1:T
     ]
     return (; R_hat)
 end
