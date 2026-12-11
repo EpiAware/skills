@@ -6,11 +6,11 @@
     "total_cases": 150
   },
   "expected_metrics": {
-    "complete_case_relative_bias": -0.3567,
-    "mean_delay_all_reported_cases": 4.4923,
-    "mean_delay_complete_cases_only": 2.89,
-    "severe_rate_missing_exposure": 0.8,
-    "severe_rate_observed_exposure": 0.24
+    "complete_case_relative_bias": -0.3565,
+    "mean_delay_all_reported_cases": 4.6308,
+    "mean_delay_complete_cases_only": 2.98,
+    "severe_rate_missing_exposure": 0.5667,
+    "severe_rate_observed_exposure": 0.15
   },
   "fixture_id": "L3_informative_missingness",
   "fixture_schema_version": "1.0",

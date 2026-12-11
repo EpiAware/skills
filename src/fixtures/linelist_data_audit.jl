@@ -14,33 +14,23 @@ module LinelistDataAuditFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils: save_json, write_csv
+using Dates: Date, Day
+using Distributions: Bernoulli
 using Printf: @sprintf
-using Random: MersenneTwister
+using Random: AbstractRNG, MersenneTwister
 using Statistics: mean
 
 const _COMMITTED_SEED = 2026046
-const _MONTH_DAYS_2024 = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+const _ORIGIN_DATE = Date(2024, 1, 1)
 const _AGE_GROUPS = ("0-19", "20-39", "40-59", "60-79", "80+")
 const _REGIONS = ("North", "South", "East", "West")
 
-function _iso_date_2024(day_idx::Int)::String
-    d = day_idx
-    month = 1
-    while month <= 12 && d > _MONTH_DAYS_2024[month]
-        d -= _MONTH_DAYS_2024[month]
-        month += 1
-    end
-    return @sprintf("2024-%02d-%02d", month, d)
-end
+_iso_date(day_idx::Integer)::String = string(_ORIGIN_DATE + Day(Int(day_idx) - 1))
 
-function _round4(x::Float64)::Float64
-    return round(x; digits = 4)
-end
-
-function _build_l1(rng::MersenneTwister)
+function _build_l1(rng::AbstractRNG)
     # 120 unique cases; cutoff day 70 (2024-03-10).
     cutoff_day = 70
-    cutoff_iso = _iso_date_2024(cutoff_day)
+    cutoff_iso = _iso_date(cutoff_day)
     n_cases = 120
 
     # Disjoint index slices for deterministic defect categories.
@@ -51,14 +41,17 @@ function _build_l1(rng::MersenneTwister)
     onset_after_report_cases = Set(27:32)
     right_trunc_active_cases = Set(109:120)
 
-    header = "record_id,case_id,vintage_date,onset_date,hospital_date,death_date,report_date,clinical_status,age_group,region,stream"
-    rows = String[]
+    header = [
+        "record_id", "case_id", "vintage_date", "onset_date", "hospital_date",
+        "death_date", "report_date", "clinical_status", "age_group", "region", "stream",
+    ]
+    rows = Vector{Any}[]
     rec_id = 0
 
     for i in 1:n_cases
         cid = @sprintf("CASE-%04d", i)
-        age = _AGE_GROUPS[mod1(i + rand(rng, 0:4), length(_AGE_GROUPS))]
-        reg = _REGIONS[mod1(i + rand(rng, 0:3), length(_REGIONS))]
+        age = rand(rng, _AGE_GROUPS)
+        reg = rand(rng, _REGIONS)
         stream = i <= 80 ? "hospital_sentinel" : "community_lab"
 
         if i in right_trunc_active_cases
@@ -67,22 +60,19 @@ function _build_l1(rng::MersenneTwister)
             rec_id += 1
             push!(
                 rows,
-                join(
-                    (
-                        @sprintf("REC-%04d", rec_id),
-                        cid,
-                        cutoff_iso,
-                        _iso_date_2024(onset_d),
-                        "",
-                        "",
-                        _iso_date_2024(rep_d),
-                        "active",
-                        age,
-                        reg,
-                        stream,
-                    ),
-                    ",",
-                ),
+                Any[
+                    @sprintf("REC-%04d", rec_id),
+                    cid,
+                    cutoff_iso,
+                    _iso_date(onset_d),
+                    "",
+                    "",
+                    _iso_date(rep_d),
+                    "active",
+                    age,
+                    reg,
+                    stream,
+                ],
             )
             continue
         end
@@ -107,61 +97,53 @@ function _build_l1(rng::MersenneTwister)
             rep_d = onset_d - rand(rng, 2:4)
         end
 
-        hosp_str = hosp_d > 0 ? _iso_date_2024(hosp_d) : ""
-        death_str = death_d > 0 ? _iso_date_2024(death_d) : ""
-        v_latest = _iso_date_2024(min(cutoff_day, max(rep_d, onset_d) + 3))
+        hosp_str = hosp_d > 0 ? _iso_date(hosp_d) : ""
+        death_str = death_d > 0 ? _iso_date(death_d) : ""
+        v_latest = _iso_date(min(cutoff_day, max(rep_d, onset_d) + 3))
 
         if i in amended_cases
             # Earlier vintage with missing onset_date superseded by v_latest.
-            v_early = _iso_date_2024(min(cutoff_day - 2, max(rep_d, onset_d) + 1))
+            v_early = _iso_date(min(cutoff_day - 2, max(rep_d, onset_d) + 1))
             rec_id += 1
             push!(
                 rows,
-                join(
-                    (
-                        @sprintf("REC-%04d", rec_id),
-                        cid,
-                        v_early,
-                        "",
-                        hosp_str,
-                        death_str,
-                        _iso_date_2024(rep_d),
-                        status,
-                        age,
-                        reg,
-                        stream,
-                    ),
-                    ",",
-                ),
+                Any[
+                    @sprintf("REC-%04d", rec_id),
+                    cid,
+                    v_early,
+                    "",
+                    hosp_str,
+                    death_str,
+                    _iso_date(rep_d),
+                    status,
+                    age,
+                    reg,
+                    stream,
+                ],
             )
         end
 
         rec_id += 1
-        latest_row = join(
-            (
-                @sprintf("REC-%04d", rec_id),
-                cid,
-                v_latest,
-                _iso_date_2024(onset_d),
-                hosp_str,
-                death_str,
-                _iso_date_2024(rep_d),
-                status,
-                age,
-                reg,
-                stream,
-            ),
-            ",",
-        )
+        latest_row = Any[
+            @sprintf("REC-%04d", rec_id),
+            cid,
+            v_latest,
+            _iso_date(onset_d),
+            hosp_str,
+            death_str,
+            _iso_date(rep_d),
+            status,
+            age,
+            reg,
+            stream,
+        ]
         push!(rows, latest_row)
 
         if i in exact_dup_cases
             # Exact duplicate record (same case_id, vintage_date, and clinical fields).
             rec_id += 1
-            dup_row = replace(
-                latest_row,
-                @sprintf("REC-%04d", rec_id - 1) => @sprintf("REC-%04d", rec_id),
-            )
+            dup_row = copy(latest_row)
+            dup_row[1] = @sprintf("REC-%04d", rec_id)
             push!(rows, dup_row)
         end
     end
@@ -200,12 +182,12 @@ function _build_l1(rng::MersenneTwister)
     return (; header, rows, tier2)
 end
 
-function _build_l2(rng::MersenneTwister)
+function _build_l2(rng::AbstractRNG)
     # 140 cases: strong Monday heaping, mixed date/timestamp/timezone precision,
     # and k-anonymity unique quasi-identifier cells.
     n_cases = 140
-    header = "case_id,onset_raw,report_raw,timezone_offset,age_group,region"
-    rows = String[]
+    header = ["case_id", "onset_raw", "report_raw", "timezone_offset", "age_group", "region"]
+    rows = Vector{Any}[]
 
     # 2024-01-01 is Monday (weekday 1).
     weekday_counts = zeros(Int, 7)
@@ -224,29 +206,26 @@ function _build_l2(rng::MersenneTwister)
         else
             # Heap ~45% of cases onto Mondays (day_idx ≡ 1 mod 7).
             week = mod(i, 7) # weeks 0..6 (days 1..49)
-            wday = rand(rng) < 0.45 ? 1 : rand(rng, 2:7)
+            wday = rand(rng, Bernoulli(0.45)) ? 1 : rand(rng, 2:7)
             onset_d = week * 7 + wday
             # Pair ages/regions so remaining cells have multiplicity >= 2 on common dates.
             age = _AGE_GROUPS[mod1(div(i, 12) + 1, 4)]
             reg = _REGIONS[mod1(div(i, 24) + 1, 2)]
         end
 
-        onset_iso_utc = _iso_date_2024(onset_d)
+        onset_iso_utc = _iso_date(onset_d)
         weekday_counts[mod1(onset_d, 7)] += 1
         qi_key = (age, reg, onset_iso_utc)
         qi_counts[qi_key] = get(qi_counts, qi_key, 0) + 1
 
         if i in 7:14
-            # Late-evening local -05:00 onset timestamp whose UTC date is onset_d,
-            # while local calendar date is onset_d - 1; report_raw is UTC date onset_d.
-            # Wait: to trigger spurious negative delay under naive first(s, 10) slice,
-            # use +04:00 early-morning onset (local date = onset_d + 1, UTC date = onset_d)
-            # paired with UTC report date = onset_d!
+            # +04:00 early-morning onset shifts local calendar date to onset_d + 1 while
+            # UTC date is onset_d, triggering spurious negative delays under naive slicing.
             tz = "+04:00"
-            onset_local_iso = _iso_date_2024(onset_d + 1)
+            onset_local_iso = _iso_date(onset_d + 1)
             onset_raw = "$(onset_local_iso)T01:30:00+04:00"
             rep_d = i <= 12 ? onset_d : onset_d + 1
-            report_raw = "$(_iso_date_2024(rep_d))T12:00:00Z"
+            report_raw = "$(_iso_date(rep_d))T12:00:00Z"
             tz_shift_cases += 1
             naive_delay = rep_d - (onset_d + 1)
             utc_delay = rep_d - onset_d
@@ -255,24 +234,24 @@ function _build_l2(rng::MersenneTwister)
         elseif i in 15:20
             # Late-evening -05:00 timestamp where local date is onset_d - 1, UTC date is onset_d.
             tz = "-05:00"
-            onset_local_iso = _iso_date_2024(onset_d - 1)
+            onset_local_iso = _iso_date(onset_d - 1)
             onset_raw = "$(onset_local_iso)T22:15:00-05:00"
             rep_d = onset_d + rand(rng, 1:3)
-            report_raw = "$(_iso_date_2024(rep_d))T10:00:00Z"
+            report_raw = "$(_iso_date(rep_d))T10:00:00Z"
             tz_shift_cases += 1
         elseif mod(i, 3) == 0
             tz = "Z"
             onset_raw = "$(onset_iso_utc)T09:00:00Z"
             rep_d = onset_d + rand(rng, 1:4)
-            report_raw = "$(_iso_date_2024(rep_d))T15:30:00Z"
+            report_raw = "$(_iso_date(rep_d))T15:30:00Z"
         else
             tz = "DATE_ONLY"
             onset_raw = onset_iso_utc
             rep_d = onset_d + rand(rng, 1:4)
-            report_raw = _iso_date_2024(rep_d)
+            report_raw = _iso_date(rep_d)
         end
 
-        push!(rows, join((cid, onset_raw, report_raw, tz, age, reg), ","))
+        push!(rows, Any[cid, onset_raw, report_raw, tz, age, reg])
     end
 
     expected_per_day = n_cases / 7.0
@@ -285,7 +264,7 @@ function _build_l2(rng::MersenneTwister)
             "total_cases" => n_cases,
             "monday_onset_count" => weekday_counts[1],
             "weekday_counts_mon_to_sun" => weekday_counts,
-            "heaped_weekday_chi2" => _round4(chi2),
+            "heaped_weekday_chi2" => round(chi2; digits = 4),
             "timezone_shift_cases" => tz_shift_cases,
             "naive_slice_spurious_negative_delays" => naive_neg_delays,
             "utc_normalised_negative_delays" => utc_neg_delays,
@@ -299,17 +278,20 @@ function _build_l2(rng::MersenneTwister)
     return (; header, rows, tier2)
 end
 
-function _build_l3(rng::MersenneTwister)
+function _build_l3(rng::AbstractRNG)
     # 150 cases observed at cutoff day 70 (2024-03-10).
     # - 1..100: complete observed exposure, onset, report (shorter delays ~3d, lower severity ~20%).
     # - 101..130: genuinely missing exposure_date (MNAR: longer delays ~9d, higher severity ~73%).
     # - 131..150: recent onset near cutoff (days 66..70) whose report_date has not yet arrived
     #             (right-truncated, NOT unrecorded missing date).
     cutoff_day = 70
-    cutoff_iso = _iso_date_2024(cutoff_day)
+    cutoff_iso = _iso_date(cutoff_day)
     n_cases = 150
-    header = "case_id,exposure_date,onset_date,report_date,outcome_severe,region,cutoff_date"
-    rows = String[]
+    header = [
+        "case_id", "exposure_date", "onset_date", "report_date",
+        "outcome_severe", "region", "cutoff_date",
+    ]
+    rows = Vector{Any}[]
 
     delays_complete = Float64[]
     delays_all_reported = Float64[]
@@ -325,66 +307,57 @@ function _build_l3(rng::MersenneTwister)
             exp_d = onset_d - rand(rng, 2:5)
             delay = rand(rng, 2:4)
             rep_d = onset_d + delay
-            severe = rand(rng) < 0.22 ? 1 : 0
+            severe = Int(rand(rng, Bernoulli(0.22)))
             push!(delays_complete, Float64(delay))
             push!(delays_all_reported, Float64(delay))
             push!(severe_obs_exp, severe)
             push!(
                 rows,
-                join(
-                    (
-                        cid,
-                        _iso_date_2024(exp_d),
-                        _iso_date_2024(onset_d),
-                        _iso_date_2024(rep_d),
-                        string(severe),
-                        reg,
-                        cutoff_iso,
-                    ),
-                    ",",
-                ),
+                Any[
+                    cid,
+                    _iso_date(exp_d),
+                    _iso_date(onset_d),
+                    _iso_date(rep_d),
+                    severe,
+                    reg,
+                    cutoff_iso,
+                ],
             )
         elseif i <= 130
             onset_d = 12 + mod(i * 2, 40)
             delay = rand(rng, 8:12)
             rep_d = onset_d + delay
-            severe = rand(rng) < 0.75 ? 1 : 0
+            severe = Int(rand(rng, Bernoulli(0.75)))
             push!(delays_all_reported, Float64(delay))
             push!(severe_miss_exp, severe)
             push!(
                 rows,
-                join(
-                    (
-                        cid,
-                        "",
-                        _iso_date_2024(onset_d),
-                        _iso_date_2024(rep_d),
-                        string(severe),
-                        reg,
-                        cutoff_iso,
-                    ),
-                    ",",
-                ),
+                Any[
+                    cid,
+                    "",
+                    _iso_date(onset_d),
+                    _iso_date(rep_d),
+                    severe,
+                    reg,
+                    cutoff_iso,
+                ],
             )
         else
             # Right-truncated recent cases: report has not yet occurred by cutoff_day.
             onset_d = cutoff_day - mod(i, 5)
             exp_d = onset_d - rand(rng, 2:4)
-            severe = rand(rng) < 0.3 ? 1 : 0
+            severe = Int(rand(rng, Bernoulli(0.3)))
             push!(
                 rows,
-                join(
-                    (
-                        cid,
-                        _iso_date_2024(exp_d),
-                        _iso_date_2024(onset_d),
-                        "",
-                        string(severe),
-                        reg,
-                        cutoff_iso,
-                    ),
-                    ",",
-                ),
+                Any[
+                    cid,
+                    _iso_date(exp_d),
+                    _iso_date(onset_d),
+                    "",
+                    severe,
+                    reg,
+                    cutoff_iso,
+                ],
             )
         end
     end
@@ -404,11 +377,11 @@ function _build_l3(rng::MersenneTwister)
             "right_truncated_unreported_cases" => 20,
         ),
         "expected_metrics" => Dict{String, Any}(
-            "mean_delay_complete_cases_only" => _round4(mean_cc),
-            "mean_delay_all_reported_cases" => _round4(mean_all),
-            "complete_case_relative_bias" => _round4(rel_bias),
-            "severe_rate_observed_exposure" => _round4(sev_obs),
-            "severe_rate_missing_exposure" => _round4(sev_miss),
+            "mean_delay_complete_cases_only" => round(mean_cc; digits = 4),
+            "mean_delay_all_reported_cases" => round(mean_all; digits = 4),
+            "complete_case_relative_bias" => round(rel_bias; digits = 4),
+            "severe_rate_observed_exposure" => round(sev_obs; digits = 4),
+            "severe_rate_missing_exposure" => round(sev_miss; digits = 4),
         ),
         "negative_controls" => Dict{String, Any}(
             "silent_complete_case_drop_removes_rows" => 50,
@@ -441,7 +414,7 @@ function _build_tier1()::Dict{String, Any}
         "heaping_chi2_toy" => Dict{String, Any}(
             "weekday_counts_mon_to_sun" => toy_weekdays,
             "df" => 6,
-            "chi2" => _round4(toy_chi2),
+            "chi2" => round(toy_chi2; digits = 4),
         ),
         "k_anonymity_toy" => Dict{String, Any}(
             "equivalence_class_sizes" => [1, 3, 2, 1, 4],
@@ -502,8 +475,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             written,
             write_csv(
                 joinpath(data_dir, fname),
-                String.(split(blk.header, ',')),
-                [split(r, ',') for r in blk.rows],
+                blk.header,
+                permutedims(reduce(hcat, blk.rows)),
             ),
         )
     end
