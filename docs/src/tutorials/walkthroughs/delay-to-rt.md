@@ -29,11 +29,11 @@ Observed-scale visual PPC overlays confirm that the LogNormal family reproduces 
 
 The analyst records the Charniga checklist with exact file pointers:
 
-| # | Item | Status | Location | Note |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | Forward delay estimand and ascertainment logged | 🟢 | `delay-analysis-log.md#stage-1` | Secondary-ascertained cohort |
-| 2 | Double interval censoring and right truncation modelled | 🟢 | `scripts/fit_delay.R` | Passed `C1` and `C4` blind |
-| 3 | External prior-sensitivity check for time-varying delay | 🟡 | `delay-analysis-log.md#stage-4` | Stationary delay assumed |
+| Item | Status | Location | Note |
+| :--- | :--- | :--- | :--- |
+| Forward delay estimand and ascertainment logged | ✅ | `delay-analysis-log.md#stage-1` | Secondary-ascertained cohort |
+| Double interval censoring and right truncation modelled | ✅ | `scripts/fit_delay.R` | Passed `C1` and `C4` blind |
+| External prior-sensitivity check for time-varying delay | 🟡 | `delay-analysis-log.md#stage-4` | Stationary delay assumed |
 
 They export `outputs/delay-handoff.json` and `outputs/delay-posterior-draws.csv` containing a **0-indexed** observation delay PMF (`d = 0..D`) alongside posterior draws rather than a single point median.
 

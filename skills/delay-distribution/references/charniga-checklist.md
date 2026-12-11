@@ -27,8 +27,8 @@ Mark each item `✅` (complete), `🟡` (partial or caveated), or `❌` (missing
 
 ## Table 3: Delay-Specific Items (Include Applicable Rows)
 
-| Delay | Item | Status | Location | Note |
-| :--- | :--- | :---: | :--- | :--- |
-| Incubation period | Investigate multiple or disjoint possible exposures (span window or disjoint exposure model) | | | |
-| Serial interval | Check negative serial intervals (keep signed ordering with real-line family, or justify removal/reversal) | | | |
-| Serial interval | Investigate multiple possible infectors (restrict to high-confidence pairs and run all-pairs sensitivity) | | | |
+| Item | Status | Location | Note |
+| :--- | :---: | :--- | :--- |
+| Incubation period: investigate multiple or disjoint possible exposures (span window or disjoint exposure model) | | | |
+| Serial interval: check negative serial intervals (keep signed ordering with real-line family, or justify removal or reversal) | | | |
+| Serial interval: investigate multiple possible infectors (restrict to high-confidence pairs and run all-pairs sensitivity) | | | |

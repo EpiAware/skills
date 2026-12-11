@@ -91,8 +91,7 @@ function _skill_frontmatter_description(root::AbstractString, skill::AbstractStr
 end
 
 function _default_skill_category(skill::AbstractString)::String
-    if occursin("workflow", skill) || occursin("contributing", skill) ||
-            occursin("helper", skill)
+    if skill == "julia-workflow" || occursin("contributing", skill)
         return "development"
     end
     return "research"
@@ -324,7 +323,7 @@ function _render_domain_skill_md(
 
     # $title
 
-    Follow stages 1 to 5 in order and append each exit gate to `$name-analysis-log.md` in the user's project before reading the next stage.
+    Follow stages 1 to 5 in order and append each stage summary to `$name-analysis-log.md` in the user's project before reading the next stage.
     Read only one reference file at a time.
 
     ## Sequential Stages
@@ -389,13 +388,13 @@ function _domain_reference_files(name::String, title::String)::Vector{Pair{Strin
 
             Track every required modelling check across Stages 1 to 5.
 
-            | # | Item | Status | Location | Note |
-            |---|---|---|---|---|
-            | 1 | Estimand and data regime audited | 🟡 | `$name-analysis-log.md` | Complete in Stage 1 |
-            | 2 | Process and observation models separated | 🟡 | `$name-analysis-log.md` | Complete in Stage 2 |
-            | 3 | Canonical Tier 1 and blind Tier 2 checks passed | 🟡 | `$name-analysis-log.md` | Complete in Stage 3 |
-            | 4 | Convergence and observed-scale PPCs verified | 🟡 | `$name-analysis-log.md` | Complete in Stage 4 |
-            | 5 | Limitations and handoff artefacts reported | 🟡 | `$name-analysis-log.md` | Complete in Stage 5 |
+            | Item | Status | Location | Note |
+            | :--- | :--- | :--- | :--- |
+            | Estimand and data regime audited | 🟡 | `$name-analysis-log.md` | Complete in Stage 1 |
+            | Process and observation models separated | 🟡 | `$name-analysis-log.md` | Complete in Stage 2 |
+            | Canonical Tier 1 and blind Tier 2 checks passed | 🟡 | `$name-analysis-log.md` | Complete in Stage 3 |
+            | Convergence and observed-scale PPCs verified | 🟡 | `$name-analysis-log.md` | Complete in Stage 4 |
+            | Limitations and handoff artefacts reported | 🟡 | `$name-analysis-log.md` | Complete in Stage 5 |
             """,
     ]
 end

@@ -23,7 +23,7 @@ Concrete failure modes observed across epidemiological delay analyses and canoni
 
 ## 4. Priors, Small Samples, and Tail Instability
 
-- **Small-$N$ prior sensitivity**: Passing Stage 03 fixtures at $N=600\text{--}800$ does not guarantee prior insensitivity on a real outbreak with $N \approx 20\text{--}50$.
+- **Small-$N$ prior sensitivity**: Passing Stage 3 fixtures on large simulated cohorts does not guarantee prior insensitivity on a real outbreak with $N \approx 20\text{--}50$.
   Always rerun a shifted-prior check at the real sample size.
 - Heavy-tailed three-parameter families (such as Student-$t$ or generalised Gamma) often suffer tail ESS collapse on small linelists.
   Prefer two-parameter families unless sample size and PPCs support extra tail parameters.
@@ -40,4 +40,4 @@ Concrete failure modes observed across epidemiological delay analyses and canoni
 
 ## 6. Unmodelled Field Biases to Document
 
-Report in Stage 05 whenever relevant: susceptible depletion, coprimary or tertiary transmission pairs, reference-cohort conditioning, missing-not-at-random reporting, composed multi-stage delays, and competing risks (e.g. death before hospital discharge).
+Report in Stage 5 whenever relevant: susceptible depletion, coprimary or tertiary transmission pairs, reference-cohort conditioning, missing-not-at-random reporting, composed multi-stage delays, and competing risks such as death before hospital discharge.

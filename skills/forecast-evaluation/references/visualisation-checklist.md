@@ -5,7 +5,7 @@ Visual criticism precedes scoring so structural bugs, vintage mismatches, and ta
 ## Mandatory Plot Views
 
 1. **Origin-level fan and trajectory overlay.**
-   Plot nested credible ribbons with no median line and faint thinned sample paths following `rt-estimation` Stage 05, omitting trajectory draws only for quantile-only hub submissions.
+   Plot nested credible ribbons with no median line and faint thinned sample paths following `rt-estimation` Stage 5, omitting trajectory draws only for quantile-only hub submissions.
    Overlay both the data as of the origin cutoff (dashed or grey) and the matured or common-vintage observations (solid black or red).
    Draw a vertical reference line at the origin date and shade dates that were still maturing at that origin.
 2. **Natural and `log(y + 1)` views side by side.**

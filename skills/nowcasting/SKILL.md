@@ -9,7 +9,7 @@ license: MIT
 
 # Real-Time Nowcasting
 
-Follow stages 1 to 5 in order and append each exit gate to `nowcast-analysis-log.md` in the user's project before reading the next stage.
+Follow Stages 1 to 5 in order and append each stage summary to `nowcast-analysis-log.md` in the user's project before reading the next stage.
 Read only one reference file at a time.
 
 ## Sequential Stages
