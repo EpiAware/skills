@@ -191,7 +191,7 @@ function _fit_reference_mle(
 end
 
 # ---------------------------------------------------------------------------
-# Pre-aggregated exact DIC likelihood (orders of magnitude faster in CI)
+# Pre-aggregated exact double-interval-censored likelihood (orders of magnitude faster in CI)
 # ---------------------------------------------------------------------------
 
 function _aggregate_rows(
@@ -680,7 +680,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     seed_salt = Int(seed_salt)
     manifest_entries = Dict{String, Any}[]
 
-    # C1: Daily symmetric DIC (short skewed)
+    # C1: Daily symmetric double-interval-censored delay (short skewed)
     let id = "C1_dic_daily_short", seed = 201 + seed_salt
         d_true, rows = _sim_c1(seed)
         cells = _aggregate_rows(rows)
@@ -711,7 +711,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Exact continuous-time DIC P(S_L - P_L <= U + X < S_U - P_L) with U ~ Uniform(0, P_U - P_L).",
+            convention_note = "Exact continuous-time double interval censoring P(S_L - P_L <= U + X < S_U - P_L) with U ~ Uniform(0, P_U - P_L).",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => collect(0.0:1.0:8.0),
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:8.0],
@@ -830,7 +830,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Exact continuous-time DIC F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
+            convention_note = "Exact continuous-time double interval censoring F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
             canonical_at_a = Dict{String, Any}("records" => canon_recs),
         )
         save_json(joinpath(t1_dir, "$id.json"), t1)
@@ -872,7 +872,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         )
     end
 
-    # C3: Primary-ascertained right-censored DIC cohort
+    # C3: Primary-ascertained right-censored double-interval-censored cohort
     let id = "C3_rcens_dic", seed = 203 + seed_salt
         d_true, rows = _sim_c3(seed)
         cells = _aggregate_rows(rows)
@@ -1015,7 +1015,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_c;
             r_tilt = 0.0,
             is_truncated = true,
-            convention_note = "Forward DIC + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
+            convention_note = "Forward double interval censoring + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
             canonical_at_a = Dict{String, Any}(
                 "partial_bin_D10_wS3" => Dict{String, Any}(
                     "s_grid" => [0.0, 3.0, 6.0, 9.0],
@@ -1168,7 +1168,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_b,
             d_c;
             r_tilt = 0.25,
-            convention_note = "Exact continuous-time DIC with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
+            convention_note = "Exact continuous-time double interval censoring with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => collect(0.0:1.0:12.0),
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:12.0],
@@ -1242,7 +1242,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Signed-support continuous-time DIC F_S(S_U - P_L) - F_S(S_L - P_L) without clamping negative differences at 0; U ~ Uniform(0, 1).",
+            convention_note = "Signed-support continuous-time double interval censoring F_S(S_U - P_L) - F_S(S_L - P_L) without clamping negative differences at 0; U ~ Uniform(0, 1).",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => s_grid,
                 "pmf" => Float64[pdf(da_obs, s) for s in s_grid],

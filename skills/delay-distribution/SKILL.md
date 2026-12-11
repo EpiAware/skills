@@ -34,5 +34,5 @@ Those prerequisites are the estimand, ascertainment direction, censoring and tru
 ## Hard Guardrails
 
 - Never open `assets/fixtures/reference/tier2/` before committing your Stage 03 blind fit outputs to git and `delay-analysis-log.md`.
-- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `6abd1ec868b68b8f975fed6d5372b772b542accc7fa9a3c0a0b29ade508b1ba0`).
+- Always verify fixture integrity with `shasum -a 256 -c SHA256SUMS` inside `assets/fixtures/` (expected `SHA256SUMS` SHA-256: `7da4af031f786b573974411ac9378dd773ba96b76e05b41a7dd0998734be5ff8`).
 - Never force a language, package, or inference algorithm on the user.

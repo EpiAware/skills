@@ -74,6 +74,6 @@
   },
   "fixture_id": "F1e_dic_tilted_primary",
   "fixture_schema_version": "1.0",
-  "likelihood_convention": "Exact continuous-time DIC with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
+  "likelihood_convention": "Exact continuous-time double interval censoring with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
   "tier": 1
 }
