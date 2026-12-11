@@ -13,5 +13,5 @@ EpiAwareSkills = {path = ".."}
 Documenter = "1"
 DocumenterCitations = "1"
 DocumenterVitepress = "0.3"
-EpiAwarePackageTools = "0.5"
+EpiAwarePackageTools = "0.5.3"
 Literate = "2"
