@@ -1,13 +1,13 @@
 {
   "expected_counts": {
-    "heaped_weekday_chi2": 119.0,
-    "k_anonymity_unique_cells": 64,
-    "monday_onset_count": 65,
+    "heaped_weekday_chi2": 149.2,
+    "k_anonymity_unique_cells": 55,
+    "monday_onset_count": 70,
     "naive_slice_spurious_negative_delays": 6,
     "timezone_shift_cases": 14,
     "total_cases": 140,
     "utc_normalised_negative_delays": 0,
-    "weekday_counts_mon_to_sun": [65,15,12,14,10,11,13]
+    "weekday_counts_mon_to_sun": [70,16,12,8,8,10,16]
   },
   "fixture_id": "L2_heaping_and_mixed_precision",
   "fixture_schema_version": "1.0",
