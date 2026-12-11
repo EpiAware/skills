@@ -10,6 +10,7 @@ static CSV and JSON fixture suite under `skills/delay-distribution/assets/fixtur
 """
 module DelayDistributionFixtures
 
+using ADTypes: AutoFiniteDiff, AutoForwardDiff
 using CensoredDistributions:
     AnalyticalSolver,
     ExponentiallyTilted,
@@ -29,10 +30,8 @@ using Distributions:
     pdf,
     scale,
     shape
-using FiniteDiff: finite_difference_gradient
 using ForwardDiff: ForwardDiff
 using JSON: JSON
-using LinearAlgebra: dot
 using Optim: Optim, NelderMead, optimize
 using Printf: @sprintf
 using Random: MersenneTwister
@@ -111,30 +110,6 @@ _family_name(::Type{<:Normal}) = "Normal"
 _param_pairs(d::Normal) = ("mean" => Float64(d.μ), "sd" => Float64(d.σ))
 _param_dict(d::Normal) = Dict{String, Float64}(_param_pairs(d))
 
-function _quantile_se(
-        ::Type{D},
-        p::Float64,
-        θ_hat::AbstractVector{<:Real},
-        cov::AbstractMatrix{<:Real},
-    )::Float64 where {D}
-    return delta_se(θ -> quantile(_make_dist(D, θ), p), θ_hat, cov)
-end
-
-# SpecialFunctions.__gamma_inc_inv lacks a ForwardDiff.Dual method, so Gamma
-# quantile gradients use FiniteDiff instead of ForwardDiff inside FixtureUtils.delta_se.
-function _quantile_se(
-        ::Type{Gamma},
-        p::Float64,
-        θ_hat::AbstractVector{<:Real},
-        cov::AbstractMatrix{<:Real},
-    )::Float64
-    grad = finite_difference_gradient(
-        θ -> quantile(_make_dist(Gamma, θ), p),
-        Float64.(θ_hat),
-    )
-    return sqrt(max(0.0, Float64(dot(grad, cov * grad))))
-end
-
 function _summary_dict(d::UnivariateDistribution)::Dict{String, Float64}
     return Dict{String, Float64}(
         "mean" => Float64(mean(d)),
@@ -156,10 +131,13 @@ function _fit_reference_mle(
     s_hat = Float64(std(d_hat))
     q50_hat = Float64(quantile(d_hat, 0.5))
     q95_hat = Float64(quantile(d_hat, 0.95))
+    # SpecialFunctions.__gamma_inc_inv lacks a ForwardDiff.Dual method, so
+    # Gamma quantile SEs dispatch through AutoFiniteDiff.
+    q_ad = D === Gamma ? AutoFiniteDiff() : AutoForwardDiff()
     se_mean = delta_se(θ -> mean(_make_dist(D, θ)), θ_hat, cov)
     se_sd = delta_se(θ -> std(_make_dist(D, θ)), θ_hat, cov)
-    se_q50 = _quantile_se(D, 0.5, θ_hat, cov)
-    se_q95 = _quantile_se(D, 0.95, θ_hat, cov)
+    se_q50 = delta_se(θ -> quantile(_make_dist(D, θ), 0.5), θ_hat, cov, q_ad)
+    se_q95 = delta_se(θ -> quantile(_make_dist(D, θ), 0.95), θ_hat, cov, q_ad)
     z95 = 1.959963984540054
     return Dict{String, Any}(
         "family" => _family_name(D),

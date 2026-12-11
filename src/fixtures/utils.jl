@@ -6,11 +6,13 @@ deterministic canonical fixture generation across `src/fixtures/*.jl`.
 """
 module FixtureUtils
 
+using ADTypes: AutoFiniteDiff, AutoForwardDiff
 using CensoredDistributions: double_interval_censored
 using ComposableRecurrences: Convolution, Recurrence, exponential_history, growth
 using DelimitedFiles: writedlm
 using Distributions: NegativeBinomial, Uniform, pdf
-using FiniteDiff: finite_difference_jacobian
+using FiniteDiff:
+    finite_difference_gradient, finite_difference_hessian, finite_difference_jacobian
 using ForwardDiff: ForwardDiff
 using JSON: JSON
 using LinearAlgebra: Symmetric, dot
@@ -99,32 +101,64 @@ function renewal_forward(
 end
 
 """
-    mle_cov(nll, θ̂::AbstractVector{<:Real}) -> Matrix{Float64}
+    mle_cov(nll, θ̂::AbstractVector{<:Real}, ad = AutoForwardDiff()) -> Matrix{Float64}
 
-Compute the inverse-Hessian asymptotic covariance matrix at MLE `θ̂` using
-`FiniteDiff.finite_difference_jacobian` over `ForwardDiff.gradient(nll, x)`.
-Using first-order forward AD with outer finite differences avoids nested `Dual`
-calls through incomplete-gamma CDFs while preserving near-exact precision.
+Compute the inverse-Hessian asymptotic covariance matrix at MLE `θ̂`.
+
+Dispatches on the `ADTypes` backend `ad`:
+- `AutoForwardDiff()` (default): `FiniteDiff.finite_difference_jacobian` over
+  `ForwardDiff.gradient(nll, x)`, avoiding nested `Dual` calls through
+  incomplete-gamma CDFs while preserving near-exact precision.
+- `AutoFiniteDiff()`: direct `FiniteDiff.finite_difference_hessian(nll, x)` for
+  likelihoods whose special functions lack a first-order `ForwardDiff.Dual` rule.
 """
-function mle_cov(nll, θ̂::AbstractVector{<:Real})::Matrix{Float64}
+function mle_cov(
+        nll,
+        θ̂::AbstractVector{<:Real},
+        ::AutoForwardDiff = AutoForwardDiff(),
+    )::Matrix{Float64}
     x = Float64.(θ̂)
     H = finite_difference_jacobian(v -> ForwardDiff.gradient(nll, v), x)
     H_sym = Symmetric(0.5 .* (H .+ H'))
     return Matrix{Float64}(inv(H_sym))
 end
 
+function mle_cov(
+        nll,
+        θ̂::AbstractVector{<:Real},
+        ::AutoFiniteDiff,
+    )::Matrix{Float64}
+    x = Float64.(θ̂)
+    H = finite_difference_hessian(nll, x)
+    H_sym = Symmetric(0.5 .* (H .+ H'))
+    return Matrix{Float64}(inv(H_sym))
+end
+
 """
-    delta_se(g, θ̂::AbstractVector{<:Real}, Σ::AbstractMatrix{<:Real}) -> Float64
+    delta_se(g, θ̂::AbstractVector{<:Real}, Σ::AbstractMatrix{<:Real}, ad = AutoForwardDiff()) -> Float64
 
 Compute the delta-method standard error of scalar summary `g(θ)` at `θ̂` with
-parameter covariance `Σ` via `ForwardDiff.gradient`.
+parameter covariance `Σ`, using `ForwardDiff.gradient` for `AutoForwardDiff()`
+(default) or `FiniteDiff.finite_difference_gradient` for `AutoFiniteDiff()`.
 """
 function delta_se(
         g,
         θ̂::AbstractVector{<:Real},
         Σ::AbstractMatrix{<:Real},
+        ::AutoForwardDiff = AutoForwardDiff(),
     )::Float64
     grad = Float64.(ForwardDiff.gradient(g, Float64.(θ̂)))
+    v = dot(grad, Σ * grad)
+    return sqrt(max(0.0, Float64(v)))
+end
+
+function delta_se(
+        g,
+        θ̂::AbstractVector{<:Real},
+        Σ::AbstractMatrix{<:Real},
+        ::AutoFiniteDiff,
+    )::Float64
+    grad = Float64.(finite_difference_gradient(g, Float64.(θ̂)))
     v = dot(grad, Σ * grad)
     return sqrt(max(0.0, Float64(v)))
 end

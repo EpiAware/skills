@@ -16,8 +16,8 @@
     },
     "P3_joint_gi_from_si_and_ip": {
       "incubation_csv": "P3_incubation_cohort.csv",
-      "n_incubation": 220,
-      "n_serial_pairs": 260,
+      "n_incubation": 600,
+      "n_serial_pairs": 700,
       "regime": "joint_si_and_incubation_gi_deconvolution",
       "serial_pairs_csv": "P3_serial_pairs.csv",
       "trigger": "deriving_gi_from_si_and_incubation"
