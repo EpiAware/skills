@@ -11,14 +11,14 @@ using ..FixtureUtils: nb2, save_json, write_csv
 using Dates: Date, Day
 using Distributions: Binomial, Normal, quantile
 using LinearAlgebra: norm
-using Random: MersenneTwister, randperm
+using Random: AbstractRNG, MersenneTwister, randperm
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
 const _ORIGIN_DATE = Date(2026, 1, 1)
 const _STD_NORMAL = Normal(0.0, 1.0)
 
-@inline function _stdnormal_draw(rng::MersenneTwister)::Float64
+@inline function _stdnormal_draw(rng::AbstractRNG)::Float64
     u = clamp(rand(rng), 1.0e-12, 1.0 - 1.0e-12)
     return quantile(_STD_NORMAL, u)
 end
@@ -287,15 +287,19 @@ const _E4_MODELS = (
 )
 
 function _draw_ar1_normal(
-        rng::MersenneTwister, h::Int, mu::Float64, sd::Float64, rho::Float64
+        rng::AbstractRNG, h::Integer, mu::Real, sd::Real, rho::Real
     )::Vector{Float64}
-    z = Vector{Float64}(undef, h)
-    innov_sd = sqrt(1.0 - rho^2)
+    h_int = Int(h)
+    mu_f = Float64(mu)
+    sd_f = Float64(sd)
+    rho_f = Float64(rho)
+    z = Vector{Float64}(undef, h_int)
+    innov_sd = sqrt(1.0 - rho_f^2)
     z[1] = _stdnormal_draw(rng)
-    for j in 2:h
-        z[j] = rho * z[j - 1] + innov_sd * _stdnormal_draw(rng)
+    for j in 2:h_int
+        z[j] = rho_f * z[j - 1] + innov_sd * _stdnormal_draw(rng)
     end
-    return Float64[round(mu + sd * z[j]; digits = 3) for j in 1:h]
+    return Float64[round(mu_f + sd_f * z[j]; digits = 3) for j in 1:h_int]
 end
 
 function _summarise_e4(
