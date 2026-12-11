@@ -50,13 +50,19 @@
         @test isapprox(fwd_i0.I_t, fwd_ref.I_t; rtol = 1.0e-12)
         @test isapprox(fwd_i0.mu_t, fwd_ref.mu_t; rtol = 1.0e-12)
 
-        # mle_cov and delta_se on exact quadratic NLL
+        # mle_cov and delta_se on exact quadratic NLL (AutoForwardDiff and AutoFiniteDiff)
         nll(x) = 2.0 * (x[1] - 1.0)^2 + 8.0 * (x[2] - 3.0)^2
         cov_mat = FU.mle_cov(nll, [1.0, 3.0])
         @test size(cov_mat) == (2, 2)
         @test isapprox(cov_mat, [0.25 0.0; 0.0 0.0625]; atol = 1.0e-6)
+        cov_fd = FU.mle_cov(nll, [1.0, 3.0], FU.AutoFiniteDiff())
+        @test isapprox(cov_fd, cov_mat; atol = 1.0e-6)
         se = FU.delta_se(x -> 2.0 * x[1] + x[2], [1.0, 3.0], cov_mat)
         @test isapprox(se, sqrt(4.0 * 0.25 + 0.0625); atol = 1.0e-6)
+        se_fd = FU.delta_se(
+            x -> 2.0 * x[1] + x[2], [1.0, 3.0], cov_mat, FU.AutoFiniteDiff()
+        )
+        @test isapprox(se_fd, se; atol = 1.0e-6)
 
         # save_json deterministic key sorting and NaN/Inf handling
         mktempdir() do dir

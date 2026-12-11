@@ -14,7 +14,7 @@ fixture suite under `skills/transmission-pairs/assets/fixtures/`.
 module TransmissionPairsFixtures
 
 using CensoredDistributions: double_interval_censored
-using Distributions: Gamma, Normal, Uniform, cdf, pdf
+using Distributions: Gamma, Normal, Uniform, cdf, fit_mle, pdf
 using Optim: NelderMead, Optim, optimize
 using Printf: @printf
 using Random: AbstractRNG, MersenneTwister
@@ -195,8 +195,9 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     )
 
     # Midpoint naive ignores double interval censoring and treats integer lag k as exact Normal draw
-    mid_mu = mean(ks)
-    mid_sd = sqrt(mean((k - mid_mu)^2 for k in ks))
+    d_mid = fit_mle(Normal, Float64.(ks))
+    mid_mu = mean(d_mid)
+    mid_sd = std(d_mid)
     mid_ll_a = sum(
         cnt * log(max(pdf(Normal(pt_a.mu, pt_a.sd), Float64(k)), 1.0e-300)) for
             (k, cnt) in agg
