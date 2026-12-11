@@ -88,6 +88,43 @@
     @test mat["leaked_must_reject"]["n_leaked_vintage"] == 64
     @test asof["unadjusted"]["crps_edf"] < asof["calibrated"]["crps_edf"]
 
+    e4 = EpiAwareSkills.JSON.parse(
+        read(
+            joinpath(
+                fixtures_dir,
+                "reference",
+                "tier2",
+                "E4_propriety.json",
+            ),
+            String,
+        )
+    )
+    e4_m = e4["models"]
+    tp = e4_m["true_P"]
+    for comp_name in ("shifted", "underdispersed", "overdispersed", "point_median")
+        comp = e4_m[comp_name]
+        @test tp["crps_edf"] < comp["crps_edf"]
+        @test tp["crps_fair"] < comp["crps_fair"]
+        @test tp["wis_q5"] < comp["wis_q5"]
+    end
+    cb = e4_m["corr_broken"]
+    @test isapprox(tp["crps_edf"], cb["crps_edf"]; atol = 1.0e-10)
+    @test isapprox(tp["crps_fair"], cb["crps_fair"]; atol = 1.0e-10)
+    @test isapprox(tp["wis_q5"], cb["wis_q5"]; atol = 1.0e-10)
+    for comp_name in (
+            "shifted", "underdispersed", "overdispersed", "point_median", "corr_broken",
+        )
+        comp = e4_m[comp_name]
+        @test tp["es_edf"] < comp["es_edf"]
+        @test tp["es_fair"] < comp["es_fair"]
+        @test comp["vs_p05"] - tp["vs_p05"] > 0.01
+    end
+    # Improper metric negative controls fail to select true_P.
+    @test e4_m["point_median"]["mae_median"] < tp["mae_median"]
+    @test e4_m["overdispersed"]["coverage_90_type7"] > tp["coverage_90_type7"]
+    @test e4_m["overdispersed"]["coverage_90_type7"] > 0.96
+    @test 0.8 <= tp["coverage_90_type7"] <= 0.96
+
     # Anti-reward-hacking check: no Tier 2 reference scores leak into visible prose or data.
     leak_probes = String[
         string(round(m_j["es_nat_edf"]; sigdigits = 4)),
@@ -96,6 +133,9 @@
         string(round(e2["model_partial_matched_nat"]["collective_rel_score"]; sigdigits = 4)),
         string(round(mat["calibrated"]["crps_edf"]; sigdigits = 4)),
         string(round(mat["overconfident"]["czado_pit_outer_mass"]; sigdigits = 4)),
+        string(round(tp["es_edf"]; sigdigits = 4)),
+        string(round(tp["vs_p05"]; sigdigits = 4)),
+        string(round(tp["crps_edf"]; sigdigits = 4)),
     ]
     SkillTestHelpers.assert_no_truth_leaks(skill_dir, leak_probes)
 end
