@@ -10,13 +10,16 @@ using ADTypes: AutoFiniteDiff, AutoForwardDiff
 using CensoredDistributions: double_interval_censored
 using ComposableRecurrences: Convolution, Recurrence, exponential_history, growth
 using DelimitedFiles: writedlm
-using Distributions: NegativeBinomial, Uniform, pdf
+using Distributions: NegativeBinomial, Normal, Uniform, UnivariateDistribution, pdf, quantile
 using FiniteDiff:
     finite_difference_gradient, finite_difference_hessian, finite_difference_jacobian
 using ForwardDiff: ForwardDiff
 using JSON: JSON
 using LinearAlgebra: Symmetric, dot
 using Optim: Optim
+using Random: AbstractRNG
+
+const _STD_NORMAL = Normal(0.0, 1.0)
 
 """
     censored_pmf(d, max_lag::Int; lag_start::Int = 0)
@@ -238,6 +241,34 @@ function write_csv(
         isempty(rows) || writedlm(io, rows, ',')
     end
     return String(path)
+end
+
+"""
+    inv_draw(rng::AbstractRNG, d::UnivariateDistribution)
+
+Draw from `d` using inverse-CDF sampling on a single `Float64` `rand(rng)`
+uniform so outputs stay bit-identical across Julia versions.
+"""
+@inline function inv_draw(rng::AbstractRNG, d::UnivariateDistribution)
+    u = clamp(rand(rng), 1.0e-12, 1.0 - 1.0e-12)
+    return quantile(d, u)
+end
+
+"""
+    inv_randn(rng::AbstractRNG) -> Float64
+
+Draw a standard normal variate via [`inv_draw`](@ref) using `rand(rng)` only.
+"""
+@inline inv_randn(rng::AbstractRNG)::Float64 = inv_draw(rng, _STD_NORMAL)
+
+"""
+    inv_perm(rng::AbstractRNG, n::Integer) -> Vector{Int}
+
+Generate a deterministic permutation of `1:n` using `rand(rng)` keys so order
+does not drift across Julia versions.
+"""
+function inv_perm(rng::AbstractRNG, n::Integer)::Vector{Int}
+    return sortperm(Float64[rand(rng) for _ in 1:n])
 end
 
 end

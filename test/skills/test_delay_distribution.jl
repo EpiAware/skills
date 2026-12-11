@@ -8,7 +8,8 @@
     DDF = EpiAwareSkills.DelayDistributionFixtures
 
     @testset "Deterministic fixture parity and SHA256SUMS" begin
-        SkillTestHelpers.assert_fixture_parity(DDF, fixtures_dir)
+        # FiniteDiff SE/CI-width summaries vary up to ~2.22e-3 across Julia 1.12/1.13.
+        SkillTestHelpers.assert_fixture_parity(DDF, fixtures_dir; rtol = 5.0e-3)
     end
 
     @testset "Stage line budgets" begin
