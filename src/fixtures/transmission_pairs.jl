@@ -1,26 +1,27 @@
-# Deterministic generator and verifier for `skills/transmission-pairs/assets/fixtures/`.
-# Produces three canonical static fixtures (P1 signed daily-DIC pairs, P2 ambiguous
-# multi-infector clusters, P3 joint incubation + serial-interval GI deconvolution)
-# with Tier 1 off-truth checks, Tier 2 reference estimators and negative controls,
-# 1-indexed GI PMF handoff, and SHA256SUMS.
+# Deterministic generator for `skills/transmission-pairs/assets/fixtures/`.
+# Produces three canonical static fixtures (P1 signed double-interval-censored
+# pairs, P2 ambiguous multi-infector clusters, P3 joint incubation +
+# serial-interval GI deconvolution) with Tier 1 off-truth checks, Tier 2
+# reference estimators and negative controls, 1-indexed GI PMF handoff, and
+# SHA256SUMS.
 
 """
     TransmissionPairsFixtures
 
-Internal generator and verification helpers for the `transmission-pairs` skill
-static CSV and JSON fixture suite under `skills/transmission-pairs/assets/fixtures/`.
+Internal generator for the `transmission-pairs` skill static CSV and JSON
+fixture suite under `skills/transmission-pairs/assets/fixtures/`.
 """
 module TransmissionPairsFixtures
 
-using CensoredDistributions: AnalyticalSolver, double_interval_censored
+using CensoredDistributions: double_interval_censored
 using Distributions: Gamma, Normal, Uniform, cdf, pdf
-using Optim: Optim, NelderMead, optimize
+using Optim: NelderMead, Optim, optimize
 using Printf: @printf
-using Random: MersenneTwister
+using Random: AbstractRNG, MersenneTwister
 using Statistics: mean, std
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, save_json
+using ..FixtureUtils: censored_pmf, delta_se, mle_cov, save_json
 
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
@@ -33,34 +34,34 @@ const FIXTURE_IDS = (
 # ---------------------------------------------------------------------------
 
 function _normal_dic_ll(
-        agg::Vector{Pair{Int, Int}},
-        mu::Float64,
-        sigma::Float64,
-    )::Float64
-    sigma > 0.0 || return -Inf
+        agg::AbstractVector{Pair{Int, Int}},
+        mu::Real,
+        sigma::Real,
+    )
+    T = promote_type(typeof(mu), typeof(sigma), Float64)
+    sigma > zero(sigma) || return T(-Inf)
     d = double_interval_censored(
-        Normal(mu, sigma);
+        Normal(T(mu), T(sigma));
         primary_event = Uniform(0.0, 1.0),
         interval = 1.0,
-        method = AnalyticalSolver(),
     )
-    total = 0.0
+    total = zero(T)
     for (k, cnt) in agg
-        total += cnt * log(max(Float64(pdf(d, Float64(k))), 1.0e-300))
+        total += cnt * log(max(pdf(d, float(k)), T(1.0e-300)))
     end
     return total
 end
 
 function _si_deconv_cf_integrand(
-        w::Float64,
-        k::Float64,
-        alpha_g::Float64,
-        theta_g::Float64,
-        alpha_i::Float64,
-        theta_i::Float64,
-    )::Float64
-    if w == 0.0
-        return 1.0
+        w::Real,
+        k::Real,
+        alpha_g::Real,
+        theta_g::Real,
+        alpha_i::Real,
+        theta_i::Real,
+    )
+    if w == 0
+        return one(promote_type(typeof(w), typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i)))
     end
     # Characteristic function of GI ~ Gamma(alpha_g, theta_g): (1 - i*theta_g*w)^(-alpha_g)
     r_g = 1.0 + (theta_g * w)^2
@@ -87,59 +88,27 @@ three-level nested numerical quadrature (~35 s per likelihood evaluation), so
 this 1D Fourier integral keeps P3 MLE optimisation fast and deterministic.
 """
 function _si_deconv_dic_prob(
-        k::Int,
-        alpha_g::Float64,
-        theta_g::Float64,
-        alpha_i::Float64,
-        theta_i::Float64,
-    )::Float64
-    (alpha_g > 0.0 && theta_g > 0.0 && alpha_i > 0.0 && theta_i > 0.0) || return 1.0e-300
+        k::Integer,
+        alpha_g::Real,
+        theta_g::Real,
+        alpha_i::Real,
+        theta_i::Real,
+    )
+    T = promote_type(typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i), Float64)
+    (alpha_g > 0 && theta_g > 0 && alpha_i > 0 && theta_i > 0) || return T(1.0e-300)
     wmax = 12.0
     npts = 200
     h = wmax / npts
-    kf = Float64(k)
-    acc = 0.0
+    kf = float(k)
+    acc = zero(T)
     for j in 1:npts
         w = (j - 0.5) * h
         acc += _si_deconv_cf_integrand(w, kf, alpha_g, theta_g, alpha_i, theta_i)
     end
-    return max((h / pi) * acc, 1.0e-300)
+    return max((h / pi) * acc, T(1.0e-300))
 end
 
-function _hessian_cov(nll, xhat::Vector{Float64}; eps::Float64 = 1.0e-4)::Matrix{Float64}
-    n = length(xhat)
-    H = zeros(Float64, n, n)
-    f0 = nll(xhat)
-    for i in 1:n
-        hi = eps * max(abs(xhat[i]), 1.0)
-        xp = copy(xhat)
-        xm = copy(xhat)
-        xp[i] += hi
-        xm[i] -= hi
-        H[i, i] = (nll(xp) - 2.0 * f0 + nll(xm)) / (hi^2)
-        for j in (i + 1):n
-            hj = eps * max(abs(xhat[j]), 1.0)
-            xpp = copy(xhat)
-            xpm = copy(xhat)
-            xmp = copy(xhat)
-            xmm = copy(xhat)
-            xpp[i] += hi
-            xpp[j] += hj
-            xpm[i] += hi
-            xpm[j] -= hj
-            xmp[i] -= hi
-            xmp[j] += hj
-            xmm[i] -= hi
-            xmm[j] -= hj
-            val = (nll(xpp) - nll(xpm) - nll(xmp) + nll(xmm)) / (4.0 * hi * hj)
-            H[i, j] = val
-            H[j, i] = val
-        end
-    end
-    return inv(H)
-end
-
-function _count_map(vals::Vector{Int})::Vector{Pair{Int, Int}}
+function _count_map(vals::AbstractVector{<:Integer})::Vector{Pair{Int, Int}}
     counts = Dict{Int, Int}()
     for v in vals
         counts[v] = get(counts, v, 0) + 1
@@ -148,15 +117,17 @@ function _count_map(vals::Vector{Int})::Vector{Pair{Int, Int}}
 end
 
 # ---------------------------------------------------------------------------
-# Fixture P1: signed daily-DIC transmission pairs
+# Fixture P1: signed daily double-interval-censored transmission pairs
 # ---------------------------------------------------------------------------
 
-function _build_p1(data_dir::String; seed_salt::Int = 0)
-    rng = MersenneTwister(20260511 + seed_salt)
+function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     true_mu = 3.2
     true_sd = 3.0
     n_pairs = 260
     d_true = Normal(true_mu, true_sd)
+    dic_true = double_interval_censored(
+        d_true; primary_event = Uniform(0.0, 1.0), interval = 1.0
+    )
 
     ks = Int[]
     csv_path = joinpath(data_dir, "P1_signed_dic_pairs.csv")
@@ -166,10 +137,7 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
             "pair_id,p_lower,p_upper,s_lower,s_upper,direction_confidence,obs_cutoff\n",
         )
         for i in 1:n_pairs
-            t1 = rand(rng)
-            si = rand(rng, d_true)
-            t2 = t1 + si
-            s_l = floor(Int, t2)
+            s_l = round(Int, rand(rng, dic_true))
             push!(ks, s_l)
             @printf(io, "%d,0.0,1.0,%.1f,%.1f,high,100.0\n", i, Float64(s_l), Float64(s_l + 1))
         end
@@ -188,9 +156,9 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
     xhat = Optim.minimizer(res)
     mu_hat = xhat[1]
     sd_hat = exp(xhat[2])
-    cov_p1 = _hessian_cov(nll, xhat)
-    se_mu = sqrt(max(cov_p1[1, 1], 0.0))
-    se_sd = sd_hat * sqrt(max(cov_p1[2, 2], 0.0))
+    cov_p1 = mle_cov(nll, xhat)
+    se_mu = delta_se(x -> x[1], xhat, cov_p1)
+    se_sd = delta_se(x -> exp(x[2]), xhat, cov_p1)
     presymp_hat = cdf(Normal(mu_hat, sd_hat), 0.0)
     presymp_true = cdf(d_true, 0.0)
 
@@ -226,7 +194,7 @@ function _build_p1(data_dir::String; seed_salt::Int = 0)
         ),
     )
 
-    # Midpoint naive ignores DIC and treats integer lag k as exact Normal draw
+    # Midpoint naive ignores double interval censoring and treats integer lag k as exact Normal draw
     mid_mu = mean(ks)
     mid_sd = sqrt(mean((k - mid_mu)^2 for k in ks))
     mid_ll_a = sum(
@@ -313,11 +281,13 @@ const _ClusterInfectee = NamedTuple{
     Tuple{Vector{Int}, Vector{Float64}, Bool},
 }
 
-function _build_p2(data_dir::String; seed_salt::Int = 0)
-    rng = MersenneTwister(20260512 + seed_salt)
+function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     true_shape = 4.0
     true_scale = 1.25
     d_true = Gamma(true_shape, true_scale)
+    dic_true = double_interval_censored(
+        d_true; primary_event = Uniform(0.0, 1.0), interval = 1.0
+    )
     n_high = 90
     n_ambig = 130
     n_total = n_high + n_ambig
@@ -340,10 +310,8 @@ function _build_p2(data_dir::String; seed_salt::Int = 0)
                 [0, 2, 4]
             end
             k_cand = length(cand_onsets)
-            true_idx = rand(rng, 1:k_cand)
-            t1 = Float64(cand_onsets[true_idx]) + rand(rng)
-            delay_val = rand(rng, d_true)
-            s_l = floor(Int, t1 + delay_val)
+            true_onset = rand(rng, cand_onsets)
+            s_l = true_onset + round(Int, rand(rng, dic_true))
             w = 1.0 / k_cand
             delays = Int[s_l - p_l for p_l in cand_onsets]
             weights = fill(w, k_cand)
@@ -368,24 +336,28 @@ function _build_p2(data_dir::String; seed_salt::Int = 0)
         end
     end
 
-    function _ll_mixture(items::Vector{_ClusterInfectee}, alpha::Float64, theta::Float64)::Float64
+    function _ll_mixture(
+            items::AbstractVector{_ClusterInfectee},
+            alpha::Real,
+            theta::Real,
+        )
+        T = promote_type(typeof(alpha), typeof(theta), Float64)
         max_d = maximum(maximum(it.delays) for it in items)
         dic = double_interval_censored(
-            Gamma(alpha, theta);
+            Gamma(T(alpha), T(theta));
             primary_event = Uniform(0.0, 1.0),
             interval = 1.0,
-            method = AnalyticalSolver(),
         )
-        cache = Float64[max(Float64(pdf(dic, Float64(d))), 0.0) for d in 0:max_d]
-        total = 0.0
+        cache = T[max(pdf(dic, float(d)), zero(T)) for d in 0:max_d]
+        total = zero(T)
         for it in items
-            mix = 0.0
+            mix = zero(T)
             for (d, w) in zip(it.delays, it.weights)
                 if d >= 0
                     mix += w * cache[d + 1]
                 end
             end
-            total += log(max(mix, 1.0e-300))
+            total += log(max(mix, T(1.0e-300)))
         end
         return total
     end
@@ -402,13 +374,9 @@ function _build_p2(data_dir::String; seed_salt::Int = 0)
     t_mix = exp(x_mix[2])
     mean_mix = a_mix * t_mix
     sd_mix = sqrt(a_mix) * t_mix
-    cov_mix = _hessian_cov(nll_mix, x_mix)
-    se_mean_mix = mean_mix * sqrt(
-        max(cov_mix[1, 1] + 2.0 * cov_mix[1, 2] + cov_mix[2, 2], 0.0)
-    )
-    se_sd_mix = sd_mix * sqrt(
-        max(0.25 * cov_mix[1, 1] + cov_mix[1, 2] + cov_mix[2, 2], 0.0)
-    )
+    cov_mix = mle_cov(nll_mix, x_mix)
+    se_mean_mix = delta_se(x -> exp(x[1]) * exp(x[2]), x_mix, cov_mix)
+    se_sd_mix = delta_se(x -> sqrt(exp(x[1])) * exp(x[2]), x_mix, cov_mix)
 
     # High-confidence-only sensitivity estimator
     hc_items = filter(it -> it.is_high_conf, infectees)
@@ -534,25 +502,25 @@ end
 # Fixture P3: joint incubation + serial-interval GI deconvolution
 # ---------------------------------------------------------------------------
 
-function _build_p3(data_dir::String; seed_salt::Int = 0)
-    rng = MersenneTwister(20260513 + seed_salt)
+function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
     true_ag = 6.25
     true_tg = 0.8
     true_ai = 4.0
     true_ti = 1.25
     d_gi = Gamma(true_ag, true_tg)
     d_ip = Gamma(true_ai, true_ti)
-    n_ip = 220
-    n_si = 260
+    dic_ip = double_interval_censored(
+        d_ip; primary_event = Uniform(0.0, 1.0), interval = 1.0
+    )
+    n_ip = 600
+    n_si = 700
 
     ip_ks = Int[]
     ip_path = joinpath(data_dir, "P3_incubation_cohort.csv")
     open(ip_path, "w") do io
         write(io, "case_id,p_lower,p_upper,s_lower,s_upper\n")
         for i in 1:n_ip
-            t_inf = rand(rng)
-            ip = rand(rng, d_ip)
-            s_l = floor(Int, t_inf + ip)
+            s_l = round(Int, rand(rng, dic_ip))
             push!(ip_ks, s_l)
             @printf(io, "%d,0.0,1.0,%.1f,%.1f\n", i, Float64(s_l), Float64(s_l + 1))
         end
@@ -577,28 +545,29 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
     agg_ip = _count_map(ip_ks)
     agg_si = _count_map(si_ks)
 
-    function _ll_ip(alpha_i::Float64, theta_i::Float64)::Float64
+    function _ll_ip(alpha_i::Real, theta_i::Real)
+        T = promote_type(typeof(alpha_i), typeof(theta_i), Float64)
         dic = double_interval_censored(
-            Gamma(alpha_i, theta_i);
+            Gamma(T(alpha_i), T(theta_i));
             primary_event = Uniform(0.0, 1.0),
             interval = 1.0,
-            method = AnalyticalSolver(),
         )
-        total = 0.0
+        total = zero(T)
         for (k, cnt) in agg_ip
-            p = max(Float64(pdf(dic, Float64(k))), 1.0e-300)
+            p = max(pdf(dic, float(k)), T(1.0e-300))
             total += cnt * log(p)
         end
         return total
     end
 
     function _ll_si(
-            alpha_g::Float64,
-            theta_g::Float64,
-            alpha_i::Float64,
-            theta_i::Float64,
-        )::Float64
-        total = 0.0
+            alpha_g::Real,
+            theta_g::Real,
+            alpha_i::Real,
+            theta_i::Real,
+        )
+        T = promote_type(typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i), Float64)
+        total = zero(T)
         for (k, cnt) in agg_si
             total += cnt * log(_si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i))
         end
@@ -627,7 +596,7 @@ function _build_p3(data_dir::String; seed_salt::Int = 0)
     ll_a = ll_joint(pt_a.gi_shape, pt_a.gi_scale, pt_a.ip_shape, pt_a.ip_scale)
     ll_b = ll_joint(pt_b.gi_shape, pt_b.gi_scale, pt_b.ip_shape, pt_b.ip_scale)
 
-    # Negative control: naive SI substitution (fits Normal DIC to SI directly as GI)
+    # Negative control: naive SI substitution (fits double-interval-censored Normal to SI directly as GI)
     nll_si_naive(x) = -_normal_dic_ll(agg_si, x[1], exp(x[2]))
     x_naive = Optim.minimizer(
         optimize(
@@ -761,9 +730,9 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     mkpath(tier2_dir)
 
     salt = Int(seed_salt)
-    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; seed_salt = salt)
-    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; seed_salt = salt)
-    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; seed_salt = salt)
+    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; rng = MersenneTwister(20260511 + salt))
+    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; rng = MersenneTwister(20260512 + salt))
+    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; rng = MersenneTwister(20260513 + salt))
 
     save_json(
         joinpath(data_dir, "manifest.json"),

@@ -7,12 +7,15 @@ canonical static fixtures (`S1`–`S3`).
 module SeverityEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, save_json
+using ..FixtureUtils: censored_pmf, delta_se, save_json
+using ADTypes: AutoFiniteDiff
 using ComposableRecurrences: Convolution
-using Distributions: Gamma, Poisson, ccdf, logpdf, mean, std
-using Optim: Optim, LBFGS, optimize
+using Distributions: Bernoulli, Categorical, Gamma, Poisson, ccdf, logpdf, mean, std
+using FiniteDiff: finite_difference_hessian
+using LinearAlgebra: Symmetric
+using Optim: LBFGS, Optim, optimize
 using Printf: @sprintf
-using Random: MersenneTwister
+using Random: AbstractRNG, MersenneTwister
 
 const _SEED = 2026
 
@@ -27,12 +30,19 @@ function _save_versioned_json(path::AbstractString, obj)::String
     return save_json(path, payload)
 end
 
-function _convolve_resolved(cases::Vector{Int}, pmf_lag0::Vector{Float64})::Vector{Float64}
+function _convolve_resolved(
+        cases::AbstractVector{<:Integer},
+        pmf_lag0::AbstractVector{<:Real},
+    )::Vector{Float64}
     return Float64.(Convolution(pmf_lag0)(Float64.(cases)))
 end
 
-function _poisson_cfr_ll(deaths::Vector{Int}, u::Vector{Float64}, cfr::Float64)::Float64
-    ll = 0.0
+function _poisson_cfr_ll(
+        deaths::AbstractVector{<:Integer},
+        u::AbstractVector{<:Real},
+        cfr::Real,
+    )
+    ll = zero(promote_type(typeof(cfr), eltype(u), Float64))
     for (dt, ut) in zip(deaths, u)
         mu = max(cfr * ut, 1.0e-12)
         ll += logpdf(Poisson(mu), dt)
@@ -40,7 +50,12 @@ function _poisson_cfr_ll(deaths::Vector{Int}, u::Vector{Float64}, cfr::Float64):
     return ll
 end
 
-function _generate_s1(rng::MersenneTwister, data_dir::String, t1_dir::String, t2_dir::String)
+function _generate_s1(
+        rng::AbstractRNG,
+        data_dir::AbstractString,
+        t1_dir::AbstractString,
+        t2_dir::AbstractString,
+    )
     T = 45
     max_lag = 28
     pmf = Float64.(censored_pmf(Gamma(4.0, 3.0), max_lag; lag_start = 0))
@@ -145,50 +160,34 @@ struct _S2Row
 end
 
 function _s2_mixture_ll(
-        rows::Vector{_S2Row},
-        cfr::Float64,
-        k_d::Float64,
-        s_d::Float64,
-        k_r::Float64,
-        s_r::Float64,
-    )::Float64
-    d_death = Gamma(k_d, s_d)
-    d_rec = Gamma(k_r, s_r)
-    lp = log(cfr)
-    l1mp = log(1.0 - cfr)
-    ll = 0.0
+        rows::AbstractVector{_S2Row},
+        cfr::Real,
+        k_d::Real,
+        s_d::Real,
+        k_r::Real,
+        s_r::Real,
+    )
+    T = promote_type(typeof(cfr), typeof(k_d), typeof(s_d), typeof(k_r), typeof(s_r), Float64)
+    cfr_t = T(cfr)
+    d_death = Gamma(T(k_d), T(s_d))
+    d_rec = Gamma(T(k_r), T(s_r))
+    lp = log(cfr_t)
+    l1mp = log(one(T) - cfr_t)
+    ll = zero(T)
     for r in rows
         if r.outcome == 1
             ll += lp + logpdf(d_death, r.delay)
         elseif r.outcome == 2
             ll += l1mp + logpdf(d_rec, r.delay)
         else
-            surv = cfr * ccdf(d_death, r.delay) + (1.0 - cfr) * ccdf(d_rec, r.delay)
-            ll += log(max(surv, 1.0e-300))
+            surv = cfr_t * ccdf(d_death, r.delay) + (one(T) - cfr_t) * ccdf(d_rec, r.delay)
+            ll += log(max(surv, T(1.0e-300)))
         end
     end
     return ll
 end
 
-function _numerical_hessian(f, x::Vector{Float64}; eps::Float64 = 1.0e-4)::Matrix{Float64}
-    n = length(x)
-    H = zeros(Float64, n, n)
-    for i in 1:n
-        ei = zeros(Float64, n)
-        ei[i] = eps
-        H[i, i] = (f(x .+ ei) - 2.0 * f(x) + f(x .- ei)) / (eps^2)
-        for j in (i + 1):n
-            ej = zeros(Float64, n)
-            ej[j] = eps
-            v = (f(x .+ ei .+ ej) - f(x .+ ei .- ej) - f(x .- ei .+ ej) + f(x .- ei .- ej)) / (4.0 * eps^2)
-            H[i, j] = v
-            H[j, i] = v
-        end
-    end
-    return H
-end
-
-function _aalen_johansen_cif(rows::Vector{_S2Row})::Float64
+function _aalen_johansen_cif(rows::AbstractVector{_S2Row})::Float64
     # Discrete-time / event-time Aalen-Johansen cumulative incidence for cause 1 (death).
     times = sort(unique(r.delay for r in rows if r.outcome != 0))
     S = 1.0
@@ -204,7 +203,12 @@ function _aalen_johansen_cif(rows::Vector{_S2Row})::Float64
     return cif_death
 end
 
-function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2_dir::String)
+function _generate_s2(
+        rng::AbstractRNG,
+        data_dir::AbstractString,
+        t1_dir::AbstractString,
+        t2_dir::AbstractString,
+    )
     N = 1000
     obs_cutoff = 28.0
     true_cfr = 0.15
@@ -212,18 +216,19 @@ function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
     d_rec_true = Gamma(4.5, 3.5) # mean 15.75d
 
     # Growing outbreak onset distribution on [0, 27] with r = 0.12/day.
-    day_weights = Float64[exp(0.12 * d) for d in 0:27]
-    day_cdf = cumsum(day_weights) ./ sum(day_weights)
+    day_probs = Float64[exp(0.12 * d) for d in 0:27]
+    day_probs ./= sum(day_probs)
+    day_dist = Categorical(day_probs)
+    death_dist = Bernoulli(true_cfr)
 
     rows = Vector{_S2Row}(undef, N)
     csv_path = joinpath(data_dir, "S2_competing_risks_linelist.csv")
     open(csv_path, "w") do io
         println(io, "id,onset_day,outcome,outcome_day,obs_cutoff")
         for i in 1:N
-            u_day = rand(rng)
-            day_idx = something(findfirst(>=(u_day), day_cdf), 28) - 1
+            day_idx = rand(rng, day_dist) - 1
             onset = round(Float64(day_idx) + rand(rng); digits = 4)
-            is_death = rand(rng) < true_cfr
+            is_death = rand(rng, death_dist)
             delay_raw = max(round(rand(rng, is_death ? d_death_true : d_rec_true); digits = 4), 0.05)
             outcome_t = round(onset + delay_raw; digits = 4)
             if outcome_t <= obs_cutoff
@@ -271,15 +276,20 @@ function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
     _save_versioned_json(joinpath(t1_dir, "S2_competing_risks_linelist.json"), t1)
 
     # Tier 2: joint mixture-cure MLE + delta-method SE + Aalen-Johansen + negative controls.
-    sigmoid(z) = 1.0 / (1.0 + exp(-z))
-    nll(par) = -_s2_mixture_ll(rows, sigmoid(par[1]), exp(par[2]), exp(par[3]), exp(par[4]), exp(par[5]))
+    # Distributions.ccdf(Gamma(k, s), x) calls SpecialFunctions.gamma_inc, which has no
+    # ForwardDiff rule for the shape parameter k, so use FiniteDiff explicitly here.
+    sigmoid(z) = inv(one(z) + exp(-z))
+    nll(par) = -_s2_mixture_ll(
+        rows, sigmoid(par[1]), exp(par[2]), exp(par[3]), exp(par[4]), exp(par[5])
+    )
     init = [log(0.15 / 0.85), log(3.5), log(2.0), log(4.5), log(3.5)]
-    res = optimize(nll, init, LBFGS())
+    res = optimize(nll, init, LBFGS(); autodiff = AutoFiniteDiff())
     opt = Optim.minimizer(res)
     p_hat = sigmoid(opt[1])
-    cov_mat = inv(_numerical_hessian(nll, opt))
+    H = finite_difference_hessian(nll, opt)
+    cov_mat = inv(Symmetric(0.5 .* (H .+ H')))
     se_logit = sqrt(max(cov_mat[1, 1], 1.0e-12))
-    se_p = se_logit * p_hat * (1.0 - p_hat)
+    se_p = delta_se(par -> sigmoid(par[1]), opt, cov_mat)
 
     n_death = count(r -> r.outcome == 1, rows)
     n_rec = count(r -> r.outcome == 2, rows)
@@ -337,11 +347,16 @@ function _generate_s2(rng::MersenneTwister, data_dir::String, t1_dir::String, t2
         "data_type" => "primary_ascertained_linelist",
         "n_records" => N,
         "obs_cutoff" => obs_cutoff,
-        "observable_regime" => "Primary-ascertained outbreak linelist with competing death versus recovery outcomes and right censoring at cutoff T=25.",
+        "observable_regime" => "Primary-ascertained outbreak linelist with competing death versus recovery outcomes and right censoring at cutoff T=28.",
     )
 end
 
-function _generate_s3(rng::MersenneTwister, data_dir::String, t1_dir::String, t2_dir::String)
+function _generate_s3(
+        rng::AbstractRNG,
+        data_dir::AbstractString,
+        t1_dir::AbstractString,
+        t2_dir::AbstractString,
+    )
     T = 40
     max_lag = 25
     pmf = Float64.(censored_pmf(Gamma(4.0, 2.5), max_lag; lag_start = 0))

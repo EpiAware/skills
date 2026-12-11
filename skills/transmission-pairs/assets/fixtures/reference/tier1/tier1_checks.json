@@ -3,48 +3,48 @@
   "fixtures": {
     "P1_signed_dic_pairs": {
       "abs_tol": 1.0e-6,
-      "delta_ll": 11.8018456227,
+      "delta_ll": 2.02058718539,
       "off_truth_a": {
-        "ll": -681.590687159,
+        "ll": -690.208640537,
         "mean": 2.5,
         "sd": 2.4
       },
       "off_truth_b": {
-        "ll": -693.392532781,
+        "ll": -692.229227722,
         "mean": 4.5,
         "sd": 3.8
       }
     },
     "P2_ambiguous_multi_infector": {
       "abs_tol": 1.0e-6,
-      "delta_ll": 5.16535356544,
+      "delta_ll": 3.26665183308,
       "off_truth_a": {
-        "ll": -527.711640695,
+        "ll": -543.97418967,
         "scale": 1.5,
         "shape": 3.0
       },
       "off_truth_b": {
-        "ll": -532.87699426,
+        "ll": -547.240841503,
         "scale": 1.1,
         "shape": 5.5
       }
     },
     "P3_joint_gi_from_si_and_ip": {
       "abs_tol": 1.0e-6,
-      "delta_ll": 4.92279610145,
+      "delta_ll": 28.2072612484,
       "off_truth_a": {
         "gi_scale": 0.9,
         "gi_shape": 5.0,
         "ip_scale": 1.3,
         "ip_shape": 3.5,
-        "ll": -1230.04845953
+        "ll": -3308.39253485
       },
       "off_truth_b": {
         "gi_scale": 0.75,
         "gi_shape": 8.0,
         "ip_scale": 1.15,
         "ip_shape": 4.5,
-        "ll": -1225.12566343
+        "ll": -3336.5997961
       }
     }
   }

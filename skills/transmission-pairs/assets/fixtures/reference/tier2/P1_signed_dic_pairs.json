@@ -1,43 +1,43 @@
 {
   "fixture_id": "P1_signed_dic_pairs",
   "fixture_schema_version": "1.0",
-  "n_negative_observed": 39,
+  "n_negative_observed": 29,
   "n_pairs": 260,
   "negative_controls": {
     "drop_negative_pairs": {
       "fails_tier2": true,
-      "mean": 3.78287605549,
+      "mean": 3.76197983801,
       "presymptomatic_fraction": 0.0,
-      "sd": 2.41665339467
+      "sd": 2.44017132859
     },
     "midpoint_naive": {
       "fails_tier2": true,
-      "ll_at_off_truth_a": -683.993807012,
-      "mean": 2.93461538462,
-      "sd": 3.07338979826,
-      "tier1_ll_error": 2.40311985327
+      "ll_at_off_truth_a": -692.847973679,
+      "mean": 3.06538461538,
+      "sd": 3.115648137,
+      "tier1_ll_error": 2.63933314196
     },
     "reverse_negative_pairs": {
       "fails_tier2": true,
-      "mean": 3.4962549481,
+      "mean": 3.61935044142,
       "presymptomatic_fraction": 0.0,
-      "sd": 2.38070136507
+      "sd": 2.41633691634
     }
   },
   "reference_estimators": {
     "mle": {
-      "ll_at_mle": -660.846843153,
-      "mean": 2.93461958631,
-      "presymptomatic_fraction": 0.167676579376,
-      "sd": 3.0461470195,
-      "se_mean": 0.190603060179,
-      "se_sd": 0.135977270719
+      "ll_at_mle": -664.399414904,
+      "mean": 3.06537282927,
+      "presymptomatic_fraction": 0.160503445346,
+      "sd": 3.08887649038,
+      "se_mean": 0.193229975257,
+      "se_sd": 0.137806121934
     }
   },
   "tier2_bands": {
-    "mean": [2.45811193586,3.41112723676],
-    "presymptomatic_fraction": [0.117676579376,0.217676579376],
-    "sd": [2.7062038427,3.38609019629]
+    "mean": [2.58229789113,3.54844776742],
+    "presymptomatic_fraction": [0.110503445346,0.210503445346],
+    "sd": [2.74436118555,3.43339179522]
   },
   "true_params": {
     "family": "Normal",
