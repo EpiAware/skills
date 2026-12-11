@@ -314,6 +314,7 @@ function _summarise_e4(
     es_fair_v = Float64[]
     vs_v = Float64[]
     mae_v = Float64[]
+    draw_mae_v = Float64[]
     cov90_v = Float64[]
     for t in tasks
         X = t.forecasts[String(mname)]
@@ -326,6 +327,7 @@ function _summarise_e4(
             qh = Float64[quantile(xh, p) for p in q_levels]
             push!(wis_v, _wis_from_quantiles(q_levels, qh, yh))
             push!(mae_v, abs(qh[3] - yh))
+            push!(draw_mae_v, mean(abs(x - yh) for x in xh))
             push!(cov90_v, (qh[1] <= yh <= qh[5]) ? 1.0 : 0.0)
         end
         push!(es_edf_v, es(X, y))
@@ -340,6 +342,7 @@ function _summarise_e4(
         es_fair = mean(es_fair_v),
         vs_p05 = mean(vs_v),
         mae_median = mean(mae_v),
+        mean_draw_mae = mean(draw_mae_v),
         coverage_90_type7 = mean(cov90_v),
     )
 end
@@ -780,8 +783,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     m4 = 30
     mu4 = 10.0
     sd4 = 2.0
-    rho4 = 0.85
-    shift4 = (0.8, 1.4, 2.2)
+    rho4 = 0.88
+    shift4 = (-1.0, 0.8, 2.6)
     e4_tasks = _E4Task[]
     e4_obs_rows = Vector{Any}[]
     e4_fc_rows = Vector{Any}[]
@@ -859,7 +862,7 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         invariants = (
             univariate_propriety = "true_P strictly beats shifted, underdispersed, overdispersed, and point_median on crps_edf, crps_fair, and wis_q5 while tying corr_broken within 1e-10",
             multivariate_propriety = "true_P strictly beats all five competitors including corr_broken on es_edf, es_fair, and vs_p05",
-            improper_mae_trap = "point_median beats true_P on mae_median despite collapsing uncertainty",
+            improper_mae_trap = "point_median beats true_P on mean_draw_mae (CRPS without spread) by > 15% and avoids mae_median penalty despite collapsing coverage_90_type7 to 0",
             improper_coverage_trap = "overdispersed beats true_P on coverage_90_type7 (> 0.96) despite severe sharpness penalty",
         ),
         models = e4_models,

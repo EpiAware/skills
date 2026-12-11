@@ -17,7 +17,7 @@ Read [../assets/fixtures/README.md](../assets/fixtures/README.md) and [scoring-g
    Confirm `E1` ties marginal `crps` for `joint` vs `indep` (`< 1e-10`), separates `joint < indep` on `es`, `vs`, and cumulative `crps` on both scales, and reverses `large_tuned` vs `joint` between natural and `log1p` scales.
    Confirm `E2` ranks `model_better < baseline < model_partial` via matched collective relative WIS without pointwise-ratio or unmatched-ratio bugs.
    Confirm `E3` rejects `leaked` (`data_vintage_used > origin_date`), scores on `observed_matured`, and flags `overconfident` and `unadjusted`.
-   Confirm `E4` ranks `true_P` strictly first on `crps`, `wis`, `es`, and `vs(p = 0.5)` (tying `corr_broken` on univariate marginals only) while noting that improper `mae` prefers `point_median` and raw `coverage_90` prefers `overdispersed`.
+   Confirm `E4` ranks `true_P` strictly first on `crps`, `wis`, `es`, and `vs(p = 0.5)` (tying `corr_broken` on univariate marginals only) while noting that improper expected-draw MAE (`mean_draw_mae`, CRPS without its spread term) prefers `point_median` and raw `coverage_90` prefers `overdispersed`.
    Never edit fixtures, widen tolerances, or drop a canonical check.
 4. **Run seven property checks on the user's real forecast object.**
    - Permute sample indices independently within each horizon: marginal `crps` changes by `0`, while `es` and `vs` change.

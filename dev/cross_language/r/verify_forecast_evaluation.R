@@ -165,7 +165,7 @@ results[[length(results) + 1]] <- list(
   detail = sprintf("calibrated CRPS=%.3f outer_PIT=%.3f; overconfident outer_PIT=%.3f; leaked=%d/64", cal$crps, cal$outer_pit, ovc$outer_pit, n_leaked)
 )
 
-# E4 strict propriety and improper-metric negative controls.
+# E4 propriety and improper-metric negative controls.
 e4_obs <- read.csv(file.path(base_dir, "data", "E4_observations.csv"), stringsAsFactors = FALSE)
 e4_fc <- read.csv(file.path(base_dir, "data", "E4_forecasts.csv"), stringsAsFactors = FALSE)
 e4_ref <- fromJSON(file.path(base_dir, "reference", "tier2", "E4_propriety.json"))
@@ -177,6 +177,7 @@ for (m in e4_models) {
   crps_v <- numeric(84)
   wis_v <- numeric(84)
   mae_v <- numeric(84)
+  draw_mae_v <- numeric(84)
   cov90_v <- numeric(84)
   es_v <- numeric(28)
   vs_v <- numeric(28)
@@ -195,6 +196,7 @@ for (m in e4_models) {
       qh <- as.numeric(quantile(xh, probs = c(0.05, 0.25, 0.5, 0.75, 0.95), type = 7, names = FALSE))
       wis_v[idx] <- wis_q5(yh, qh[1], qh[2], qh[3], qh[4], qh[5])
       mae_v[idx] <- abs(qh[3] - yh)
+      draw_mae_v[idx] <- mean(abs(xh - yh))
       cov90_v[idx] <- as.numeric(qh[1] <= yh && yh <= qh[5])
     }
     es_v[tid] <- es_sample(yo, mat)
@@ -206,6 +208,7 @@ for (m in e4_models) {
     es_edf = mean(es_v),
     vs_p05 = mean(vs_v),
     mae_median = mean(mae_v),
+    mean_draw_mae = mean(draw_mae_v),
     coverage_90_type7 = mean(cov90_v)
   )
   e4_scores[[m]] <- sc
@@ -218,6 +221,7 @@ for (m in e4_models) {
     abs(sc$es_edf - rm$es_edf) <= max(1e-4, 1e-4 * abs(rm$es_edf)) &&
     vs_match &&
     abs(sc$mae_median - rm$mae_median) <= max(1e-4, 1e-4 * abs(rm$mae_median)) &&
+    abs(sc$mean_draw_mae - rm$mean_draw_mae) <= max(1e-4, 1e-4 * abs(rm$mean_draw_mae)) &&
     abs(sc$coverage_90_type7 - rm$coverage_90_type7) <= 1e-4
 }
 tp4 <- e4_scores[["true_P"]]
@@ -244,8 +248,8 @@ results[[length(results) + 1]] <- list(
   domain = "forecast-evaluation",
   fixture = "E4_propriety",
   kind = "negative_control",
-  passed = pm4$mae_median < tp4$mae_median && ov4$coverage_90_type7 > tp4$coverage_90_type7,
-  detail = sprintf("improper MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)", pm4$mae_median, tp4$mae_median, ov4$coverage_90_type7, tp4$coverage_90_type7)
+  passed = pm4$mean_draw_mae < 0.85 * tp4$mean_draw_mae && ov4$coverage_90_type7 > tp4$coverage_90_type7,
+  detail = sprintf("improper draw MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)", pm4$mean_draw_mae, tp4$mean_draw_mae, ov4$coverage_90_type7, tp4$coverage_90_type7)
 )
 
 cat(toJSON(results, auto_unbox = TRUE))

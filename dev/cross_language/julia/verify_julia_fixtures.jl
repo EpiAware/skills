@@ -634,7 +634,7 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
         ),
     )
 
-    # E4 strict propriety and improper-metric negative controls.
+    # E4 propriety and improper-metric negative controls.
     e4_obs_rows = _read_csv_rows(joinpath(base, "data", "E4_observations.csv"))
     e4_fc_rows = _read_csv_rows(joinpath(base, "data", "E4_forecasts.csv"))
     e4_ref = JSON.parse(read(joinpath(base, "reference", "tier2", "E4_propriety.json"), String))
@@ -660,6 +660,7 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
         es_v = Float64[]
         vs_v = Float64[]
         mae_v = Float64[]
+        draw_mae_v = Float64[]
         cov90_v = Float64[]
         for tid in 1:28
             X = e4_fc[(m, tid)]
@@ -671,6 +672,7 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
                 qh = Float64[stat_quantile(xh, p) for p in _E2_WIS_QUANTILES]
                 push!(wis_v, 2.0 * quantile_score(_E2_WIS_QUANTILES, qh, yh))
                 push!(mae_v, abs(qh[3] - yh))
+                push!(draw_mae_v, stat_mean(abs(x - yh) for x in xh))
                 push!(cov90_v, (qh[1] <= yh <= qh[5]) ? 1.0 : 0.0)
             end
             push!(es_v, es(X, y))
@@ -682,6 +684,7 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
             es_edf = stat_mean(es_v),
             vs_p05 = stat_mean(vs_v),
             mae_median = stat_mean(mae_v),
+            mean_draw_mae = stat_mean(draw_mae_v),
             coverage_90_type7 = stat_mean(cov90_v),
         )
         e4_scores[m] = sc
@@ -692,6 +695,7 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
             isapprox(sc.es_edf, Float64(rm["es_edf"]); rtol = 1.0e-4, atol = 1.0e-4) &&
             isapprox(sc.vs_p05, Float64(rm["vs_p05"]); rtol = 1.0e-4, atol = 1.0e-4) &&
             isapprox(sc.mae_median, Float64(rm["mae_median"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.mean_draw_mae, Float64(rm["mean_draw_mae"]); rtol = 1.0e-4, atol = 1.0e-4) &&
             isapprox(sc.coverage_90_type7, Float64(rm["coverage_90_type7"]); rtol = 1.0e-4, atol = 1.0e-4)
     end
     tp4 = e4_scores["true_P"]
@@ -723,10 +727,10 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
             "domain" => "forecast-evaluation",
             "fixture" => "E4_propriety",
             "kind" => "negative_control",
-            "passed" => pm4.mae_median < tp4.mae_median && ov4.coverage_90_type7 > tp4.coverage_90_type7,
+            "passed" => pm4.mean_draw_mae < 0.85 * tp4.mean_draw_mae && ov4.coverage_90_type7 > tp4.coverage_90_type7,
             "detail" => @sprintf(
-                "improper MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)",
-                pm4.mae_median, tp4.mae_median, ov4.coverage_90_type7, tp4.coverage_90_type7
+                "improper draw MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)",
+                pm4.mean_draw_mae, tp4.mean_draw_mae, ov4.coverage_90_type7, tp4.coverage_90_type7
             ),
         ),
     )

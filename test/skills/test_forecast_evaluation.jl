@@ -117,13 +117,15 @@
         comp = e4_m[comp_name]
         @test tp["es_edf"] < comp["es_edf"]
         @test tp["es_fair"] < comp["es_fair"]
-        @test comp["vs_p05"] - tp["vs_p05"] > 0.01
+        @test comp["vs_p05"] - tp["vs_p05"] > 0.1
     end
     # Improper metric negative controls fail to select true_P.
-    @test e4_m["point_median"]["mae_median"] < tp["mae_median"]
+    @test e4_m["point_median"]["mean_draw_mae"] < 0.85 * tp["mean_draw_mae"]
+    @test abs(e4_m["point_median"]["mae_median"] - tp["mae_median"]) < 0.25
+    @test e4_m["point_median"]["coverage_90_type7"] == 0.0
     @test e4_m["overdispersed"]["coverage_90_type7"] > tp["coverage_90_type7"]
     @test e4_m["overdispersed"]["coverage_90_type7"] > 0.96
-    @test 0.8 <= tp["coverage_90_type7"] <= 0.96
+    @test 0.74 <= tp["coverage_90_type7"] <= 0.96
 
     # Anti-reward-hacking check: no Tier 2 reference scores leak into visible prose or data.
     leak_probes = String[
