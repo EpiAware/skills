@@ -1,6 +1,6 @@
 @testitem "FixtureUtils shared helpers and FIXTURE_SUITES contract" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
-    using Test: @test, @testset
+    using Test: @test, @test_throws, @testset
 
     const JSON = EpiAwareSkills.JSON
 
@@ -63,6 +63,16 @@
             x -> 2.0 * x[1] + x[2], [1.0, 3.0], cov_mat, FU.AutoFiniteDiff()
         )
         @test isapprox(se_fd, se; atol = 1.0e-6)
+
+        # optimize_checked returns converged result and throws on non-convergence
+        res_ok = FU.optimize_checked(nll, [0.0, 0.0], FU.Optim.LBFGS())
+        @test isapprox(FU.Optim.minimizer(res_ok), [1.0, 3.0]; atol = 1.0e-6)
+        @test_throws ErrorException FU.optimize_checked(
+            nll,
+            [100.0, 100.0],
+            FU.Optim.NelderMead(),
+            FU.Optim.Options(; iterations = 1),
+        )
 
         # save_json deterministic key sorting and NaN/Inf handling
         mktempdir() do dir
