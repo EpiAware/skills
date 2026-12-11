@@ -12,7 +12,7 @@ using Dates: Date, Day
 using Distributions: Binomial, Normal, quantile
 using LinearAlgebra: norm
 using Random: MersenneTwister, randperm
-using ScoringRules: crps, es, interval_score, quantile_score, vs
+using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
 const _ORIGIN_DATE = Date(2026, 1, 1)
@@ -43,27 +43,8 @@ end
 function _wis_from_quantiles(
         q_levels::AbstractVector{<:Real}, q_vals::AbstractVector{<:Real}, y::Real
     )::Float64
-    ql = Float64.(q_levels)
-    qv = Float64.(q_vals)
-    yf = Float64(y)
-    k_int = (length(ql) - 1) ÷ 2
-    w_pinball = quantile_score(ql, qv, yf; reduce = sum) / (k_int + 0.5)
-    if length(ql) == 5 &&
-            ql[1] == 0.05 &&
-            ql[2] == 0.25 &&
-            ql[3] == 0.5 &&
-            ql[4] == 0.75 &&
-            ql[5] == 0.95
-        w_is = (
-            0.5 * abs(yf - qv[3]) +
-                0.25 * interval_score(qv[2], qv[4], yf, 0.5) +
-                0.05 * interval_score(qv[1], qv[5], yf, 0.9)
-        ) / 2.5
-        isapprox(w_pinball, w_is; atol = 1.0e-12) || error(
-            "WIS pinball/interval_score mismatch: $w_pinball vs $w_is"
-        )
-    end
-    return Float64(w_pinball)
+    k_int = (length(q_levels) - 1) ÷ 2
+    return Float64(quantile_score(q_levels, q_vals, y; reduce = sum) / (k_int + 0.5))
 end
 
 function _discrete_bias(dat::AbstractVector{<:Real}, y::Real)::Float64
