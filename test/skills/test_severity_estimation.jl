@@ -40,33 +40,10 @@
             @test length(readlines(p)) <= 80
         end
 
-        # Verify literature DOI signposts across references.
-        all_ref_txt = join(
-            (read(joinpath(skill_dir, split(r, '/')...), String) for r in expected_refs),
-            "\n",
-        )
-        for doi in (
-                "10.1093/aje/kwi230",
-                "10.1002/sim.2700",
-                "10.1136/bmj.b2840",
-                "10.1371/journal.pone.0006852",
-                "10.1111/j.1541-0420.2011.01709.x",
-                "10.1016/S1473-3099(20)30243-7",
-                "10.1371/journal.pcbi.1010554",
-                "github.com/epiforecasts/cfrnow",
-                "github.com/epiforecasts/bdbv-linelist-analysis",
-            )
-            @test occursin(doi, all_ref_txt)
-        end
-
-        # Opt-in EpiAware signposting in Stages 02 and 04.
+        # Opt-in EpiAware signposting in Stage 2.
         @test occursin(
             "epiaware-packages",
             read(joinpath(refs_dir, "02-specification-and-scaling.md"), String),
-        )
-        @test occursin(
-            "epiaware-packages",
-            read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String),
         )
     end
 

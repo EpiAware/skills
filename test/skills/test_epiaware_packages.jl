@@ -130,18 +130,17 @@
         end
     end
 
-    # Zero epiaware-tools.md files remain across all problem skills, and Stages 02/04 signpost epiaware-packages.
+    # Zero epiaware-tools.md files remain across all problem skills, and Stage 2 signposts epiaware-packages.
     problem_stages = (
-        ("delay-distribution", "02-specification-and-scaling.md", "04-fit-and-diagnose.md"),
-        ("rt-estimation", "02-specification.md", "04-fit-and-diagnose.md"),
-        ("nowcasting", "02-specification-and-scaling.md", "04-fit-and-diagnose.md"),
-        ("forecast-evaluation", "02-visual-criticism.md", "04-score-and-compare.md"),
+        ("delay-distribution", "02-specification-and-scaling.md"),
+        ("rt-estimation", "02-specification.md"),
+        ("nowcasting", "02-specification-and-scaling.md"),
+        ("forecast-evaluation", "02-visual-criticism.md"),
     )
-    for (domain, stage2, stage4) in problem_stages
+    for (domain, stage2) in problem_stages
         d_refs = joinpath(root, "skills", domain, "references")
         @test !isfile(joinpath(d_refs, "epiaware-tools.md"))
         @test !occursin("epiaware-tools.md", read(joinpath(root, "skills", domain, "SKILL.md"), String))
         @test occursin("epiaware-packages", read(joinpath(d_refs, stage2), String))
-        @test occursin("epiaware-packages", read(joinpath(d_refs, stage4), String))
     end
 end

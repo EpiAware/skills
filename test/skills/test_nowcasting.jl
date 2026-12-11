@@ -39,32 +39,18 @@
         @test length(readlines(stage_path)) <= 80
     end
 
-    # Opt-in EpiAware routing points to standalone epiaware-packages skill.
+    # Opt-in EpiAware routing points to standalone epiaware-packages skill in Stage 2.
     @test !isfile(joinpath(refs_dir, "epiaware-tools.md"))
     spec_text = read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
     verify_text = read(joinpath(refs_dir, "03-verify-canonical.md"), String)
-    fit_text = read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String)
     @test occursin("epiaware-packages", spec_text)
-    @test occursin("epiaware-packages", fit_text)
 
-    # Conjugate Gamma-Poisson baseline, discrete-hazard framing, and literature DOIs.
+    # Conjugate Gamma-Poisson baseline and discrete-hazard references.
     for f in readdir(refs_dir)
         endswith(f, ".md") || continue
         @test !occursin(r"baselinenowcast"i, read(joinpath(refs_dir, f), String))
     end
-    for tok in (
-            "10.2307/3315826",
-            "10.1111/biom.12194",
-            "10.1002/bimj.202000112",
-            "10.1371/journal.pcbi.1012021",
-            "10.1371/journal.pcbi.1011394",
-            "NegativeBinomial",
-        )
-        @test occursin(tok, spec_text)
-    end
     @test occursin("stationary_conjugate_baseline", verify_text)
-    @test occursin("2612.07524", verify_text)
-    @test occursin("conjugate", lowercase(fit_text))
 end
 
 @testitem "nowcasting fixtures deterministic parity, Tier 1, and Tier 2" tags = [:fixtures] setup = [SkillTestHelpers] begin

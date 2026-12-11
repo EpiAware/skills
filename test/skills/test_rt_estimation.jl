@@ -105,6 +105,34 @@
             )
             @test length(t2["truth"]["R_true"]) == entry["T"]
             @test haskey(t2["calibration"], "negative_controls")
+
+            cb = t2["calibration"]["conjugate_baselines"]
+            @test haskey(cb, "conjugate_gamma_poisson")
+            @test haskey(cb, "overdispersed_betaprime")
+            @test haskey(cb, "quasi_poisson")
+            @test haskey(cb, "collective_relative_score_gate")
+            for key in ("conjugate_gamma_poisson", "overdispersed_betaprime", "quasi_poisson")
+                base_entry = cb[key]
+                for metric in (
+                        "nat_crps",
+                        "log1p_crps",
+                        "nat_wis",
+                        "log1p_wis",
+                        "nat_es",
+                        "log1p_es",
+                        "nat_vs",
+                        "log1p_vs",
+                    )
+                    @test haskey(base_entry, metric)
+                    @test Float64(base_entry[metric]) >= 0.0
+                end
+            end
+            gate = cb["collective_relative_score_gate"]
+            @test occursin("2612.07524", String(gate["rule"]))
+            if id in ("R1_step_change_delayed", "R2_realtime_truncated", "R3_overdispersed_wave")
+                @test Float64(gate["reference_rel_log1p_crps"]) < 1.0
+                @test Float64(gate["reference_rel_log1p_wis"]) < 1.0
+            end
         end
     end
 

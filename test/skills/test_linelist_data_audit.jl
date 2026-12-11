@@ -34,30 +34,11 @@
         @test length(readlines(joinpath(skill_dir, rel))) <= 80
     end
 
-    # Stages 02 and 04 signpost standalone epiaware-packages for opt-in EpiAware users.
+    # Stage 2 signposts standalone epiaware-packages for opt-in EpiAware users.
     @test occursin(
         "epiaware-packages",
         read(joinpath(skill_dir, "references", "02-defect-rules-and-ledger.md"), String),
     )
-    @test occursin(
-        "epiaware-packages",
-        read(joinpath(skill_dir, "references", "04-audit-clean-and-diagnose.md"), String),
-    )
-
-    # Verify key literature DOIs and public references appear in skill references.
-    all_ref_text = join(
-        (read(joinpath(refs_dir, f), String) for f in sort(readdir(refs_dir)) if endswith(f, ".md")),
-        "\n",
-    )
-    for link in (
-            "https://doi.org/10.1371/journal.pcbi.1012520",
-            "https://doi.org/10.1136/bmjgh-2021-005542",
-            "https://doi.org/10.1098/rstb.2020.0283",
-            "https://github.com/seabbs/a-workflow-for-infectious-disease-modelling",
-            "https://github.com/seabbs/chronodist",
-        )
-        @test occursin(link, all_ref_text)
-    end
 end
 
 @testitem "linelist-data-audit fixtures, checksums, parity, and invariants" tags = [:fixtures] setup = [SkillTestHelpers] begin

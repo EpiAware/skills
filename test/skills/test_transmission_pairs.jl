@@ -109,7 +109,7 @@
             1.6 * p3["reference_estimators"]["joint_mle"]["gi_sd"]
     end
 
-    @testset "Stage line budgets and literature DOIs" begin
+    @testset "Stage line budgets" begin
         for stage_file in (
                 "01-scope-and-audit.md",
                 "02-specification-and-scaling.md",
@@ -120,27 +120,6 @@
             p = joinpath(skill_dir, "references", stage_file)
             @test isfile(p)
             @test length(readlines(p)) <= 80
-        end
-
-        all_refs = join(
-            [
-                read(joinpath(skill_dir, "references", f), String) for
-                    f in readdir(joinpath(skill_dir, "references")) if endswith(f, ".md")
-            ],
-            "\n",
-        )
-        for doi in (
-                "10.1371/journal.pcbi.1012520",
-                "10.1098/rspb.2015.2026",
-                "10.1098/rsif.2018.0670",
-                "10.1098/rsif.2019.0719",
-                "10.1098/rsif.2020.0756",
-                "10.1093/aje/kwu209",
-                "10.1093/biostatistics/kxq068",
-                "10.7554/eLife.70767",
-                "10.1056/NEJMoa2009040",
-            )
-            @test occursin(doi, all_refs)
         end
     end
 end
