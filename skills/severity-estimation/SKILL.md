@@ -9,7 +9,7 @@ license: MIT
 
 # Real-Time Severity Estimation (CFR, HFR, and IFR)
 
-Follow stages 1 to 5 in order and append each exit gate to `severity-analysis-log.md` in the user's project before reading the next stage.
+Follow stages 1 to 5 in order and log each completed stage in `severity-analysis-log.md` in the user's project before reading the next stage.
 Read only one reference file at a time.
 
 ## Sequential Stages
@@ -18,7 +18,7 @@ Read only one reference file at a time.
 - Stage 2 (after Stage 1 log entry): [references/02-specification-and-scaling.md](references/02-specification-and-scaling.md)
 - Stage 3 (after Stage 2 log entry): [references/03-verify-canonical.md](references/03-verify-canonical.md)
 - Stage 4 (after Stage 3 commit-before-reveal pass): [references/04-fit-and-diagnose.md](references/04-fit-and-diagnose.md)
-- Stage 5 (after Stage 4 diagnostics and PPCs): [references/05-report-and-handoff.md](references/05-report-and-handoff.md)
+- Stage 5 (after Stage 4 diagnostics and posterior predictive checks): [references/05-report-and-handoff.md](references/05-report-and-handoff.md)
 
 ## On-Demand References
 

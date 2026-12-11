@@ -1,7 +1,7 @@
 # Stage 5: Checklist Reporting and Downstream Handoff
 
+Requires `## Stage 4` logged in `severity-analysis-log.md`.
 Complete the auditable severity reporting checklist and export standardised estimates and posterior draws.
-Record the checklist, limitations, and exported file paths under `## Stage 5` in `severity-analysis-log.md`.
 
 ## Steps
 
@@ -18,6 +18,4 @@ Record the checklist, limitations, and exported file paths under `## Stage 5` in
    Write `severity_summary.csv` (`stratum,estimand,crude_cfr,adjusted_q025,adjusted_q05,adjusted_q25,adjusted_q50,adjusted_q75,adjusted_q95,adjusted_q975,relative_cfr_q50`) and `severity_draws.csv` (`draw_id,stratum,estimand,value`).
    When evaluating retrospective death forecasts or real-time severity updates, hand posterior draws off cleanly to `forecast-evaluation`.
 
-## Exit Gate
-
-Append `## Stage 5` to `severity-analysis-log.md` containing the completed checklist table, ascertainment caveats, and verified CSV export paths.
+Log `## Stage 5` in `severity-analysis-log.md`: completed checklist table, ascertainment caveats, and verified CSV export paths.

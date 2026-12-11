@@ -9,7 +9,7 @@ license: MIT
 
 # Linelist Data Audit and Cleaning
 
-Follow stages 1 to 5 in order and append each exit gate to `data-audit-log.md` in the user's project before reading the next stage.
+Follow stages 1 to 5 in order and record each completed stage in `data-audit-log.md` in the user's project before reading the next stage.
 Read only one reference file at a time.
 
 ## Sequential Stages

@@ -1,12 +1,12 @@
 # Stage 4: Fitting and Criticism
 
+Requires `## Stage 3` logged in `growth-rate-analysis-log.md`.
 Fit the verified model to the real surveillance series and audit calibration, smoothness, and sensitivity before interpreting trends.
-Record every diagnostic result and model revision in `growth-rate-analysis-log.md`.
 
 ## 1. Prior Predictive and Convergence Checks
 
 - Run prior predictive checks on `sigma_r` and `phi` to confirm implied daily growth rates and count ranges are epidemiologically plausible before conditioning on data.
-- For MCMC or variational inference, inspect R-hat, bulk and tail ESS, divergences, and energy diagnostics; for Laplace or penalised-likelihood smoothers, check Hessian positive-definiteness and hyperparameter boundary behaviour.
+- For MCMC fits, verify `split-Rhat <= 1.01`, bulk and tail effective sample size (`ESS >= 400`), zero divergences, and healthy energy Bayesian fraction of missing information (`E-BFMI`); for Laplace or penalised-likelihood smoothers, verify Hessian positive-definiteness and interior hyperparameters.
 - Inspect posterior shrinkage on `sigma_r` to verify that smoothness is informed by data rather than pinned to an arbitrary penalty.
 
 ## 2. Posterior Predictive and Residual Audits
@@ -22,7 +22,4 @@ Record every diagnostic result and model revision in `growth-rate-analysis-log.m
 - Where growth rate is converted to `R(t)`, compare exact discrete Wallinga and Lipsitch inversion against full renewal estimates when `r(t)` changes rapidly across a generation interval, as warned by [Gostic et al. (2020)](https://doi.org/10.1371/journal.pcbi.1008409) and [Pellis et al. (2022)](https://doi.org/10.1111/rssa.12955).
 - Check whether substituting a serial interval or shifting the generation interval by one day alters policy thresholds such as `P(r(t) > 0)` or `P(R(t) > 1)`.
 
-## 4. Optional EpiAware Cross-Check
-
-- If the user has opted into EpiAware Julia packages, consult `epiaware-packages` for an optional independent cross-check using compositional latent growth or renewal models.
-- Never force a language or package switch if the user's verified estimator passes all Stage 4 diagnostics.
+Log `## Stage 4` in `growth-rate-analysis-log.md`: convergence diagnostics, posterior predictive and residual checks, right-edge sensitivity results, and any model revisions.

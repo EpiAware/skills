@@ -1,7 +1,7 @@
 # Stage 2: Specification and Scaling
 
+Requires `## Stage 1` logged in `growth-rate-analysis-log.md`.
 Separate the latent growth-rate model, observation likelihood, right-truncation adjustment, and optional `r(t)`-to-`R(t)` conversion before writing estimator code.
-Log the exact model equations and computational scaling plan in `growth-rate-analysis-log.md`.
 
 ## 1. Latent Growth-Rate Dynamics
 
@@ -29,4 +29,6 @@ Log the exact model equations and computational scaling plan in `growth-rate-ana
 
 - Check scaling in series length `T`, calendar covariates, and spatial or age strata `S`, preferring banded or sparse linear algebra for long random-walk or spline systems.
 - Keep the workflow neutral across Julia, R, Stan, and other modelling languages.
-- If the user opts into EpiAware Julia packages for latent-process composition or inference, consult `epiaware-packages` for current package routing and documentation.
+- If the user opts into EpiAware Julia packages for latent-process composition or inference, consult `epiaware-packages` (specifically the `ComposableRecurrences.jl` reference card).
+
+Log `## Stage 2` in `growth-rate-analysis-log.md`: latent growth model, observation likelihood, completeness handling, scaling plan, and required fixtures.

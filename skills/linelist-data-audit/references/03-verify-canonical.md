@@ -1,8 +1,6 @@
 # Stage 3: Canonical Dirty-Data Verification
 
-## Entry Gate
-
-Verify that `data-audit-log.md` contains completed Stage 1 and Stage 2 entries with locked rules and fixture list.
+Requires `## Stage 2` logged in `data-audit-log.md` with locked rules and fixture list.
 Never open `assets/fixtures/reference/tier2/` before committing your blind fixture outputs.
 
 ## Steps
@@ -24,7 +22,4 @@ Never open `assets/fixtures/reference/tier2/` before committing your blind fixtu
    Confirm exact agreement on deduplication counts, impossible-order counts, UTC versus naive negative-delay counts, $k$-anonymity unique cells, and informative-missingness bias direction and magnitude.
    If any check fails, fix the audit code, re-run blindly, and record the new commit SHA.
 
-## Exit Gate
-
-Append `## Stage 3` to `data-audit-log.md` with checksum status, Tier 1 results, blind commit SHA, and Tier 2 comparison summary.
-Proceed to [04-audit-clean-and-diagnose.md](04-audit-clean-and-diagnose.md).
+Log `## Stage 3` in `data-audit-log.md`: checksum status, Tier 1 results, blind commit SHA, and Tier 2 comparison summary before opening [04-audit-clean-and-diagnose.md](04-audit-clean-and-diagnose.md).

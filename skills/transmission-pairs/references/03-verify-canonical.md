@@ -1,7 +1,7 @@
-# Stage 03: Canonical Verification (Commit Before Reveal)
+# Stage 3: Canonical Verification (Commit Before Reveal)
 
-Verify the isolated transmission-pair likelihood and estimator against static canonical fixtures before fitting user data.
-Load [../assets/fixtures/README.md](../assets/fixtures/README.md) before reading any fixture CSV.
+Requires `## Stage 2` logged in `transmission-pairs-analysis-log.md`.
+Verify the isolated transmission-pair likelihood and estimator against static canonical fixtures before fitting user data, loading [../assets/fixtures/README.md](../assets/fixtures/README.md) before reading any fixture CSV.
 
 ## 1. Verify Fixture Integrity
 
@@ -29,4 +29,6 @@ Compare committed blind estimates against `tier2_bands` in `reference/tier2/<fix
 
 - Verify the model recovers mean, SD, and presymptomatic fraction inside Tier 2 bands while negative controls (`drop_negative_pairs`, `reverse_negative_pairs`, `naive_nearest_onset`, `naive_earliest_onset`, `naive_si_substitution`) fall outside.
 - For Bayesian fits, run a prior data-dominance check comparing two generic weakly informative priors and confirm posterior medians shift by less than `0.25` posterior SD.
-- Fix any bug in the isolated module, re-run verification, and record the passing commit SHA in `transmission-pairs-analysis-log.md` before Stage 04.
+- Fix any bug in the isolated module and re-run verification before moving to Stage 4.
+
+Log `## Stage 3` in `transmission-pairs-analysis-log.md`: checksum pass, Tier 1 agreement, blind Tier 2 estimates committed before reveal, post-reveal comparison, negative-control checks, and passing commit SHA.

@@ -1,7 +1,8 @@
 # Stage 3: Canonical Verification
 
+Requires `## Stage 2` logged in `growth-rate-analysis-log.md`.
 Verify the user's chosen estimator implementation on static fixtures before touching real surveillance data.
-Never read files under `assets/fixtures/reference/tier2/` until after running your estimator on the observable CSV inputs.
+Never read files under `assets/fixtures/reference/tier2/` until after committing blind estimates to `growth-rate-analysis-log.md`.
 
 ## 1. Check Fixture Integrity
 
@@ -22,12 +23,9 @@ Never read files under `assets/fixtures/reference/tier2/` until after running yo
 - Select fixtures from `assets/fixtures/data/` matching the Stage 1 scope, always including mandatory baseline `G1`:
   - `G1_overdispersed_changing_growth.csv` (mandatory) checks time-varying `r(t)` recovery and calibrated 95% intervals under NB2 overdispersion.
   - `G2_realtime_truncated_growth.csv` (real-time cutoff) checks completeness-adjusted recovery of positive recent growth against right-truncation collapse.
-  - `G3_wallinga_lipsitch_conversion.csv` and `G3_gi_pmf.csv` (when converting `r` to `R`) check exact discrete MGF inversion against continuous Gamma, serial-interval substitution, and lag-0 controls.
-- Fit your estimator blindly to each selected CSV, record your estimates in `growth-rate-analysis-log.md`, and then compare against the matching JSON in `assets/fixtures/reference/tier2/`.
+  - `G3_wallinga_lipsitch_conversion.csv` and `G3_gi_pmf.csv` (when converting `r` to `R`) check exact discrete moment-generating-function inversion against continuous Gamma, serial-interval substitution, and lag-0 controls.
+- Fit your estimator blindly to each selected CSV, commit your estimates in `growth-rate-analysis-log.md`, and then compare against the matching JSON in `assets/fixtures/reference/tier2/`.
 - Both direct NB2 smoothers and renewal-derived estimators using the discrete PMFs in `data/manifest.json` are benchmarked in `reference/tier2/`.
-- Confirm your estimator stays inside `acceptance_bands` and clearly outperforms the documented negative controls.
+- Confirm your estimator stays inside `acceptance_bands` and clearly outperforms the documented negative controls, fixing any failure and re-running before Stage 4.
 
-## 4. Stage 3 Exit Gate
-
-- Do not proceed to real data if any Tier 1 check or selected Tier 2 fixture fails; fix indexing, likelihood, smoothing, or completeness bugs and rerun verification first.
-- Record the verified fixture IDs, metrics, and pass status in `growth-rate-analysis-log.md`.
+Log `## Stage 3` in `growth-rate-analysis-log.md`: checksum verification, Tier 1 agreement, blind Tier 2 estimates committed before reveal, post-reveal pass status, and passing commit SHA.

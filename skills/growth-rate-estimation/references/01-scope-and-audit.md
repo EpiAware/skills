@@ -1,7 +1,6 @@
 # Stage 1: Scope and Data Audit
 
 Establish what epidemic trajectory the user wants to summarise before choosing a smoother or growth estimator.
-Record every audit decision in `growth-rate-analysis-log.md`.
 
 ## 1. Confirm Estimand and Time Axis
 
@@ -24,7 +23,4 @@ Record every audit decision in `growth-rate-analysis-log.md`.
 - Reject direct substitution of a wider-variance serial interval without documenting the resulting attenuation bias at high `|r(t)|`.
 - Confirm 1-indexed positive-lag support (`g_0 = 0`, lags `1..L` summing to 1) and whether posterior PMF draws are available for uncertainty propagation.
 
-## 4. Log Stage 1 Exit Gate
-
-- Write the audited data summary, completeness strategy, overdispersion check, and conversion scope to `growth-rate-analysis-log.md`.
-- Proceed to `references/02-specification-and-scaling.md` only after the user confirms any ambiguous time axis or truncation choice.
+Log `## Stage 1` in `growth-rate-analysis-log.md`: date index, time step, completeness strategy, overdispersion check, conversion scope, and any confirmed ambiguities before opening Stage 2.

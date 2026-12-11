@@ -1,16 +1,14 @@
 # Stage 5: Checklist Reporting, Privacy Sign-Off, and Handoff
 
-## Entry Gate
-
-Verify that `data-audit-log.md` contains passing Stage 1 through Stage 4 records and a reconciled cleaning ledger.
+Requires `## Stage 4` logged in `data-audit-log.md` with a reconciled cleaning ledger.
 Read [audit-checklist.md](audit-checklist.md) and [handoff-contracts.md](handoff-contracts.md) now.
 
 ## Steps
 
 1. **Complete the 12-item audit checklist honestly**.
-   Copy the table from [audit-checklist.md](audit-checklist.md) into the final report or `data-audit-log.md`.
-   Mark each item `🟢` (verified with file or figure evidence), `🟡` (partial or caveat), or `🔴` (unverified or violated) with exact locations.
-   Never upgrade a `🟡` or `🔴` item to `🟢` without reproducible evidence.
+   Copy the four-column table (`Item | Status | Location | Note`) from [audit-checklist.md](audit-checklist.md) into the final report or `data-audit-log.md`.
+   Mark each item `✅` (verified with file or figure evidence), `🟡` (partial or caveat), or `❌` (unverified or violated) with exact locations.
+   Never upgrade a `🟡` or `❌` item to `✅` without reproducible evidence.
 2. **Summarise data provenance, cleaning ledger, and limitations**.
    Report the exact raw-to-cleaned row ledger, every flagged defect category, heaping severity, timezone conversions, and missingness mechanism diagnostics.
    Document stream heterogeneity, unresolved date anomalies, and any bias that downstream models must accommodate rather than ignore.
@@ -21,6 +19,4 @@ Read [audit-checklist.md](audit-checklist.md) and [handoff-contracts.md](handoff
    Write the cleaned linelist CSV, machine-readable `cleaning_ledger.json`, and `provenance.json` following [handoff-contracts.md](handoff-contracts.md).
    Hand off directly to `delay-distribution`, `nowcasting`, or `rt-estimation` without re-filtering flagged rows silently.
 
-## Exit Gate
-
-Append `## Stage 5` to `data-audit-log.md` with the completed 12-item checklist, privacy sign-off, and exact paths to exported clean artefacts.
+Log `## Stage 5` in `data-audit-log.md`: completed 12-item checklist, privacy sign-off, and exact paths to exported clean artefacts.

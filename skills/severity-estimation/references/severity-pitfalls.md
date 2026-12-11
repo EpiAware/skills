@@ -16,7 +16,7 @@ For a primary-ascertained cohort censored at `c_i = T - P_i`, the parametric mix
 
 $$\ell = \sum_{i \in \text{death}} \left(\log p + \log f_D(t_i)\right) + \sum_{i \in \text{rec}} \left(\log(1 - p) + \log f_R(t_i)\right) + \sum_{i \in \text{cens}} \log\!\left(p \, S_D(c_i) + (1 - p) \, S_R(c_i)\right).$$
 
-Nonparametric competing-risks Aalen–Johansen cumulative incidence avoids parametric tail assumptions but can lose identifiability early in an outbreak before outcome tails are observed ([Jewell et al. 2007](https://doi.org/10.1002/sim.2700)).
+Non-parametric competing-risks Aalen–Johansen cumulative incidence avoids parametric tail assumptions but can lose identifiability early in an outbreak before outcome tails are observed ([Jewell et al. 2007](https://doi.org/10.1002/sim.2700)).
 
 ## 3. Ascertainment Pyramid and Relative CFR Invariance
 

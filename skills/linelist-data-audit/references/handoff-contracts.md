@@ -16,6 +16,7 @@ Downstream skills consume audited linelists without repeating silent row-filteri
 
 ## Downstream Skill Consumers
 
-- **`delay-distribution`**: consume UTC-normalised event windows, `cutoff_date`, and `missingness_class` (retaining `right_truncated` and primary-ascertained censored rows without silent complete-case filtering; never treat `flagged_date_errors` as valid delays).
+- **`delay-distribution`**: consume UTC-normalised event windows, `cutoff_date`, and `missingness_class`.
+  Retain `right_truncated` and primary-ascertained censored rows without silent complete-case filtering, and never treat `flagged_date_errors` as valid delays.
 - **`nowcasting`**: aggregate deduplicated latest-vintage cases (or archive per-vintage extracts cleanly) into `(reference_date, report_date, delay, count)` triangles while preserving `stream` stratification and reporting-date calendar metadata.
-- **`rt-estimation`**: build incidence series from deduplicated, stream-audited extracts and propagate documented ascertainment or case-definition breakpoints into Stage 01.
+- **`rt-estimation`**: build incidence series from deduplicated, stream-audited extracts and propagate documented ascertainment or case-definition breakpoints into Stage 1.
