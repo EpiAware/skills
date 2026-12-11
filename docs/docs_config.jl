@@ -233,8 +233,47 @@ const BENCHMARK_PAGES = Pair{String, Any}[]
 # Whole extra top-level groups for anything outside the skeleton, as
 # `"Title" => content` pairs naming pages relative to `docs/src`. Placed after
 # Benchmarks and before Development, in list order.
+function _skill_h1_title(path::AbstractString, fallback::AbstractString)
+    for raw in eachline(path)
+        line = strip(raw)
+        if startswith(line, "# ")
+            title = strip(replace(line[3:end], r"[`\$\\\"]" => ""))
+            isempty(title) || return title
+        end
+    end
+    return fallback
+end
+
+function _skills_nav_entries(repo_root::AbstractString)
+    skills_dir = joinpath(repo_root, "skills")
+    entries = Pair{String, Any}["Overview" => "skills/index.md"]
+    isdir(skills_dir) || return entries
+    skill_names = sort!(
+        String[
+            d for d in readdir(skills_dir) if
+                !startswith(d, ".") && isdir(joinpath(skills_dir, d)) &&
+                isfile(joinpath(skills_dir, d, "SKILL.md"))
+        ],
+    )
+    for skill in skill_names
+        sub = Pair{String, Any}["Overview" => "skills/$skill/index.md"]
+        refs_dir = joinpath(skills_dir, skill, "references")
+        if isdir(refs_dir)
+            for ref in sort!(
+                    String[f for f in readdir(refs_dir) if endswith(f, ".md")],
+                )
+                ref_path = joinpath(refs_dir, ref)
+                fallback = replace(splitext(ref)[1], '-' => ' ')
+                push!(sub, _skill_h1_title(ref_path, fallback) => "skills/$skill/$ref")
+            end
+        end
+        push!(entries, skill => sub)
+    end
+    return entries
+end
+
 const PACKAGE_SECTIONS = Pair{String, Any}[
-    "Skills" => "skills/index.md",
+    "Skills" => _skills_nav_entries(dirname(@__DIR__)),
 ]
 
 # The managed "Development" group is always there: Overview
@@ -252,3 +291,11 @@ const DEVELOPMENT_EXTEND_PAGE =
 # contributing guide or AI policy, in or outside EpiAware. A listed page is
 # seeded once if missing and then never re-rendered.
 const DEVELOPMENT_OWNED_PAGES = String[]
+
+# Render gitignored skill sub-pages under `docs/src/skills/<name>/` during
+# `docs/make.jl` (which loads `EpiAwareSkills` before including this file),
+# while staying side-effect-free when `EpiAwarePackageTools` evaluates
+# `docs_config.jl` in isolation during `update()` or `Pkg.test()`.
+if isdefined(@__MODULE__, :EpiAwareSkills)
+    EpiAwareSkills.render_skill_docs(dirname(@__DIR__))
+end

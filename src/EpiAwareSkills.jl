@@ -22,8 +22,8 @@ using SHA: sha256
 
 include("docstrings.jl")
 
-export FIXTURE_SCHEMA_VERSION, lint_skills_repo, scaffold_skill, sync_skill_manifests,
-    verify_sha256sums, write_sha256sums
+export FIXTURE_SCHEMA_VERSION, lint_skills_repo, render_skill_docs, scaffold_skill,
+    sync_skill_manifests, verify_sha256sums, write_sha256sums
 
 """
     FIXTURE_SCHEMA_VERSION
@@ -872,6 +872,7 @@ function lint_skills_repo(
     )
 end
 
+include("render_skill_docs.jl")
 include("scaffold.jl")
 include("fixtures/utils.jl")
 include("fixtures/linelist_data_audit.jl")
