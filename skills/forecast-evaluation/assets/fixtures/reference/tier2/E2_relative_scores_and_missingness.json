@@ -12,43 +12,43 @@
   },
   "model_better_all_nat": {
     "n_matched": 40,
-    "mean_score": 2.914695,
-    "mean_baseline_matched": 9.796455,
-    "collective_rel_score": 0.297525482432,
-    "buggy_arith_mean_of_ratios": 2.11289678221,
-    "buggy_geom_mean_of_ratios": 1.0508273255
+    "mean_score": 2.757275,
+    "mean_baseline_matched": 7.26434,
+    "collective_rel_score": 0.37956304358,
+    "buggy_arith_mean_of_ratios": 2.48713564174,
+    "buggy_geom_mean_of_ratios": 1.22464675493
   },
   "model_better_low_origin_nat": {
     "n_matched": 20,
-    "mean_score": 0.62403,
-    "mean_baseline_matched": 0.16132,
-    "collective_rel_score": 3.86827423754,
-    "buggy_arith_mean_of_ratios": 3.89012397562,
-    "buggy_geom_mean_of_ratios": 3.79488774152
+    "mean_score": 0.73836,
+    "mean_baseline_matched": 0.16431,
+    "collective_rel_score": 4.49370093117,
+    "buggy_arith_mean_of_ratios": 4.56704918919,
+    "buggy_geom_mean_of_ratios": 4.21373571818
   },
   "model_better_high_origin_nat": {
     "n_matched": 20,
-    "mean_score": 5.20536,
-    "mean_baseline_matched": 19.43159,
-    "collective_rel_score": 0.267881321086,
-    "buggy_arith_mean_of_ratios": 0.335669588798,
-    "buggy_geom_mean_of_ratios": 0.290980430311
+    "mean_score": 4.77619,
+    "mean_baseline_matched": 14.36437,
+    "collective_rel_score": 0.332502574077,
+    "buggy_arith_mean_of_ratios": 0.407222094286,
+    "buggy_geom_mean_of_ratios": 0.355921627428
   },
   "model_better_all_log1p": {
     "n_matched": 40,
-    "mean_score": 0.0563671668129,
-    "mean_baseline_matched": 0.100196949969,
-    "collective_rel_score": 0.562563699096,
-    "buggy_arith_mean_of_ratios": 2.19719811712,
-    "buggy_geom_mean_of_ratios": 1.00775691761
+    "mean_score": 0.0533451074362,
+    "mean_baseline_matched": 0.0689006018549,
+    "collective_rel_score": 0.774232822357,
+    "buggy_arith_mean_of_ratios": 2.49265902163,
+    "buggy_geom_mean_of_ratios": 1.18290352399
   },
   "model_partial_matched_nat": {
     "n_matched": 20,
-    "mean_score": 0.54819,
-    "mean_baseline_matched": 0.16132,
-    "collective_rel_score": 3.3981527399,
-    "buggy_arith_mean_of_ratios": 3.4194779672,
-    "buggy_geom_mean_of_ratios": 3.12997353974
+    "mean_score": 0.58417,
+    "mean_baseline_matched": 0.16431,
+    "collective_rel_score": 3.55529182643,
+    "buggy_arith_mean_of_ratios": 3.61831143991,
+    "buggy_geom_mean_of_ratios": 3.25315242764
   },
-  "model_partial_buggy_unmatched_ratio_nat": 0.055957997051
+  "model_partial_buggy_unmatched_ratio_nat": 0.0804161148845
 }

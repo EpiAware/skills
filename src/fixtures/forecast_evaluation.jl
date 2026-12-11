@@ -7,21 +7,15 @@ canonical fixtures (`E0`–`E4`).
 module ForecastEvaluationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: nb2, save_json, write_csv
+using ..FixtureUtils: inv_draw, inv_perm, inv_randn, nb2, save_json, write_csv
 using Dates: Date, Day
 using Distributions: Binomial, Normal, quantile
 using LinearAlgebra: norm
-using Random: AbstractRNG, MersenneTwister, randperm
+using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
 const _ORIGIN_DATE = Date(2026, 1, 1)
-const _STD_NORMAL = Normal(0.0, 1.0)
-
-@inline function _stdnormal_draw(rng::AbstractRNG)::Float64
-    u = clamp(rand(rng), 1.0e-12, 1.0 - 1.0e-12)
-    return quantile(_STD_NORMAL, u)
-end
 
 _iso_date(day_of_year::Integer)::String = string(_ORIGIN_DATE + Day(Int(day_of_year) - 1))
 
@@ -295,9 +289,9 @@ function _draw_ar1_normal(
     rho_f = Float64(rho)
     z = Vector{Float64}(undef, h_int)
     innov_sd = sqrt(1.0 - rho_f^2)
-    z[1] = _stdnormal_draw(rng)
+    z[1] = inv_randn(rng)
     for j in 2:h_int
-        z[j] = rho_f * z[j - 1] + innov_sd * _stdnormal_draw(rng)
+        z[j] = rho_f * z[j - 1] + innov_sd * inv_randn(rng)
     end
     return Float64[round(mu_f + sd_f * z[j]; digits = 3) for j in 1:h_int]
 end
@@ -435,10 +429,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         drift = is_small ? 0.42 : 0.02
 
         z_true = zeros(Float64, h1)
-        eps0 = randn(rng1) * 0.36
+        eps0 = inv_randn(rng1) * 0.36
         for h in 1:h1
             prev = h == 1 ? eps0 : z_true[h - 1]
-            z_true[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * randn(rng1)
+            z_true[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * inv_randn(rng1)
         end
         mu_log = Float64[base_log + drift * h for h in 1:h1]
         y_int = Int[round(Int, max(0.0, exp(mu_log[h] + z_true[h]) - 1.0)) for h in 1:h1]
@@ -450,26 +444,26 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         X_joint = zeros(Float64, h1, m1)
         for m in 1:m1
             z = zeros(Float64, h1)
-            e0 = randn(rng1) * 0.36
+            e0 = inv_randn(rng1) * 0.36
             for h in 1:h1
                 prev = h == 1 ? e0 : z[h - 1]
-                z[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * randn(rng1)
+                z[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * inv_randn(rng1)
                 X_joint[h, m] = round(max(0.0, exp(mu_log[h] + z[h]) - 1.0); digits = 2)
             end
         end
 
         X_indep = copy(X_joint)
         for h in 1:h1
-            X_indep[h, :] = X_joint[h, randperm(rng1, m1)]
+            X_indep[h, :] = X_joint[h, inv_perm(rng1, m1)]
         end
 
         X_large = zeros(Float64, h1, m1)
         for m in 1:m1
             z = zeros(Float64, h1)
-            e0 = randn(rng1) * 0.18
+            e0 = inv_randn(rng1) * 0.18
             for h in 1:h1
                 prev = h == 1 ? e0 : z[h - 1]
-                z[h] = 0.9 * prev + sqrt(1.0 - 0.9^2) * 0.2 * randn(rng1)
+                z[h] = 0.9 * prev + sqrt(1.0 - 0.9^2) * 0.2 * inv_randn(rng1)
                 center = if is_small
                     mu_log[h] - 0.38 * h
                 else
@@ -559,14 +553,14 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         e2_regime[i] = regime
 
         if is_low
-            y = max(3, round(Int, 10.0 + 4.0 * randn(rng2)))
-            q_base = _q_from_norm(y + 0.15 * randn(rng2), 0.7, q_levels)
-            q_better = _q_from_norm(y + 1.1 * randn(rng2), 2.2, q_levels)
-            q_partial = _q_from_norm(y + 0.9 * randn(rng2), 1.6, q_levels)
+            y = max(3, round(Int, 10.0 + 4.0 * inv_randn(rng2)))
+            q_base = _q_from_norm(y + 0.15 * inv_randn(rng2), 0.7, q_levels)
+            q_better = _q_from_norm(y + 1.1 * inv_randn(rng2), 2.2, q_levels)
+            q_partial = _q_from_norm(y + 0.9 * inv_randn(rng2), 1.6, q_levels)
         else
-            y = max(60, round(Int, 150.0 + 35.0 * randn(rng2)))
-            q_base = _q_from_norm(y - 28.0 + 10.0 * randn(rng2), 18.0, q_levels)
-            q_better = _q_from_norm(y - 3.0 + 8.0 * randn(rng2), 16.0, q_levels)
+            y = max(60, round(Int, 150.0 + 35.0 * inv_randn(rng2)))
+            q_base = _q_from_norm(y - 28.0 + 10.0 * inv_randn(rng2), 18.0, q_levels)
+            q_better = _q_from_norm(y - 3.0 + 8.0 * inv_randn(rng2), 16.0, q_levels)
             q_partial = nothing
         end
 
@@ -675,23 +669,24 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             comp = completeness_curve[age + 1]
             mu_true = 80.0 + 18.0 * sin(0.6 * o) + 2.0 * h
             d_nb = nb2(mu_true, 12.0)
-            y_mat = rand(rng3, d_nb)
-            y_asof = rand(rng3, Binomial(y_mat, comp))
+            y_mat = Int(inv_draw(rng3, d_nb))
+            y_asof = Int(inv_draw(rng3, Binomial(y_mat, comp)))
             is_complete = age >= 7 ? 1 : 0
             push!(
                 e3_obs_rows,
                 Any[tid, origin_str, ref_str, h, y_asof, y_mat, is_complete],
             )
 
-            s_cal = Float64.(rand(rng3, d_nb, m3))
+            s_cal = Float64[Float64(inv_draw(rng3, d_nb)) for _ in 1:m3]
             mu_hat = mean(s_cal)
             s_over = Float64[
                 max(0.0, round(mu_hat + (x - mu_hat) / 4.0)) for x in s_cal
             ]
             mu_inc = mu_true * comp
-            s_unadj = Float64.(rand(rng3, nb2(max(1.0, mu_inc), 12.0), m3))
+            d_unadj = nb2(max(1.0, mu_inc), 12.0)
+            s_unadj = Float64[Float64(inv_draw(rng3, d_unadj)) for _ in 1:m3]
             s_leak = Float64[
-                max(0.0, round(y_mat + 2.5 * randn(rng3))) for _ in 1:m3
+                max(0.0, round(y_mat + 2.5 * inv_randn(rng3))) for _ in 1:m3
             ]
 
             for (mname, samps, vstr, is_leaked) in (

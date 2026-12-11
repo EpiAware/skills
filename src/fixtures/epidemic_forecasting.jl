@@ -21,12 +21,12 @@ module EpidemicForecastingFixtures
 using ComposableRecurrences: Recurrence, Resume, State, advance!, pressure, window_sums
 using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
     Poisson, logpdf, quantile
-using Random: AbstractRNG, MersenneTwister, randperm
+using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean, median
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, nb2, renewal_forward, save_json, write_csv
+using ..FixtureUtils: censored_pmf, inv_perm, nb2, renewal_forward, save_json, write_csv
 
 const _COMMITTED_SEED = 202605
 
@@ -225,7 +225,7 @@ function _score_ensemble(
     )
     if shuffle_weeks
         for wk in 1:size(X_wk, 1)
-            perm = randperm(rng, size(X_wk, 2))
+            perm = inv_perm(rng, size(X_wk, 2))
             X_wk[wk, :] .= X_wk[wk, perm]
         end
     end

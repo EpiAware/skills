@@ -30,4 +30,4 @@ Read only one reference file at a time.
 
 If the user asks only to verify forecasting code (Stage 3) or audit a report (Stage 5), log the Stage 1 and 2 prerequisites (targets, horizons, origin vintage, model family, and triggered fixtures) in `forecast-analysis-log.md` first.
 Never inspect `assets/fixtures/reference/tier2/` before committing blind Stage 3 forecasts to `forecast-analysis-log.md`.
-Before Stage 3, check that `shasum -a 256 assets/fixtures/SHA256SUMS` matches `aa4c1a381c7433c48772dca06ce3ebec2a81e77c10639336c6c2cdbc02b50164` and run `shasum -a 256 -c SHA256SUMS` inside `skills/epidemic-forecasting/assets/fixtures/`.
+Before Stage 3, check that `shasum -a 256 assets/fixtures/SHA256SUMS` matches `87e1cb705e8e436ac71e1b98a339229344122af077f1e92ab3082fded3bef6a9` and run `shasum -a 256 -c SHA256SUMS` inside `skills/epidemic-forecasting/assets/fixtures/`.
