@@ -1,6 +1,6 @@
 # Stage 4: Scoring, Calibration, and Model Comparison
 
-Prerequisite: passing `## Stage 3` in `evaluation-analysis-log.md` across `E0`–`E3` and all six property checks.
+Prerequisite: passing `## Stage 3` in `evaluation-analysis-log.md` across `E0`–`E4` and all seven property checks.
 Apply the verified evaluation module to the real forecasts and nowcasts using the exact definitions in [scoring-guide.md](scoring-guide.md).
 
 ## Steps

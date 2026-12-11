@@ -28,7 +28,7 @@ They export `outputs/nowcast_draws.csv` (`origin_date, reference_date, horizon, 
 ## Part 2: Probabilistic Evaluation (`evaluation-analysis-log.md`)
 
 1. **Stage 1–2 (Audit and Visual Criticism)**: Log the 12-origin evaluation archive and truth vintage in `evaluation-analysis-log.md`, then inspect trajectories on both `natural` and `log1p` scales before computing summary tables.
-2. **Stage 3 (Canonical Scoring Verification)**: Verify `SHA256SUMS`, pass Tier 1 `E0_unit_kernel` exact score identities, and commit blind scoring runs on `E1`–`E3` before opening `assets/fixtures/reference/tier2/`.
+2. **Stage 3 (Canonical Scoring Verification)**: Verify `SHA256SUMS`, pass Tier 1 `E0_unit_kernel` exact score identities, and commit blind scoring runs on `E1`–`E4` before opening `assets/fixtures/reference/tier2/`.
 3. **Stage 4 (Dual-Scale, Joint, and Relative Scoring)**: Report marginal `crps` or `wis` alongside joint `es` and `vs` on both `natural` and `log1p` scales (transforming predictions and observations before scoring, never taking `log(CRPS)`).
    Compute collective relative scores by averaging first over strictly matched targets and then dividing by the baseline mean score (Pohle et al. 2026), paired with discrete bias and Czado non-randomised PIT histograms.
 4. **Stage 5 (Honest Checklist Sign-Off)**: Complete the evaluation checklist honestly (`✅` for verified dual-scale, joint, vintage-aligned metrics; `🟡` for remaining caveats such as holiday-week sparsity) and record deployment recommendations.
