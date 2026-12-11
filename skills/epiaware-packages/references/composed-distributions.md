@@ -10,7 +10,6 @@ Use `ConvolvedDistributions.jl` for simple delay sums and `LoweredDistributions.
 
 ## Gotchas and Extension Triggers
 
-- Compositional event graphs live here rather than in any legacy `EpiAware.jl` monolith.
 - Optimisation and Mooncake AD extensions activate only after loading trigger packages (`using Optimization`, `using OptimizationOptimJL`, or `using Mooncake`).
 - Load `ComposedDistributions` alongside `DistributionsInference` when using parameter codecs for composed graphs.
 

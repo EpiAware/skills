@@ -8,7 +8,7 @@ license: MIT
 
 Use this skill only when the user opts into EpiAware Julia packages for implementation or an optional cross-check.
 Read only the 1 or 2 package reference cards matching the user's task.
-Never load all ten cards at once, and never rely on memorised legacy `EpiAware.jl` monolith APIs.
+Never load all ten cards at once, and never guess package APIs from memory.
 
 ## Package Routing Table
 

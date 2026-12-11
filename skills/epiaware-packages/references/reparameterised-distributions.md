@@ -10,7 +10,6 @@ Use `ModifiedDistributions.jl` for structural transforms and `CensoredDistributi
 
 ## Gotchas and Extension Triggers
 
-- Parameter conversion helpers live in this dedicated package rather than inside censoring or inference packages.
 - Root-finding and AD extensions activate only after loading trigger packages (`using Roots`, `using ForwardDiff`, `using Enzyme`, or `using Mooncake`).
 
 ## Live Lookup

@@ -10,7 +10,6 @@ Use `CensoredDistributions.jl` for epidemiological censoring and truncation and 
 
 ## Gotchas and Extension Triggers
 
-- Keep generic modifiers distinct from censoring and reparameterisation packages.
 - Integration with composed graphs, convolutions, and quadrature activates only after loading trigger packages (`using ComposedDistributions`, `using ConvolvedDistributions`, or `using QuadGK`).
 
 ## Live Lookup
