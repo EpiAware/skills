@@ -1,0 +1,82 @@
+{
+  "fixture_schema_version": "1.0",
+  "fixture_id": "E4_propriety",
+  "tolerances": {
+    "atol": 0.0001,
+    "rtol": 0.0001
+  },
+  "invariants": {
+    "univariate_propriety": "true_P strictly beats shifted, underdispersed, overdispersed, and point_median on crps_edf, crps_fair, and wis_q5 while tying corr_broken within 1e-10",
+    "multivariate_propriety": "true_P strictly beats all five competitors including corr_broken on es_edf, es_fair, and vs_p05",
+    "improper_mae_trap": "point_median beats true_P on mean_draw_mae (CRPS without spread) by > 15% and avoids mae_median penalty despite collapsing coverage_90_type7 to 0",
+    "improper_coverage_trap": "overdispersed beats true_P on coverage_90_type7 (> 0.96) despite severe sharpness penalty"
+  },
+  "models": {
+    "true_P": {
+      "crps_edf": 0.942564589947,
+      "crps_fair": 0.904944553914,
+      "wis_q5": 0.823583738095,
+      "es_edf": 1.7605137027,
+      "es_fair": 1.69116360864,
+      "vs_p05": 0.8336427302,
+      "mae_median": 1.35555952381,
+      "mean_draw_mae": 2.03354563492,
+      "coverage_90_type7": 0.916666666667
+    },
+    "shifted": {
+      "crps_edf": 1.33823522487,
+      "crps_fair": 1.30061518883,
+      "wis_q5": 1.19928683333,
+      "es_edf": 2.76103705042,
+      "es_fair": 2.69168695636,
+      "vs_p05": 3.38911580191,
+      "mae_median": 1.8608452381,
+      "mean_draw_mae": 2.42921626984,
+      "coverage_90_type7": 0.785714285714
+    },
+    "underdispersed": {
+      "crps_edf": 1.03097449735,
+      "crps_fair": 1.01780790914,
+      "wis_q5": 0.9605925,
+      "es_edf": 1.92453045985,
+      "es_fair": 1.90025877456,
+      "vs_p05": 1.46310465092,
+      "mae_median": 1.32268452381,
+      "mean_draw_mae": 1.41280555556,
+      "coverage_90_type7": 0.488095238095
+    },
+    "overdispersed": {
+      "crps_edf": 1.29166160053,
+      "crps_fair": 1.20889759168,
+      "wis_q5": 1.14757070238,
+      "es_edf": 2.41223269138,
+      "es_fair": 2.25966269897,
+      "vs_p05": 2.04152542271,
+      "mae_median": 1.50897619048,
+      "mean_draw_mae": 3.69181785714,
+      "coverage_90_type7": 1.0
+    },
+    "point_median": {
+      "crps_edf": 1.32547619048,
+      "crps_fair": 1.32547619048,
+      "wis_q5": 1.32547619048,
+      "es_edf": 2.4525247656,
+      "es_fair": 2.4525247656,
+      "vs_p05": 5.05614285714,
+      "mae_median": 1.32547619048,
+      "mean_draw_mae": 1.32547619048,
+      "coverage_90_type7": 0.0
+    },
+    "corr_broken": {
+      "crps_edf": 0.942564589947,
+      "crps_fair": 0.904944553914,
+      "wis_q5": 0.823583738095,
+      "es_edf": 1.82731775888,
+      "es_fair": 1.75219300502,
+      "vs_p05": 2.5059612496,
+      "mae_median": 1.35555952381,
+      "mean_draw_mae": 2.03354563492,
+      "coverage_90_type7": 0.916666666667
+    }
+  }
+}

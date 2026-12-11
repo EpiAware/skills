@@ -128,6 +128,7 @@
                 "E1_correlated_trajectories_and_scale",
                 "E2_relative_scores_and_missingness",
                 "E3_calibration_and_vintage_discipline",
+                "E4_propriety",
             ]
         )
         covered = Set(string(r["fixture"]) for r in results if r["kind"] == "positive")
