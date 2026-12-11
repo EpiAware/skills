@@ -91,7 +91,7 @@ function _skill_frontmatter_description(root::AbstractString, skill::AbstractStr
 end
 
 function _default_skill_category(skill::AbstractString)::String
-    if skill == "julia-workflow" || occursin("contributing", skill)
+    if skill in ("julia-workflow", "epiaware-packages") || occursin("contributing", skill)
         return "development"
     end
     return "research"
