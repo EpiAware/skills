@@ -165,6 +165,89 @@ results[[length(results) + 1]] <- list(
   detail = sprintf("calibrated CRPS=%.3f outer_PIT=%.3f; overconfident outer_PIT=%.3f; leaked=%d/64", cal$crps, cal$outer_pit, ovc$outer_pit, n_leaked)
 )
 
+# E4 strict propriety and improper-metric negative controls.
+e4_obs <- read.csv(file.path(base_dir, "data", "E4_observations.csv"), stringsAsFactors = FALSE)
+e4_fc <- read.csv(file.path(base_dir, "data", "E4_forecasts.csv"), stringsAsFactors = FALSE)
+e4_ref <- fromJSON(file.path(base_dir, "reference", "tier2", "E4_propriety.json"))
+e4_models <- c("true_P", "shifted", "underdispersed", "overdispersed", "point_median", "corr_broken")
+e4_scores <- list()
+e4_ok <- TRUE
+for (m in e4_models) {
+  sub_m <- e4_fc[e4_fc$model == m, ]
+  crps_v <- numeric(84)
+  wis_v <- numeric(84)
+  mae_v <- numeric(84)
+  cov90_v <- numeric(84)
+  es_v <- numeric(28)
+  vs_v <- numeric(28)
+  idx <- 0L
+  for (tid in 1:28) {
+    yo <- e4_obs[e4_obs$task_id == tid, ]
+    yo <- yo[order(yo$horizon), ]$observed
+    sm <- sub_m[sub_m$task_id == tid, ]
+    mat <- matrix(0, nrow = 3, ncol = 30)
+    mat[cbind(sm$horizon, sm$sample_id)] <- sm$prediction
+    for (h in 1:3) {
+      idx <- idx + 1L
+      xh <- mat[h, ]
+      yh <- yo[h]
+      crps_v[idx] <- crps_sample(yh, xh)
+      qh <- as.numeric(quantile(xh, probs = c(0.05, 0.25, 0.5, 0.75, 0.95), type = 7, names = FALSE))
+      wis_v[idx] <- wis_q5(yh, qh[1], qh[2], qh[3], qh[4], qh[5])
+      mae_v[idx] <- abs(qh[3] - yh)
+      cov90_v[idx] <- as.numeric(qh[1] <= yh && yh <= qh[5])
+    }
+    es_v[tid] <- es_sample(yo, mat)
+    vs_v[tid] <- vs_sample(yo, mat, p = 0.5)
+  }
+  sc <- list(
+    crps_edf = mean(crps_v),
+    wis_q5 = mean(wis_v),
+    es_edf = mean(es_v),
+    vs_p05 = mean(vs_v),
+    mae_median = mean(mae_v),
+    coverage_90_type7 = mean(cov90_v)
+  )
+  e4_scores[[m]] <- sc
+  rm <- e4_ref$models[[m]]
+  vs_match <- abs(sc$vs_p05 - rm$vs_p05) <= max(1e-4, 1e-4 * abs(rm$vs_p05)) ||
+    abs(2 * sc$vs_p05 - rm$vs_p05) <= max(1e-4, 1e-4 * abs(rm$vs_p05))
+  e4_ok <- e4_ok &&
+    abs(sc$crps_edf - rm$crps_edf) <= max(1e-4, 1e-4 * abs(rm$crps_edf)) &&
+    abs(sc$wis_q5 - rm$wis_q5) <= max(1e-4, 1e-4 * abs(rm$wis_q5)) &&
+    abs(sc$es_edf - rm$es_edf) <= max(1e-4, 1e-4 * abs(rm$es_edf)) &&
+    vs_match &&
+    abs(sc$mae_median - rm$mae_median) <= max(1e-4, 1e-4 * abs(rm$mae_median)) &&
+    abs(sc$coverage_90_type7 - rm$coverage_90_type7) <= 1e-4
+}
+tp4 <- e4_scores[["true_P"]]
+for (cn in c("shifted", "underdispersed", "overdispersed", "point_median")) {
+  sc <- e4_scores[[cn]]
+  e4_ok <- e4_ok && tp4$crps_edf < sc$crps_edf && tp4$wis_q5 < sc$wis_q5
+}
+for (cn in c("shifted", "underdispersed", "overdispersed", "point_median", "corr_broken")) {
+  sc <- e4_scores[[cn]]
+  e4_ok <- e4_ok && tp4$es_edf < sc$es_edf && tp4$vs_p05 < sc$vs_p05
+}
+results[[length(results) + 1]] <- list(
+  language = "r",
+  domain = "forecast-evaluation",
+  fixture = "E4_propriety",
+  kind = "positive",
+  passed = e4_ok,
+  detail = sprintf("true_P wins CRPS=%.3f WIS=%.3f ES=%.3f VS=%.3f", tp4$crps_edf, tp4$wis_q5, tp4$es_edf, 2 * tp4$vs_p05)
+)
+pm4 <- e4_scores[["point_median"]]
+ov4 <- e4_scores[["overdispersed"]]
+results[[length(results) + 1]] <- list(
+  language = "r",
+  domain = "forecast-evaluation",
+  fixture = "E4_propriety",
+  kind = "negative_control",
+  passed = pm4$mae_median < tp4$mae_median && ov4$coverage_90_type7 > tp4$coverage_90_type7,
+  detail = sprintf("improper MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)", pm4$mae_median, tp4$mae_median, ov4$coverage_90_type7, tp4$coverage_90_type7)
+)
+
 cat(toJSON(results, auto_unbox = TRUE))
 cat("\n")
 if (!all(vapply(results, function(r) isTRUE(r$passed), logical(1)))) quit(status = 1)

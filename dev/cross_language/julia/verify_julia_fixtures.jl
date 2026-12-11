@@ -6,7 +6,7 @@ using JSON: JSON
 using Optim: LBFGS, Optim, optimize
 using Printf: @sprintf
 using ScoringRules: crps, es, quantile_score, vs
-using Statistics: mean as stat_mean
+using Statistics: mean as stat_mean, quantile as stat_quantile
 
 function _read_csv_rows(path::AbstractString)
     lines = readlines(path)
@@ -631,6 +631,103 @@ function _verify_forecast_eval_fixtures(root::AbstractString)
             "kind" => "positive",
             "passed" => e3_ok,
             "detail" => @sprintf("calibrated CRPS=%.3f < overconfident=%.3f; leaked=%d/64 flagged", cal_crps, ovc_crps, leaked_count),
+        ),
+    )
+
+    # E4 strict propriety and improper-metric negative controls.
+    e4_obs_rows = _read_csv_rows(joinpath(base, "data", "E4_observations.csv"))
+    e4_fc_rows = _read_csv_rows(joinpath(base, "data", "E4_forecasts.csv"))
+    e4_ref = JSON.parse(read(joinpath(base, "reference", "tier2", "E4_propriety.json"), String))
+    e4_obs = Dict{Int, Vector{Float64}}()
+    for r in e4_obs_rows
+        tid = parse(Int, r["task_id"])
+        h = parse(Int, r["horizon"])
+        v = get!(e4_obs, tid, zeros(Float64, 3))
+        v[h] = parse(Float64, r["observed"])
+    end
+    e4_fc = Dict{Tuple{String, Int}, Matrix{Float64}}()
+    for r in e4_fc_rows
+        key = (r["model"], parse(Int, r["task_id"]))
+        mat = get!(e4_fc, key, zeros(Float64, 3, 30))
+        mat[parse(Int, r["horizon"]), parse(Int, r["sample_id"])] = parse(Float64, r["prediction"])
+    end
+    e4_models = ("true_P", "shifted", "underdispersed", "overdispersed", "point_median", "corr_broken")
+    e4_scores = Dict{String, NamedTuple}()
+    e4_ok = true
+    for m in e4_models
+        crps_v = Float64[]
+        wis_v = Float64[]
+        es_v = Float64[]
+        vs_v = Float64[]
+        mae_v = Float64[]
+        cov90_v = Float64[]
+        for tid in 1:28
+            X = e4_fc[(m, tid)]
+            y = e4_obs[tid]
+            for h in 1:3
+                xh = vec(X[h, :])
+                yh = y[h]
+                push!(crps_v, crps(xh, yh))
+                qh = Float64[stat_quantile(xh, p) for p in _E2_WIS_QUANTILES]
+                push!(wis_v, 2.0 * quantile_score(_E2_WIS_QUANTILES, qh, yh))
+                push!(mae_v, abs(qh[3] - yh))
+                push!(cov90_v, (qh[1] <= yh <= qh[5]) ? 1.0 : 0.0)
+            end
+            push!(es_v, es(X, y))
+            push!(vs_v, vs(X, y; p = 0.5))
+        end
+        sc = (
+            crps_edf = stat_mean(crps_v),
+            wis_q5 = stat_mean(wis_v),
+            es_edf = stat_mean(es_v),
+            vs_p05 = stat_mean(vs_v),
+            mae_median = stat_mean(mae_v),
+            coverage_90_type7 = stat_mean(cov90_v),
+        )
+        e4_scores[m] = sc
+        rm = e4_ref["models"][m]
+        e4_ok = e4_ok &&
+            isapprox(sc.crps_edf, Float64(rm["crps_edf"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.wis_q5, Float64(rm["wis_q5"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.es_edf, Float64(rm["es_edf"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.vs_p05, Float64(rm["vs_p05"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.mae_median, Float64(rm["mae_median"]); rtol = 1.0e-4, atol = 1.0e-4) &&
+            isapprox(sc.coverage_90_type7, Float64(rm["coverage_90_type7"]); rtol = 1.0e-4, atol = 1.0e-4)
+    end
+    tp4 = e4_scores["true_P"]
+    for c in ("shifted", "underdispersed", "overdispersed", "point_median")
+        sc = e4_scores[c]
+        e4_ok = e4_ok && tp4.crps_edf < sc.crps_edf && tp4.wis_q5 < sc.wis_q5
+    end
+    for c in ("shifted", "underdispersed", "overdispersed", "point_median", "corr_broken")
+        sc = e4_scores[c]
+        e4_ok = e4_ok && tp4.es_edf < sc.es_edf && tp4.vs_p05 < sc.vs_p05
+    end
+    push!(
+        out,
+        Dict(
+            "language" => "julia",
+            "domain" => "forecast-evaluation",
+            "fixture" => "E4_propriety",
+            "kind" => "positive",
+            "passed" => e4_ok,
+            "detail" => @sprintf("true_P wins CRPS=%.3f WIS=%.3f ES=%.3f VS=%.3f", tp4.crps_edf, tp4.wis_q5, tp4.es_edf, tp4.vs_p05),
+        ),
+    )
+    pm4 = e4_scores["point_median"]
+    ov4 = e4_scores["overdispersed"]
+    push!(
+        out,
+        Dict(
+            "language" => "julia",
+            "domain" => "forecast-evaluation",
+            "fixture" => "E4_propriety",
+            "kind" => "negative_control",
+            "passed" => pm4.mae_median < tp4.mae_median && ov4.coverage_90_type7 > tp4.coverage_90_type7,
+            "detail" => @sprintf(
+                "improper MAE favours point_median (%.3f < %.3f); coverage_90 favours overdispersed (%.3f > %.3f)",
+                pm4.mae_median, tp4.mae_median, ov4.coverage_90_type7, tp4.coverage_90_type7
+            ),
         ),
     )
 
