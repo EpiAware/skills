@@ -76,6 +76,7 @@
             idx = joinpath(out_dir, "demo-skill", "index.md")
             @test isfile(idx)
             txt = read(idx, String)
+            @test !occursin("\n---\n", txt)
             @test !occursin("\nname: demo-skill\n", txt)
             @test occursin(
                 "EditURL = \"https://github.com/EpiAware/skills/blob/main/skills/demo-skill/SKILL.md\"",

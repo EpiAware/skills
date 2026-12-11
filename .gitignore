@@ -55,3 +55,6 @@ tune.json
 worktree-*
 worktrees/
 # managed:end
+
+# Build-time rendered skill documentation pages (keep docs/src/skills/index.md tracked).
+docs/src/skills/*/

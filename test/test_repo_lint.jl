@@ -117,6 +117,7 @@ end
                 endswith(f, ".md") || continue
                 rel = replace(relpath(joinpath(dir, f), docs_src), '\\' => '/')
                 rel in generated && continue
+                startswith(rel, "skills/") && rel != "skills/index.md" && continue
                 checked += 1
                 EpiAwarePackageTools.test_readme_prose(joinpath(dir, f))
             end
@@ -376,6 +377,7 @@ end
             fpath = joinpath(dir, fname)
             rel = replace(relpath(fpath, docs_src), '\\' => '/')
             rel in generated_docs && continue
+            startswith(rel, "skills/") && rel != "skills/index.md" && continue
             checked[] += 1
             @test !occursin(r"\bDIC\b", read(fpath, String))
         end
@@ -441,18 +443,46 @@ end
     end
 end
 
-@testitem "Docs Diataxis layout and single-catalogue skills docs" tags = [:lint] begin
+@testitem "Docs Diataxis layout and rendered skills catalogue" tags = [:lint] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
-    using EpiAwareSkills: EpiAwareSkills
+    using EpiAwareSkills: EpiAwareSkills, render_skill_docs
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
 
     @testset "EpiAwarePackageTools docs layout" begin
-        EpiAwarePackageTools.test_docs_layout(root)
+        mktempdir() do tmp
+            cp(joinpath(root, "Project.toml"), joinpath(tmp, "Project.toml"))
+            cp(joinpath(root, "skills"), joinpath(tmp, "skills"))
+            docs_dst = joinpath(tmp, "docs")
+            mkpath(docs_dst)
+            for name in readdir(joinpath(root, "docs"))
+                name in ("build", "node_modules", "package-lock.json", "Manifest.toml") && continue
+                src_p = joinpath(root, "docs", name)
+                dst_p = joinpath(docs_dst, name)
+                if name == "src"
+                    mkpath(dst_p)
+                    for sub in readdir(src_p)
+                        sub_src = joinpath(src_p, sub)
+                        sub_dst = joinpath(dst_p, sub)
+                        if sub == "skills"
+                            mkpath(sub_dst)
+                            cp(joinpath(sub_src, "index.md"), joinpath(sub_dst, "index.md"))
+                        else
+                            cp(sub_src, sub_dst)
+                        end
+                    end
+                else
+                    cp(src_p, dst_p)
+                end
+            end
+            rendered = render_skill_docs(tmp)
+            @test !isempty(rendered)
+            EpiAwarePackageTools.test_docs_layout(tmp)
+        end
     end
 
-    @testset "Skills catalogue links every shipped SKILL.md" begin
+    @testset "Skills catalogue links every shipped skill page" begin
         installed = sort!(
             String[
                 d for d in readdir(joinpath(root, "skills")) if
@@ -461,7 +491,7 @@ end
         )
         catalogue = read(joinpath(root, "docs", "src", "skills", "index.md"), String)
         for skill in installed
-            @test occursin("skills/$skill/SKILL.md", catalogue)
+            @test occursin("($skill/index.md)", catalogue)
         end
     end
 end
