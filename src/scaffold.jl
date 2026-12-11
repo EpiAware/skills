@@ -9,52 +9,6 @@ const _DEFAULT_BUNDLE_DESC =
 const _DEFAULT_AUTHOR_NAME = "EpiAware"
 const _DEFAULT_AUTHOR_URL = "https://epiaware.org"
 
-function _write_json_value(io::IO, val, level::Int)
-    if val isa AbstractVector{<:Pair}
-        if isempty(val)
-            print(io, "{}")
-            return nothing
-        end
-        println(io, "{")
-        pad = repeat("  ", level + 1)
-        for (idx, (k, v)) in enumerate(val)
-            print(io, pad, JSON.json(string(k)), ": ")
-            _write_json_value(io, v, level + 1)
-            println(io, idx < length(val) ? "," : "")
-        end
-        print(io, repeat("  ", level), "}")
-    elseif val isa AbstractVector
-        if isempty(val)
-            print(io, "[]")
-            return nothing
-        end
-        println(io, "[")
-        pad = repeat("  ", level + 1)
-        for (idx, item) in enumerate(val)
-            print(io, pad)
-            _write_json_value(io, item, level + 1)
-            println(io, idx < length(val) ? "," : "")
-        end
-        print(io, repeat("  ", level), "]")
-    elseif val isa AbstractString
-        print(io, JSON.json(String(val)))
-    elseif val isa Bool
-        print(io, val ? "true" : "false")
-    elseif val === nothing
-        print(io, "null")
-    else
-        print(io, JSON.json(val))
-    end
-    return nothing
-end
-
-function _render_ordered_json(obj::Vector{Pair{String, Any}})::String
-    io = IOBuffer()
-    _write_json_value(io, obj, 0)
-    println(io)
-    return String(take!(io))
-end
-
 function _discover_valid_skills(root::AbstractString)::Vector{String}
     skills_dir = joinpath(root, "skills")
     isdir(skills_dir) || return String[]
@@ -97,12 +51,12 @@ function _default_skill_category(skill::AbstractString)::String
     return "research"
 end
 
-function _author_pairs(existing_entry)::Vector{Pair{String, Any}}
+function _author_object(existing_entry)::JSON.Object{String, Any}
     author = existing_entry isa AbstractDict ? get(existing_entry, "author", nothing) : nothing
-    return Pair{String, Any}[
+    return JSON.Object{String, Any}(
         "name" => _string_field(author, "name", _DEFAULT_AUTHOR_NAME),
         "url" => _string_field(author, "url", _DEFAULT_AUTHOR_URL),
-    ]
+    )
 end
 
 function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{String}}
@@ -135,28 +89,28 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
     proj_ver = isfile(proj_path) ? _read_project_version(proj_path) : nothing
     version = proj_ver !== nothing ? proj_ver : _string_field(existing, "version", "0.1.0")
     owner_raw = existing isa AbstractDict ? get(existing, "owner", nothing) : nothing
-    owner = Pair{String, Any}[
+    owner = JSON.Object{String, Any}(
         "name" => _string_field(owner_raw, "name", _DEFAULT_MP_OWNER_NAME),
         "email" => _string_field(owner_raw, "email", _DEFAULT_MP_OWNER_EMAIL),
-    ]
+    )
 
     bundle_existing = get(existing_plugins, _DEFAULT_MP_NAME, nothing)
     bundle_skills = String["./skills/$s" for s in skills]
-    plugins_out = Vector{Vector{Pair{String, Any}}}()
+    plugins_out = JSON.Object{String, Any}[]
     push!(
         plugins_out,
-        Pair{String, Any}[
+        JSON.Object{String, Any}(
             "name" => _DEFAULT_MP_NAME,
             "version" => version,
             "description" => _string_field(
                 bundle_existing, "description", _DEFAULT_BUNDLE_DESC
             ),
-            "author" => _author_pairs(bundle_existing),
+            "author" => _author_object(bundle_existing),
             "source" => "./",
             "strict" => false,
             "skills" => bundle_skills,
             "category" => _string_field(bundle_existing, "category", "research"),
-        ],
+        ),
     )
 
     for skill in skills
@@ -169,28 +123,28 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
         )
         push!(
             plugins_out,
-            Pair{String, Any}[
+            JSON.Object{String, Any}(
                 "name" => skill,
                 "version" => version,
                 "description" => desc,
-                "author" => _author_pairs(entry_existing),
+                "author" => _author_object(entry_existing),
                 "source" => "./",
                 "strict" => false,
                 "skills" => String["./skills/$skill"],
                 "category" => cat,
-            ],
+            ),
         )
     end
 
-    root_obj = Pair{String, Any}[
+    root_obj = JSON.Object{String, Any}(
         "\$schema" => _string_field(existing, "\$schema", _DEFAULT_MP_SCHEMA),
         "name" => _string_field(existing, "name", _DEFAULT_MP_NAME),
         "version" => version,
         "description" => _string_field(existing, "description", _DEFAULT_MP_DESC),
         "owner" => owner,
         "plugins" => plugins_out,
-    ]
-    return _render_ordered_json(root_obj), skills
+    )
+    return JSON.json(root_obj; pretty = 2) * "\n", skills
 end
 
 """
