@@ -50,6 +50,6 @@
   },
   "fixture_id": "C4_outbreak_trunc_partial",
   "fixture_schema_version": "1.0",
-  "likelihood_convention": "Forward DIC + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
+  "likelihood_convention": "Forward double interval censoring + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
   "tier": 1
 }
