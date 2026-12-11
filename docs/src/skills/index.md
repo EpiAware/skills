@@ -17,7 +17,7 @@ Every modelling skill is neutral across programming languages, packages, and inf
 | [`rt-estimation`](rt-estimation/index.md) | Estimate time-varying reproduction numbers with delay and truncation adjustment | Gostic et al. (2020) | `R1`–`R4` |
 | [`nowcasting`](nowcasting/index.md) | Correct right-truncated reporting triangles and reporting-delay shifts | Reporting-triangle methods | `N1`–`N3` |
 | [`epidemic-forecasting`](epidemic-forecasting/index.md) | Generate calibrated multi-horizon probabilistic forecast trajectories | Funk et al. (2019), Abbott et al. (2020), Cramer et al. (2022) | `F1`–`F3` |
-| [`forecast-evaluation`](forecast-evaluation/index.md) | Visualise and score probabilistic forecasts and nowcasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E3` |
+| [`forecast-evaluation`](forecast-evaluation/index.md) | Visualise and score probabilistic forecasts and nowcasts | Pohle et al. (2026), Lerch et al. (2017) | `E0`–`E4` |
 | [`severity-estimation`](severity-estimation/index.md) | Estimate delay-adjusted case, hospitalisation, and infection fatality ratios from aggregate or linelist data | Garske et al. (2009), Ghani et al. (2005) | `S1`–`S3` |
 
 ## Optional Julia and EpiAware Tooling Skills

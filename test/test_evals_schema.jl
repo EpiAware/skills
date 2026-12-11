@@ -236,7 +236,7 @@
         @test !isempty(canonical_files)
 
         excluded_ids = Set(string.(tasks_doc["excluded_canonical_fixture_ids"]))
-        for must_exclude in ("C1", "C4", "R1", "R2", "N1", "N3", "E0", "E3")
+        for must_exclude in ("C1", "C4", "R1", "R2", "N1", "N3", "E0", "E3", "E4")
             @test must_exclude in excluded_ids
         end
 
