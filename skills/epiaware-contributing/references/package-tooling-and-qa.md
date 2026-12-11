@@ -46,6 +46,24 @@ Follow these package conventions checked automatically by `test/package/quality.
 - Keep the managed `JuliaTestItems.toml` at the root so discovery stays inside `test/**` and nested `worktrees/` never shadow `@testsnippet`s.
 - Configure Aqua, `ExplicitImports`, JET, and README checks in `test/package/qa_config.jl`, never by editing managed `test/package/quality.jl`.
 - Keep all `using` and `import` statements explicit (`using Pkg: sym`) and centralised in `src/<Pkg>.jl` so `ExplicitImports` and import-centralisation checks pass.
-- Use `DocStringExtensions` templates with `# Arguments` and runnable `# Examples` blocks verified by doctests.
+- Use `DocStringExtensions` templates with `# Arguments` and runnable `jldoctest` `# Examples` blocks verified by doctests.
 - Configure tutorials, page layout, and linkcheck settings in package-owned `docs/docs_config.jl`.
 - Keep the thin managed `docs/make.jl` calling `EpiAwarePackageTools.DocsBuild.build_docs` over Documenter and `DocumenterVitepress` so `docs/pages.jl` stays in sync.
+
+## 5. Code Review and Minimalism Criteria
+
+Apply the same bar during self-review and automated pull request review.
+
+- Reuse existing ecosystem packages rather than re-implementing utilities locally.
+- Accept duck-typed distribution inputs where concrete type bounds are unnecessary.
+- Keep helpers concise and non-duplicated across modules and extensions.
+- Route differentiable edge cases through `EpiAwareADTools.jl` instead of local workarounds.
+- Leave bare issue references out of source code docstrings and user-facing `docs/` pages.
+
+## 6. Ecosystem Compatibility and Releases
+
+Keep package manifests valid for General registry releases across Julia `1.12`.
+
+- Omit `[sources]` blocks from root `Project.toml` files so `registrability` checks stay green.
+- Verify lower dependency bounds locally and in `downgrade-compat` CI before tagging a release.
+- Target Julia `1.12` as the ecosystem standard runtime and CI baseline.

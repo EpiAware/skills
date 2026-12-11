@@ -32,3 +32,12 @@ All `EpiAware` packages follow [ColPrac](https://github.com/SciML/ColPrac) for c
 2. Check repository-local `AGENTS.md`, `CLAUDE.md`, and `test/package/qa_config.jl` before changing public APIs or managed files.
 3. For Julia toolchain setup (`juliaup`, `--project=.`) or an optional warm `AgentREPL.jl` MCP session, use the `julia-workflow` skill if installed, or read [julia-workflow](https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md).
 4. Iterate hot with `eval` and `revise` in a warm REPL when configured, then run `task format` and a cold `julia --project=. -e 'using Pkg; Pkg.test()'` (plus `task test-ad` for numerical packages) before pushing or opening a PR.
+
+## 4. Pull Request and Review Hygiene
+
+Keep pull requests focused, easy to scan, and safe across stacked dependencies.
+
+- Format PR descriptions with progressive disclosure using a short summary above the fold and `<details>` blocks below for file lists and verification logs.
+- Stack dependent PRs against their upstream PR branch with `--base`, and state the `git rebase --onto origin/main <old-base-tip>` command in the PR body in case the base squash-merges.
+- Resolve review threads only after committing and verifying the fix on the branch.
+- Never file issues or pull requests on external third-party repositories when an issue can be handled or documented inside `EpiAware`.
