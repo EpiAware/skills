@@ -15,13 +15,13 @@ module TransmissionPairsFixtures
 
 using CensoredDistributions: double_interval_censored
 using Distributions: Gamma, Normal, Uniform, cdf, fit_mle, pdf
-using Optim: NelderMead, Optim, optimize
+using Optim: NelderMead, Optim
 using Printf: @printf
 using Random: AbstractRNG, MersenneTwister
 using Statistics: mean, std
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, delta_se, mle_cov, save_json
+using ..FixtureUtils: censored_pmf, delta_se, mle_cov, optimize_checked, save_json
 
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
@@ -147,7 +147,7 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     ll_p1(mu, sigma) = _normal_dic_ll(agg, mu, sigma)
 
     nll(x) = -ll_p1(x[1], exp(x[2]))
-    res = optimize(
+    res = optimize_checked(
         nll,
         [mean(ks), log(std(ks))],
         NelderMead(),
@@ -174,7 +174,7 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     agg_pos = _count_map(pos_ks)
     nll_pos(x) = -_normal_dic_ll(agg_pos, x[1], exp(x[2]))
     x_pos = Optim.minimizer(
-        optimize(
+        optimize_checked(
             nll_pos,
             [mean(pos_ks), log(std(pos_ks))],
             NelderMead(),
@@ -186,7 +186,7 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     agg_rev = _count_map(rev_ks)
     nll_rev(x) = -_normal_dic_ll(agg_rev, x[1], exp(x[2]))
     x_rev = Optim.minimizer(
-        optimize(
+        optimize_checked(
             nll_rev,
             [mean(rev_ks), log(std(rev_ks))],
             NelderMead(),
@@ -364,7 +364,7 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     end
 
     nll_mix(x) = -_ll_mixture(infectees, exp(x[1]), exp(x[2]))
-    res_mix = optimize(
+    res_mix = optimize_checked(
         nll_mix,
         [log(3.5), log(1.3)],
         NelderMead(),
@@ -383,7 +383,7 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     hc_items = filter(it -> it.is_high_conf, infectees)
     nll_hc(x) = -_ll_mixture(hc_items, exp(x[1]), exp(x[2]))
     x_hc = Optim.minimizer(
-        optimize(
+        optimize_checked(
             nll_hc,
             [log(3.5), log(1.3)],
             NelderMead(),
@@ -410,7 +410,7 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
         push!(earliest_items, (delays = [d_early], weights = [1.0], is_high_conf = it.is_high_conf))
     end
     x_near = Optim.minimizer(
-        optimize(
+        optimize_checked(
             x -> -_ll_mixture(nearest_items, exp(x[1]), exp(x[2])),
             [log(3.0), log(1.2)],
             NelderMead(),
@@ -421,7 +421,7 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     sd_near = sqrt(exp(x_near[1])) * exp(x_near[2])
 
     x_early = Optim.minimizer(
-        optimize(
+        optimize_checked(
             x -> -_ll_mixture(earliest_items, exp(x[1]), exp(x[2])),
             [log(4.0), log(1.5)],
             NelderMead(),
@@ -578,7 +578,7 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
     ll_joint(ag, tg, ai, ti) = _ll_ip(ai, ti) + _ll_si(ag, tg, ai, ti)
     nll_joint(x) = -ll_joint(exp(x[1]), exp(x[2]), exp(x[3]), exp(x[4]))
 
-    res_j = optimize(
+    res_j = optimize_checked(
         nll_joint,
         [log(5.5), log(0.9), log(3.8), log(1.3)],
         NelderMead(),
@@ -600,7 +600,7 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
     # Negative control: naive SI substitution (fits double-interval-censored Normal to SI directly as GI)
     nll_si_naive(x) = -_normal_dic_ll(agg_si, x[1], exp(x[2]))
     x_naive = Optim.minimizer(
-        optimize(
+        optimize_checked(
             nll_si_naive,
             [mean(si_ks), log(std(si_ks))],
             NelderMead(),

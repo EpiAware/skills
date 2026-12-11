@@ -16,14 +16,14 @@ module GrowthRateEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils:
-    censored_pmf, mle_cov, nb2, renewal_forward, save_json, write_csv
+    censored_pmf, mle_cov, nb2, optimize_checked, renewal_forward, save_json, write_csv
 using ADTypes: AutoForwardDiff
 using ComposableRecurrences: Convolution, Recurrence, growth_gain
 using Dates: Date, Day
 using Distributions: Gamma, Poisson, logpdf
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Symmetric, diag, dot, logdet
-using Optim: LBFGS, Newton, Optim, optimize
+using Optim: LBFGS, Newton, Optim
 using Printf: @sprintf
 using Random: AbstractRNG, MersenneTwister
 using Statistics: mean, std
@@ -66,14 +66,13 @@ function _laplace(
         iterations::Int,
         g_tol::Float64,
     )
-    res = optimize(
+    res = optimize_checked(
         nlp,
         copy(theta0),
         method,
         Optim.Options(; iterations = iterations, g_tol = g_tol);
         autodiff = AutoForwardDiff(),
     )
-    Optim.converged(res) || error("Laplace MAP optimisation failed to converge: $res")
     theta = Optim.minimizer(res)
     cov = mle_cov(nlp, theta)
     ldet_h = -logdet(Symmetric(cov))

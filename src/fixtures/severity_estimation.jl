@@ -7,11 +7,11 @@ canonical static fixtures (`S1`–`S3`).
 module SeverityEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, delta_se, mle_cov, save_json
+using ..FixtureUtils: censored_pmf, delta_se, mle_cov, optimize_checked, save_json
 using ADTypes: AutoFiniteDiff
 using ComposableRecurrences: Convolution
 using Distributions: Bernoulli, Categorical, Gamma, Poisson, ccdf, logpdf, mean, std
-using Optim: LBFGS, Optim, optimize
+using Optim: LBFGS, Optim
 using Printf: @sprintf
 using Random: AbstractRNG, MersenneTwister
 
@@ -281,7 +281,7 @@ function _generate_s2(
         rows, sigmoid(par[1]), exp(par[2]), exp(par[3]), exp(par[4]), exp(par[5])
     )
     init = [log(0.15 / 0.85), log(3.5), log(2.0), log(4.5), log(3.5)]
-    res = optimize(nll, init, LBFGS(); autodiff = AutoFiniteDiff())
+    res = optimize_checked(nll, init, LBFGS(); autodiff = AutoFiniteDiff())
     opt = Optim.minimizer(res)
     p_hat = sigmoid(opt[1])
     cov_mat = mle_cov(nll, opt, AutoFiniteDiff())

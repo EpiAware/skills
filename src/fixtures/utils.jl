@@ -16,6 +16,7 @@ using FiniteDiff:
 using ForwardDiff: ForwardDiff
 using JSON: JSON
 using LinearAlgebra: Symmetric, dot
+using Optim: Optim
 
 """
     censored_pmf(d, max_lag::Int; lag_start::Int = 0)
@@ -98,6 +99,19 @@ function renewal_forward(
         R, seed_history, gi, w; completeness = completeness, dow = dow
     )
     return (I_t = fwd.I_t, mu_t = fwd.mu_t, seed_history = seed_history, r0 = r0)
+end
+
+"""
+    optimize_checked(args...; kwargs...)
+
+Call `Optim.optimize(args...; kwargs...)` and throw an error if
+`!Optim.converged(res)` so silent unconverged iterates cannot enter committed
+fixtures.
+"""
+function optimize_checked(args...; kwargs...)
+    res = Optim.optimize(args...; kwargs...)
+    Optim.converged(res) || error("Optim.optimize failed to converge:\n$res")
+    return res
 end
 
 """

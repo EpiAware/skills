@@ -13,13 +13,13 @@ using Dates: Date, Day, dayname
 using Distributions: Gamma, NegativeBinomial, Poisson, logpdf,
     quantile, rate, shape
 using ForwardDiff: ForwardDiff
-using Optim: Optim, Brent, LBFGS, optimize
+using Optim: Optim, Brent, LBFGS
 using Random: AbstractRNG, MersenneTwister
 using ScoringRules: crps, es, quantile_score, vs
 using Statistics: mean
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, nb2, save_json, write_csv
+using ..FixtureUtils: censored_pmf, nb2, optimize_checked, save_json, write_csv
 
 const _EPOCH_DATE = Date(2024, 1, 1)
 
@@ -276,7 +276,7 @@ function _fit_chain_ladder_nb(
     end
 
     function fit_phi(pts)::Float64
-        res = optimize(
+        res = optimize_checked(
             lp -> begin
                 phi = exp(lp)
                 val = 0.01 * (lp - 2.0)^2
@@ -421,10 +421,10 @@ end
 function _lbfgs_forward_map(
         neg_log_post,
         x0::AbstractVector{<:Real};
-        iterations::Int = 250,
-        g_tol::Real = 1.0e-4,
+        iterations::Int = 1500,
+        g_tol::Real = 1.0e-7,
     )::Vector{Float64}
-    res = optimize(
+    res = optimize_checked(
         neg_log_post,
         Float64.(x0),
         LBFGS(),

@@ -32,14 +32,14 @@ using Distributions:
     shape
 using ForwardDiff: ForwardDiff
 using JSON: JSON
-using Optim: Optim, NelderMead, optimize
+using Optim: Optim, NelderMead
 using Printf: @sprintf
 using Random: MersenneTwister
 using SHA: sha256
 using Statistics: mean, quantile, std
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: delta_se, mle_cov, save_json, write_csv
+using ..FixtureUtils: delta_se, mle_cov, optimize_checked, save_json, write_csv
 
 const FIXTURE_IDS = (
     "C1_dic_daily_short",
@@ -70,7 +70,7 @@ function _fit_nm(
         maxiter::Int = 2500,
         tol::Float64 = 1.0e-12,
     )::Tuple{Vector{Float64}, Float64}
-    res = optimize(
+    res = optimize_checked(
         f,
         Float64.(x0),
         NelderMead(),
