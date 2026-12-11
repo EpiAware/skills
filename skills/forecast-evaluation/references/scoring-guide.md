@@ -44,7 +44,7 @@ All scoring rules below follow the lower-is-better (negative orientation) conven
 
 ## Relative Scores and Forecaster's Dilemma
 
-- **Average first, then normalise** (Pohle, Resin, Lerch & Bracher 2026, `arXiv:2612.07524`):
+- **Average first, then normalise** ([Pohle, Resin, Lerch & Bracher 2026](https://arxiv.org/abs/2612.07524)):
   $\text{rS}(m, b) = \bar{S}(m) / \bar{S}(b)$ over strictly matched targets $\mathcal{T}_m \cap \mathcal{T}_b$.
 - Never take arithmetic or geometric means of pointwise ratios $S(m_i, y_i) / S(b_i, y_i)$: arithmetic means favour the baseline and induce hedging, and geometric means worsen incentive distortion and break at zero scores.
 - Hub pairwise-tournament relative skill (geometric mean, across comparator models, of ratios of mean scores on overlapping sets) also averages first and is valid.

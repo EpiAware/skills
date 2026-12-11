@@ -39,3 +39,4 @@ flowchart TD
   For backward-only data observed without conditioning on primary time, the backward density scales as $b(\tau) \propto f(\tau) e^{-r\tau}$ under growth rate $r$.
   Applying both forward right truncation and backward dynamical weighting $e^{-r x}$ over-adjusts and severely overestimates the mean delay (`+40%` on `C4`).
 - **Continuous-time models**: If your application records exact continuous times ($w_P, w_S \to 0$), reduce the doubly interval-censored likelihood to continuous density, survival, or right-truncated density without binning.
+- **Linked epidemiological delays**: When incubation, latent, generation, and serial intervals arise from a shared infection process, see `transmission-pairs` (`pair-methodology.md`) and [Jamieson et al. (2026)](https://doi.org/10.64898/2026.09.21.26363521) for an optional joint event-time approach rather than independent deconvolution.
