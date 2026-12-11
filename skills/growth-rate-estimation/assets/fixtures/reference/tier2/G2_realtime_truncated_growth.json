@@ -15,9 +15,9 @@
   },
   "reference_estimators": {
     "completeness_adjusted_nb2_rw2_smoother": {
-      "full_series_mean_r": 0.0796,
+      "full_series_mean_r": 0.0792,
       "method": "completeness_adjusted_nb2_rw2_smoother",
-      "recent_10d_mean_r": 0.0808
+      "recent_10d_mean_r": 0.0797
     },
     "completeness_adjusted_renewal_nb2": {
       "full_series_mean_r": 0.0793,

@@ -23,7 +23,7 @@ using Dates: Date, Day
 using Distributions: Gamma, Poisson, logpdf
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: Symmetric, diag, dot, logdet
-using Optim: LBFGS, Optim, optimize
+using Optim: LBFGS, Newton, Optim, optimize
 using Printf: @sprintf
 using Random: AbstractRNG, MersenneTwister
 using Statistics: mean, std
@@ -56,6 +56,28 @@ function _rw1_renewal_precision(T::Int, sigma_R::Float64)::Matrix{Float64}
     P[1, 1] += 1.0 / (0.6^2)
     P[T + 1, T + 1] += 1.0 / (2.0^2)
     return P
+end
+
+function _laplace(
+        nlp,
+        theta0::AbstractVector{<:Real},
+        ldet_p::Real;
+        method,
+        iterations::Int,
+        g_tol::Float64,
+    )
+    res = optimize(
+        nlp,
+        copy(theta0),
+        method,
+        Optim.Options(; iterations = iterations, g_tol = g_tol);
+        autodiff = AutoForwardDiff(),
+    )
+    theta = Optim.minimizer(res)
+    cov = mle_cov(nlp, theta)
+    ldet_h = -logdet(Symmetric(cov))
+    lml = -Optim.minimum(res) + 0.5 * ldet_p - 0.5 * ldet_h
+    return (; theta, cov, lml)
 end
 
 function _fit_renewal_nb(
@@ -94,27 +116,24 @@ function _fit_renewal_nb(
                 return -(ll - S(0.5) * dot(diff, P * diff))
             end
 
-            res = optimize(
+            lap = _laplace(
                 neg_log_post,
-                copy(mu_prior),
-                LBFGS(),
-                Optim.Options(; iterations = 300, g_tol = 1.0e-6);
-                autodiff = AutoForwardDiff(),
+                mu_prior,
+                ldet_p;
+                method = LBFGS(),
+                iterations = 1000,
+                g_tol = 1.0e-8,
             )
-            theta = Optim.minimizer(res)
-            cov = mle_cov(neg_log_post, theta)
-            ldet_h = -logdet(Symmetric(cov))
-            lml = -Optim.minimum(res) + 0.5 * ldet_p - 0.5 * ldet_h
 
-            if lml > best_lml
-                best_lml = lml
+            if lap.lml > best_lml
+                best_lml = lap.lml
                 J_r = ForwardDiff.jacobian(
-                    th -> _renewal_growth_rates(th, gi, w, completeness), theta
+                    th -> _renewal_growth_rates(th, gi, w, completeness), lap.theta
                 )
-                cov_r = J_r * cov * J_r'
-                best_r_hat = _renewal_growth_rates(theta, gi, w, completeness)
+                cov_r = J_r * lap.cov * J_r'
+                best_r_hat = _renewal_growth_rates(lap.theta, gi, w, completeness)
                 best_r_sd = sqrt.(max.(diag(cov_r), 1.0e-12))
-                best_R_hat = exp.(clamp.(theta[1:T], -3.0, 3.0))
+                best_R_hat = exp.(clamp.(lap.theta[1:T], -3.0, 3.0))
                 best_sigma = sigma_R
                 best_phi = phi
             end
@@ -189,22 +208,19 @@ function _fit_rw2_smoother(
                 return -(ll - S(0.5) * dot(eta, P * eta))
             end
 
-            res = optimize(
+            lap = _laplace(
                 neg_log_post,
-                copy(eta0),
-                LBFGS(),
-                Optim.Options(; iterations = 300, g_tol = 1.0e-7);
-                autodiff = AutoForwardDiff(),
+                eta0,
+                ldet_p;
+                method = Newton(),
+                iterations = 100,
+                g_tol = 1.0e-9,
             )
-            eta = Optim.minimizer(res)
-            cov = mle_cov(neg_log_post, eta)
-            ldet_h = -logdet(Symmetric(cov))
-            lml = -Optim.minimum(res) + 0.5 * ldet_p - 0.5 * ldet_h
 
-            if lml > best_lml
-                best_lml = lml
-                best_eta = copy(eta)
-                best_cov = cov
+            if lap.lml > best_lml
+                best_lml = lap.lml
+                best_eta = copy(lap.theta)
+                best_cov = lap.cov
                 best_sigma = sigma_r
                 best_phi = phi
             end
