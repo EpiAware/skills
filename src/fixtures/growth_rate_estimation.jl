@@ -73,6 +73,7 @@ function _laplace(
         Optim.Options(; iterations = iterations, g_tol = g_tol);
         autodiff = AutoForwardDiff(),
     )
+    Optim.converged(res) || error("Laplace MAP optimisation failed to converge: $res")
     theta = Optim.minimizer(res)
     cov = mle_cov(nlp, theta)
     ldet_h = -logdet(Symmetric(cov))
