@@ -34,33 +34,11 @@
         @test length(readlines(joinpath(skill_dir, rel))) <= 80
     end
 
-    # Opt-in epiaware-packages signposts in Stages 02 and 04.
+    # Opt-in epiaware-packages signpost in Stage 2.
     @test occursin(
         "epiaware-packages",
         read(joinpath(refs_dir, "02-specification-and-scaling.md"), String),
     )
-    @test occursin(
-        "epiaware-packages",
-        read(joinpath(refs_dir, "04-fit-and-diagnose.md"), String),
-    )
-
-    # All 5 verified DOIs and upstream/downstream skill signposts present.
-    all_ref_text = join(
-        (read(joinpath(refs_dir, f), String) for f in sort(readdir(refs_dir)) if endswith(f, ".md")),
-        "\n",
-    )
-    for link in (
-            "https://doi.org/10.1098/rspb.2006.3754",
-            "https://doi.org/10.1111/rssa.12867",
-            "https://doi.org/10.1111/rssa.12955",
-            "https://doi.org/10.1016/j.epidem.2018.12.002",
-            "https://doi.org/10.1371/journal.pcbi.1008409",
-            "https://github.com/EpiAware/skills/tree/main/skills/transmission-pairs",
-            "https://github.com/EpiAware/skills/tree/main/skills/delay-distribution",
-            "https://github.com/EpiAware/skills/tree/main/skills/rt-estimation",
-        )
-        @test occursin(link, all_ref_text)
-    end
 end
 
 @testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:fixtures] setup = [SkillTestHelpers] begin

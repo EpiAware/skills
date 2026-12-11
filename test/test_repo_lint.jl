@@ -381,6 +381,38 @@ end
         end
     end
 
+    function _check_json_strings_no_bare_dic(obj)
+        if obj isa AbstractDict
+            for (k, v) in obj
+                ks = string(k)
+                (ks == "id" || ks == "fixture_id") && continue
+                _check_json_strings_no_bare_dic(v)
+            end
+        elseif obj isa AbstractVector
+            for item in obj
+                _check_json_strings_no_bare_dic(item)
+            end
+        elseif obj isa AbstractString
+            @test !occursin(r"\bDIC\b", obj)
+        end
+        return nothing
+    end
+
+    for skill in sort(readdir(skills_dir))
+        fdir = joinpath(skills_dir, skill, "assets", "fixtures")
+        isdir(fdir) || continue
+        for (dir, _, files) in walkdir(fdir)
+            for fname in sort(files)
+                endswith(fname, ".json") || continue
+                fpath = joinpath(dir, fname)
+                checked[] += 1
+                _check_json_strings_no_bare_dic(
+                    EpiAwareSkills.JSON.parse(read(fpath, String)),
+                )
+            end
+        end
+    end
+
     for eval_file in ("tasks.json", "adversarial.json")
         fpath = joinpath(root, "evals", eval_file)
         isfile(fpath) || continue

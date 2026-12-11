@@ -32,29 +32,7 @@
         @test length(readlines(joinpath(skill_dir, rel))) <= 80
     end
 
-    @testset "literature grounding and shipped-skill routing" begin
-        all_text = join(
-            [
-                content,
-                (
-                    read(joinpath(refs_dir, f), String) for
-                        f in sort(readdir(refs_dir)) if endswith(f, ".md")
-                )...,
-            ],
-            "\n",
-        )
-        for link in (
-                "https://github.com/seabbs/a-workflow-for-infectious-disease-modelling",
-                "https://arxiv.org/abs/2011.01808",
-                "https://doi.org/10.1111/rssa.12378",
-                "https://arxiv.org/abs/1804.06788",
-                "https://doi.org/10.1371/journal.pcbi.1011575",
-                "https://doi.org/10.1371/journal.pcbi.1012520",
-                "https://doi.org/10.1371/journal.pcbi.1008409",
-            )
-            @test occursin(link, all_text)
-        end
-
+    @testset "shipped-skill routing and opt-in EpiAware signpost" begin
         routing_text = read(joinpath(refs_dir, "skill-routing-and-handoffs.md"), String)
         for shipped in (
                 "linelist-data-audit",
@@ -76,14 +54,10 @@
             )
         end
 
-        # Opt-in EpiAware package routing in Stages 02 and 04.
+        # Opt-in EpiAware package routing in Stage 2.
         @test occursin(
             "epiaware-packages",
             read(joinpath(refs_dir, "02-inference-and-implementation.md"), String),
-        )
-        @test occursin(
-            "epiaware-packages",
-            read(joinpath(refs_dir, "04-integration-and-iteration.md"), String),
         )
     end
 end

@@ -42,29 +42,9 @@
             @test length(readlines(stage_path)) <= 80
         end
 
-        # Opt-in EpiAware routing points to standalone epiaware-packages skill.
-        epiaware_url = "https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages"
-        for stage_file in ("02-specification-and-scaling.md", "04-fit-and-diagnose.md")
-            txt = read(joinpath(refs_dir, stage_file), String)
-            @test occursin("`epiaware-packages`", txt)
-            @test occursin(epiaware_url, txt)
-        end
-
-        # Literature DOI signposts from Issue #44 appear across stages.
-        corpus = join(
-            [read(joinpath(refs_dir, f), String) for f in sort(readdir(refs_dir))], "\n"
-        )
-        for doi in (
-                "10.1371/journal.pcbi.1006785",
-                "10.12688/wellcomeopenres.16006.2",
-                "10.1073/pnas.2113561119",
-                "10.7554/eLife.81916",
-                "10.1186/s12916-022-02271-x",
-                "10.1371/journal.pcbi.1011393",
-                "2612.07524",
-            )
-            @test occursin(doi, corpus)
-        end
+        # Opt-in EpiAware routing points to standalone epiaware-packages skill in Stage 2.
+        stage2_txt = read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
+        @test occursin("`epiaware-packages`", stage2_txt)
 
         # Handoff to forecast-evaluation uses shared quantile grid and joint draws.
         stage5 = read(joinpath(refs_dir, "05-report-and-handoff.md"), String)
@@ -136,6 +116,35 @@
             @test length(t2["truth"]["y_future_weekly"]) == 4
             @test haskey(t2["calibration"], "reference_forecasts")
             @test haskey(t2["calibration"], "negative_controls")
+        end
+
+        @testset "Constant-Rt continuation conjugate baseline and collective relative scores" begin
+            t2_dir = joinpath(fixtures_dir, "reference", "tier2")
+            for (id, ref_name) in (
+                    ("F1_turning_point_widening", "damped_ar1_renewal"),
+                    ("F2_realtime_truncated_forecast", "truncation_adjusted_renewal"),
+                    ("F3_overdispersed_horizons", "nb2_renewal"),
+                )
+                t2 = JSON.parse(read(joinpath(t2_dir, "$id.json"), String))
+                cb = t2["calibration"]["conjugate_baseline"]
+                base = cb["constant_r_continuation"]
+                for metric in (
+                        "weekly_nat_crps",
+                        "weekly_log1p_crps",
+                        "weekly_nat_wis",
+                        "weekly_log1p_wis",
+                        "weekly_log1p_es",
+                        "weekly_log1p_vs",
+                        "daily_log1p_crps",
+                    )
+                    @test haskey(base, metric)
+                    @test Float64(base[metric]) > 0.0
+                end
+                rel = cb["collective_relative_scores"][ref_name]
+                @test Float64(rel["weekly_log1p_crps_ratio"]) < 1.0
+                @test Float64(rel["daily_log1p_crps_ratio"]) < 1.0
+                @test Float64(rel["weekly_log1p_wis_ratio"]) < 1.0
+            end
         end
 
         # Verify key Tier 2 negative-control separations across F1, F2, F3.

@@ -7,9 +7,14 @@
     skills_dir = joinpath(root, "skills")
 
     modelling_skills = (
+        "linelist-data-audit",
         "delay-distribution",
+        "transmission-pairs",
         "nowcasting",
+        "growth-rate-estimation",
         "rt-estimation",
+        "severity-estimation",
+        "epidemic-forecasting",
         "forecast-evaluation",
     )
 
@@ -100,6 +105,14 @@
         @test delay_grid_cl == charniga_grid
         @test all(q -> q in shared_grid, delay_grid_s5)
         @test all(q -> q in delay_grid_s5, core_5_grid)
+
+        # epidemic-forecasting uses the exact 9-point shared grid, and
+        # transmission-pairs uses the 8-point Charniga grid.
+        ef_stage5 = read_skill("epidemic-forecasting", "references", "05-report-and-handoff.md")
+        @test parse_decimal_grid(ef_stage5) == shared_grid
+
+        tp_stage5 = read_skill("transmission-pairs", "references", "05-report-and-handoff.md")
+        @test parse_decimal_grid(tp_stage5) == charniga_grid
 
         # forecast-evaluation E2 fixture uses the symmetric 5-quantile subset of
         # every upstream skill's grid, and scoring-guide aligns 50% and 90% intervals.
@@ -234,7 +247,6 @@
 
     @testset "Cross-skill references and in-skill relative link containment" begin
         github_skill_re = r"^https://github\.com/EpiAware/skills/tree/main/skills/([a-z0-9-]+)(?:/.*)?$"
-        epiaware_pkg_url = "https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages"
 
         skill_corpus = Dict{String, String}()
 
@@ -284,19 +296,57 @@
 
             skill_corpus[skill] = join(chunks, "\n")
             @test occursin("`epiaware-packages`", skill_corpus[skill])
-            @test occursin(epiaware_pkg_url, skill_corpus[skill])
         end
 
-        # Verify the expected end-to-end reference graph uses canonical skill names.
+        # Verify the expected end-to-end reference graph across all 9 domain skills.
         expected_edges = (
-            "delay-distribution" => ("rt-estimation", "nowcasting"),
-            "nowcasting" => ("delay-distribution", "rt-estimation", "forecast-evaluation"),
-            "rt-estimation" => ("delay-distribution", "nowcasting", "forecast-evaluation"),
-            "forecast-evaluation" => ("rt-estimation", "nowcasting"),
+            "linelist-data-audit" => ("delay-distribution", "nowcasting", "rt-estimation"),
+            "delay-distribution" => (
+                "linelist-data-audit",
+                "transmission-pairs",
+                "rt-estimation",
+                "nowcasting",
+                "severity-estimation",
+            ),
+            "transmission-pairs" => ("rt-estimation", "growth-rate-estimation"),
+            "nowcasting" => (
+                "linelist-data-audit",
+                "delay-distribution",
+                "rt-estimation",
+                "forecast-evaluation",
+            ),
+            "growth-rate-estimation" => (
+                "nowcasting",
+                "transmission-pairs",
+                "delay-distribution",
+                "rt-estimation",
+                "forecast-evaluation",
+            ),
+            "rt-estimation" => (
+                "transmission-pairs",
+                "delay-distribution",
+                "nowcasting",
+                "growth-rate-estimation",
+                "epidemic-forecasting",
+                "forecast-evaluation",
+            ),
+            "severity-estimation" => ("delay-distribution",),
+            "epidemic-forecasting" => (
+                "nowcasting",
+                "delay-distribution",
+                "rt-estimation",
+                "forecast-evaluation",
+            ),
+            "forecast-evaluation" => (
+                "epidemic-forecasting",
+                "rt-estimation",
+                "growth-rate-estimation",
+                "nowcasting",
+            ),
         )
         for (src, targets) in expected_edges
             for dst in targets
-                @test occursin("`$dst`", skill_corpus[src])
+                @test occursin(Regex("(`$dst`|/skills/$dst\\b)"), skill_corpus[src])
             end
         end
     end

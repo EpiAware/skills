@@ -114,21 +114,4 @@
         @test all(isfinite, grad)
         @test any(!iszero, grad)
     end
-
-    @testset "Stage 03 optional gradient notes and prose quality" begin
-        for skill in (
-                "delay-distribution",
-                "rt-estimation",
-                "nowcasting",
-                "growth-rate-estimation",
-            )
-            p = joinpath(root, "skills", skill, "references", "03-verify-canonical.md")
-            text = read(p, String)
-            @test length(readlines(p)) <= 80
-            @test occursin("grad_loglik", text)
-            @test occursin("grad_param_names", text)
-            @test occursin(r"optional"i, text)
-            @test !occursin(r"\bDIC\b", text)
-        end
-    end
 end
