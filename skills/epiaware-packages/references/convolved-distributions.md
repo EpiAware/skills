@@ -10,7 +10,7 @@ Use `CensoredDistributions.jl` for observation censoring or truncation and `Comp
 
 ## Gotchas and Extension Triggers
 
-- Convolution helpers sit in this dedicated package rather than inside `CensoredDistributions.jl` or a legacy monolith.
+- Compose `ConvolvedDistributions.jl` with `CensoredDistributions.jl` when a summed delay is also censored or truncated.
 - Numerical quadrature, optimisation, and AD extensions activate only after loading trigger packages (`using Integrals`, `using Optimization`, `using OptimizationOptimJL`, `using Enzyme`, `using Mooncake`, or `using ChainRulesCore`).
 
 ## Live Lookup
