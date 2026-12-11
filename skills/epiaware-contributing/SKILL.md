@@ -13,7 +13,7 @@ Read the [ecosystem design](https://epiaware.org/approaches/) and [package stand
 
 Keep each package focused on one composable layer.
 For the canonical ten-package modelling inventory and package roles, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
-Shared contributor infrastructure lives in `EpiAwareADTools.jl` (AD testing hooks and `ADRegistry`) and `EpiAwarePackageTools.jl` (scaffolding, QA checks, and docs tooling).
+Shared contributor infrastructure lives in `EpiAwareADTools.jl` (AD testing hooks) and `EpiAwarePackageTools.jl` (`ADRegistry`, scaffolding, QA checks, and docs tooling).
 Place new censoring code in `CensoredDistributions.jl`, generic distribution modifiers in `ModifiedDistributions.jl`, renewal or convolution operators in `ComposableRecurrences.jl`, and Turing model blocks in `ComposableTuringIDModels.jl`.
 
 ## Reference Modules
