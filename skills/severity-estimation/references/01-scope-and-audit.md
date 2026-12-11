@@ -1,7 +1,6 @@
 # Stage 1: Scope, Ascertainment Pyramid, and Data Audit
 
 Define the target severity estimand and audit the surveillance data before choosing any model.
-Record every decision under `## Stage 1` in `severity-analysis-log.md`.
 
 ## Steps
 
@@ -19,7 +18,4 @@ Record every decision under `## Stage 1` in `severity-analysis-log.md`.
    Check death counts per stratum for sparse or zero-death cells (such as young age groups) and inspect whether variants, treatments, or testing policy shifted during the study window.
    Load [references/severity-pitfalls.md](severity-pitfalls.md) now to review bias signatures before specification.
 
-## Exit Gate
-
-Append `## Stage 1` to `severity-analysis-log.md` containing the declared estimand (`CFR`, `HFR`, or `IFR`), denominator and ascertainment caveats, data structure, cutoff `T`, delay source, stratification plan, and detected data issues.
-Proceed to Stage 2 only after `## Stage 1` is written.
+Log `## Stage 1` in `severity-analysis-log.md`: declared estimand (`CFR`, `HFR`, or `IFR`), denominator and ascertainment caveats, data structure, cutoff `T`, delay source, stratification plan, and detected data issues.

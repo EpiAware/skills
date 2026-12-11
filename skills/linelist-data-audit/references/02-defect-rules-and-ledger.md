@@ -1,10 +1,8 @@
 # Stage 2: Defect Rules, Scaling, and Ledger Design
 
-## Entry Gate
-
-Verify that `data-audit-log.md` contains a completed `## Stage 1` characterisation.
+Requires `## Stage 1` logged in `data-audit-log.md`.
 Ask the user which language or tool they want to use before writing any audit or cleaning code.
-If the user chooses EpiAware Julia packages for downstream modelling or cross-checks, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
+If the user chooses EpiAware Julia packages for downstream modelling or cross-checks, consult `epiaware-packages` (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Steps
 
@@ -30,7 +28,4 @@ If the user chooses EpiAware Julia packages for downstream modelling or cross-ch
    Do not run raw wall-clock micro-benchmarks.
    Lock applicable canonical fixtures from `assets/fixtures/README.md`: `L1` (mandatory), `L2` (mixed precision, time zones, heaping, or sharing), and `L3` (missing dates near an active cutoff).
 
-## Exit Gate
-
-Append `## Stage 2` to `data-audit-log.md` with explicit rule definitions, ledger categories, scaling check, script path, and locked Stage 3 fixture list.
-Proceed to [03-verify-canonical.md](03-verify-canonical.md).
+Log `## Stage 2` in `data-audit-log.md`: explicit rule definitions, ledger categories, scaling check, script path, and locked Stage 3 fixture list before opening [03-verify-canonical.md](03-verify-canonical.md).

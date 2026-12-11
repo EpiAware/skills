@@ -1,7 +1,7 @@
-# Stage 02: Specification, Scaling, and Fixture Plan
+# Stage 2: Specification, Scaling, and Fixture Plan
 
-Separate the latent transmission-interval process from the observation and cluster-ascertainment model.
-Load [pair-methodology.md](pair-methodology.md) for exact equations before writing model code.
+Requires `## Stage 1` logged in `transmission-pairs-analysis-log.md`.
+Separate the latent transmission-interval process from the observation and cluster-ascertainment model, loading [pair-methodology.md](pair-methodology.md) for exact equations before writing model code.
 
 ## 1. Latent Process and Observation Model
 
@@ -29,9 +29,7 @@ Load [pair-methodology.md](pair-methodology.md) for exact equations before writi
 
 ## 4. Optional EpiAware Julia Packages
 
-Keep this specification strictly tool-neutral unless the user chooses Julia and EpiAware packages.
-When a user opts into EpiAware Julia tooling, route them to the standalone `epiaware-packages` skill for `CensoredDistributions.jl` and related live documentation.
+Keep this specification tool-neutral unless the user chooses Julia and EpiAware packages.
+When a user opts into EpiAware Julia tooling, route them to `epiaware-packages` (specifically the `CensoredDistributions.jl` and `ConvolvedDistributions.jl` reference cards).
 
-## 5. Stage 02 Exit Gate
-
-Record the chosen model families, parameterisation, priors, scaling assessment, required fixtures, and justified skips in `transmission-pairs-analysis-log.md`.
+Log `## Stage 2` in `transmission-pairs-analysis-log.md`: model families, parameterisation, priors, scaling assessment, required fixtures, and justified skips.

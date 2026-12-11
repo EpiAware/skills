@@ -1,7 +1,6 @@
-# Stage 01: Scope and Transmission-Pair Data Audit
+# Stage 1: Scope and Transmission-Pair Data Audit
 
-Define the target estimand and audit the pair or cluster records before choosing a likelihood or fitting any model.
-Record every audit finding in `transmission-pairs-analysis-log.md` before loading Stage 02.
+Define the target estimand and audit pair or cluster records before choosing a likelihood or fitting any model.
 
 ## 1. Define the Target Estimand
 
@@ -23,7 +22,4 @@ Load [pair-methodology.md](pair-methodology.md) if any bias regime below is ambi
 - **Observation cutoff and growth**: record the final observation date `T` and whether incidence was growing, flat, or declining during pair ascertainment.
 - **Linked incubation data**: check whether an incubation-period cohort is available alongside `SI` pairs to deconvolve `GI`.
 
-## 3. Stage 01 Exit Gate
-
-Append the estimand, ascertainment regime, negative-pair count, direction certainty, cluster multiplicity, cutoff `T`, and Charniga Table 3 audit items to `transmission-pairs-analysis-log.md`.
-Confirm any unresolved data ambiguity with the user before opening Stage 02.
+Log `## Stage 1` in `transmission-pairs-analysis-log.md`: estimand, ascertainment regime, negative-pair count, direction certainty, cluster multiplicity, cutoff `T`, and unresolved ambiguities confirmed with the user.

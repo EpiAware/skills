@@ -1,7 +1,7 @@
 # Stage 5: Reporting and Handoff
 
-Present growth-rate summaries clearly with honest uncertainty, exact time indexing, and explicit methodological caveats.
-Complete `references/growth-rate-checklist.md` and record final outputs in `growth-rate-analysis-log.md`.
+Requires `## Stage 4` logged in `growth-rate-analysis-log.md`.
+Present growth-rate summaries clearly with honest uncertainty, exact time indexing, and explicit methodological caveats, completing [growth-rate-checklist.md](growth-rate-checklist.md) (`Item | Status | Location | Note`, using `✅`, `🟡`, or `❌`).
 
 ## 1. Reporting Standards
 
@@ -14,7 +14,7 @@ Complete `references/growth-rate-checklist.md` and record final outputs in `grow
 
 ## 2. Visualisations
 
-- Follow the no-median credible-ribbon and thinned trajectory-draw convention in `rt-estimation` Stage 05 across count, `r(t)`, and `R(t)` fan plots.
+- Follow the no-median credible-ribbon and thinned trajectory-draw convention in `rt-estimation` Stage 5 across count, `r(t)`, and `R(t)` fan plots.
 - Plot observed counts against posterior predictive count ribbons on both linear and log scales.
 - Plot `r(t)` over time with a horizontal reference line at `r = 0` and shaded uncertainty ribbons.
 - When `R(t)` is reported, plot `R(t)` with a horizontal reference line at `R = 1` alongside a sensitivity overlay if generation-interval uncertainty is material.
@@ -24,3 +24,5 @@ Complete `references/growth-rate-checklist.md` and record final outputs in `grow
 - Export machine-readable summaries and posterior draws following `references/handoff-contracts.md`.
 - Hand off to [rt-estimation](https://github.com/EpiAware/skills/tree/main/skills/rt-estimation) when rapid inflection points or long observation delays violate the quasi-exponential conversion assumption.
 - Hand off retrospective growth-rate count projections to [forecast-evaluation](https://github.com/EpiAware/skills/tree/main/skills/forecast-evaluation) for proper scoring and calibration checks.
+
+Log `## Stage 5` in `growth-rate-analysis-log.md`: completed checklist, exported summary and draw paths, and key limitations.

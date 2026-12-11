@@ -1,9 +1,6 @@
 # Stage 1: Scope and Data Characterisation
 
-## Entry Gate
-
-Create `data-audit-log.md` in the user's workspace before inspecting or modifying any raw data.
-Read [data-defects-and-pitfalls.md](data-defects-and-pitfalls.md) and [audit-checklist.md](audit-checklist.md) alongside this stage.
+Create `data-audit-log.md` in the user's workspace before inspecting or modifying any raw data, and read [data-defects-and-pitfalls.md](data-defects-and-pitfalls.md) and [audit-checklist.md](audit-checklist.md) alongside this stage.
 
 ## Steps
 
@@ -25,7 +22,4 @@ Read [data-defects-and-pitfalls.md](data-defects-and-pitfalls.md) and [audit-che
 4. **Confirm downstream modelling targets**.
    Ask the user which downstream task (`delay-distribution`, `nowcasting`, `rt-estimation`, or archival sharing) will consume the audited extract.
 
-## Exit Gate
-
-Append `## Stage 1` to `data-audit-log.md` with the six-part characterisation, stream and schema audit, date-ordering map, and downstream consumer.
-Proceed to [02-defect-rules-and-ledger.md](02-defect-rules-and-ledger.md).
+Log `## Stage 1` in `data-audit-log.md`: six-part characterisation, stream and schema audit, date-ordering map, and downstream consumer before opening [02-defect-rules-and-ledger.md](02-defect-rules-and-ledger.md).

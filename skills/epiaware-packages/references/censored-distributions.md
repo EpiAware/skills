@@ -10,7 +10,7 @@ Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` f
 
 ## Tutorials and FAQ
 
-- FAQ: `https://censoreddistributions.epiaware.org/stable/getting-started/faq.html`
+- [Frequently asked questions](https://censoreddistributions.epiaware.org/stable/getting-started/faq.html) covering common censoring, truncation, and solver patterns.
 - Tutorials: [analytical primary-censored CDFs](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/analytical-primarycensored-cdfs.html), [exponentially tilted primary events](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/exponentially-tilted-primary-events.html), [fitting with Turing](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/fitting-with-turing.html), and [AD backends](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/ad-backends.html).
 
 ## Gotchas and Live Lookup
