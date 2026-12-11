@@ -1,4 +1,4 @@
-@testitem "community authoring rubric, walkthroughs, and v1.0 governance docs" tags = [:skills] begin
+@testitem "community authoring rubric, walkthroughs, and v1.0 governance docs" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 

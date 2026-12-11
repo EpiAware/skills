@@ -1,4 +1,4 @@
-@testitem "nowcasting reproducible calibration script, project, and citations" tags = [:skills] begin
+@testitem "nowcasting reproducible calibration script, project, and citations" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Pkg: Pkg
     using Test: @test, @testset

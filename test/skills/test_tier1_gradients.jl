@@ -1,4 +1,4 @@
-@testitem "Optional Tier 1 off-truth grad_loglik vectors across core modelling skills" tags = [:skills] begin
+@testitem "Optional Tier 1 off-truth grad_loglik vectors across core modelling skills" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 

@@ -1,5 +1,5 @@
-@testitem "Severity-estimation skill structure, fixtures, parity, and anti-hacking checks" tags = [:skills] setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "Severity-estimation skill structure, fixtures, parity, and anti-hacking checks" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
@@ -9,19 +9,9 @@
 
     @testset "Skill structure, line budgets, and progressive disclosure" begin
         skill_md = joinpath(skill_dir, "SKILL.md")
-        @test isfile(skill_md)
-        skill_lines = readlines(skill_md)
-        @test length(skill_lines) <= 50
-
-        skill_txt = read(skill_md, String)
-        fm_match = match(r"\A---\n(.*?)\n---\n"s, skill_txt)
-        @test fm_match !== nothing
-        fm = fm_match.captures[1]
-        @test occursin(r"^name:\s*severity-estimation$"m, fm)
-        @test occursin(r"^license:\s*MIT$"m, fm)
-        @test occursin(r"Do not use"i, fm)
-        @test !occursin(r"^disable-model-invocation:"m, fm)
-        @test !occursin(r"^user-invocable:"m, fm)
+        fm = EpiAwareSkills._parse_frontmatter(read(skill_md, String))
+        @test fm !== nothing
+        @test occursin(r"Do not use"i, get(fm, "description", ""))
 
         expected_refs = Set(
             [
@@ -34,9 +24,6 @@
                 "references/severity-pitfalls.md",
             ]
         )
-        linked_refs = Set(m.captures[1] for m in eachmatch(r"\]\((references/[^)]+)\)", skill_txt))
-        @test linked_refs == expected_refs
-
         refs_dir = joinpath(skill_dir, "references")
         actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
         @test actual_refs == expected_refs
@@ -89,42 +76,26 @@
             for k in keys(a)
                 sk = string(k)
                 if sk == "reference_mle" || sk == "negative_controls"
-                    _json_approx_equal(
-                        a[k], b[sk]; rtol = 1.0e-4, atol = 1.0e-6, exact_ints = true
+                    SkillTestHelpers.json_approx_equal(
+                        a[k], b[sk]; rtol = 1.0e-4, atol = 1.0e-6
                     ) || return false
                 else
-                    _json_approx_equal(
-                        a[k], b[sk]; rtol = 1.0e-12, atol = 1.0e-12, exact_ints = true
+                    SkillTestHelpers.json_approx_equal(
+                        a[k], b[sk]; rtol = 1.0e-12, atol = 1.0e-12
                     ) || return false
                 end
             end
             return true
         end
 
-        mktempdir() do tmp
-            gen_files = SEF.generate(tmp)
-            @test endswith(last(gen_files), "SHA256SUMS")
-            for p_gen in gen_files
-                rel = relpath(p_gen, tmp)
-                rel == "SHA256SUMS" && continue
-                p_ref = joinpath(fixtures_dir, rel)
-                @test isfile(p_ref)
-                if endswith(rel, ".json")
-                    a = EpiAwareSkills.JSON.parse(read(p_gen, String))
-                    b = EpiAwareSkills.JSON.parse(read(p_ref, String))
-                    if rel == joinpath("reference", "tier2", "S2_competing_risks_linelist.json")
-                        @test _s2_t2_approx_equal(a, b)
-                    else
-                        @test _json_approx_equal(
-                            a, b; rtol = 1.0e-12, atol = 1.0e-12, exact_ints = true
-                        )
-                    end
-                else
-                    @test read(p_gen, String) == read(p_ref, String)
-                end
-            end
-        end
-        @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
+        SkillTestHelpers.assert_fixture_parity(
+            SEF,
+            fixtures_dir;
+            json_comparator = (rel, a, b) -> rel ==
+                "reference/tier2/S2_competing_risks_linelist.json" ?
+                _s2_t2_approx_equal(a, b) :
+                SkillTestHelpers.json_approx_equal(a, b; rtol = 1.0e-12, atol = 1.0e-12),
+        )
 
         # Guard against loose Optim tolerance leaking outside S2 LBFGS blocks.
         s2_t2_raw = EpiAwareSkills.JSON.parse(
@@ -144,12 +115,6 @@
             det_drift["nonparametric_aalen_johansen_cif"] *= 1.0 + 1.0e-5
             @test !_s2_t2_approx_equal(s2_t2_raw, det_drift)
         end
-
-        # Verify pinned SHA256SUMS digest in SKILL.md matches on-disk SHA256SUMS.
-        actual_digest = bytes2hex(
-            EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS")))
-        )
-        @test occursin(actual_digest, read(joinpath(skill_dir, "SKILL.md"), String))
 
         # Anti-hacking: data/manifest.json has zero ground-truth keys.
         manifest = EpiAwareSkills.JSON.parse(

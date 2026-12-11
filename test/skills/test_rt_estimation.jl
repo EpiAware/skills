@@ -1,5 +1,5 @@
-@testitem "rt-estimation skill, fixtures, Tier 1 invariants, and parity" setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "rt-estimation skill, fixtures, Tier 1 invariants, and parity" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
     const JSON = EpiAwareSkills.JSON
@@ -7,10 +7,7 @@
     skill_dir = joinpath(root, "skills", "rt-estimation")
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
 
-    @testset "Skill structure and line budgets" begin
-        router_lines = readlines(joinpath(skill_dir, "SKILL.md"))
-        @test length(router_lines) <= 50
-
+    @testset "Stage line budgets" begin
         for stage_file in (
                 "01-scope-and-audit.md",
                 "02-specification.md",
@@ -24,46 +21,10 @@
         end
     end
 
-    @testset "SHA256SUMS pin, integrity, and deterministic regeneration parity" begin
-        sums_path = joinpath(fixtures_dir, "SHA256SUMS")
-        @test isfile(sums_path)
-        @test isempty(verify_sha256sums(sums_path))
-
-        # SKILL.md pins the SHA-256 of SHA256SUMS itself to block paired edits
-        sums_digest = bytes2hex(EpiAwareSkills.sha256(read(sums_path)))
-        skill_text = read(joinpath(skill_dir, "SKILL.md"), String)
-        @test occursin(sums_digest, skill_text)
-
-        mktempdir() do tmp
-            cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
-            EpiAwareSkills.RtEstimationFixtures.generate(tmp)
-            @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
-
-            for (dir, _, files) in walkdir(fixtures_dir)
-                for name in files
-                    src_file = joinpath(dir, name)
-                    rel = relpath(src_file, fixtures_dir)
-                    gen_file = joinpath(tmp, rel)
-                    @test isfile(gen_file)
-                    if name == "SHA256SUMS"
-                        src_entries = sort(
-                            [split(strip(l))[2] for l in readlines(src_file) if !isempty(strip(l))]
-                        )
-                        gen_entries = sort(
-                            [split(strip(l))[2] for l in readlines(gen_file) if !isempty(strip(l))]
-                        )
-                        @test src_entries == gen_entries
-                    elseif endswith(name, ".json")
-                        @test _json_approx_equal(
-                            EpiAwareSkills.JSON.parse(read(src_file, String)),
-                            EpiAwareSkills.JSON.parse(read(gen_file, String)),
-                        )
-                    else
-                        @test read(src_file) == read(gen_file)
-                    end
-                end
-            end
-        end
+    @testset "Deterministic regeneration parity and SHA256SUMS" begin
+        SkillTestHelpers.assert_fixture_parity(
+            EpiAwareSkills.RtEstimationFixtures, fixtures_dir
+        )
     end
 
     @testset "No Tier 2 truth values leak outside reference/tier2" begin
@@ -86,23 +47,9 @@
         @test last(scenarios[1].R_true) == 0.72
         @test scenarios[3].phi_true == 5.0
 
-        for (dir, _, files) in walkdir(skill_dir)
-            for name in files
-                path = joinpath(dir, name)
-                rel = replace(relpath(path, skill_dir), '\\' => '/')
-                startswith(rel, "assets/fixtures/reference/tier2/") && continue
-                endswith(rel, ".csv") && continue
-                endswith(rel, "SHA256SUMS") && continue
-                content = read(path, String)
-                for tok in truth_tokens
-                    # Avoid false positives on unrelated dates/decimals inside JSON vectors
-                    if endswith(rel, ".md") || rel == "assets/fixtures/data/manifest.json"
-                        pat = replace(tok, "." => "\\.")
-                        @test !occursin(Regex("(?<![0-9.])" * pat * "(?![0-9])"), content)
-                    end
-                end
-            end
-        end
+        SkillTestHelpers.assert_no_truth_leaks(
+            skill_dir, truth_tokens; word_boundary = true
+        )
     end
 
     @testset "Manifest conventions, CSV schema, and Tier 1 invariants" begin

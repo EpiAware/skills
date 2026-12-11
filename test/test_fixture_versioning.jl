@@ -1,4 +1,4 @@
-@testitem "Fixture schema versioning, seed rotation, and release workflow" begin
+@testitem "Fixture schema versioning, seed rotation, and release workflow" tags = [:fixtures] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, sha256
     using Test: @test, @test_throws, @testset
 
@@ -36,14 +36,11 @@
 
     @testset "lint_skills_repo validates fixture_schema_version dynamically" begin
         mktempdir() do dir
-            write(joinpath(dir, "Project.toml"), "name = \"Demo\"\nversion = \"0.1.0\"\n")
-            write(
-                joinpath(dir, "plugin.json"),
-                "{\n  \"name\": \"epiaware-skills\",\n  \"version\": \"0.1.0\"\n}\n",
+            SkillTestHelpers.make_minimal_repo(
+                dir;
+                skill_name = "demo-skill",
+                sync_manifests = true,
             )
-            mkpath(joinpath(dir, ".agents"))
-            write(joinpath(dir, ".agents", "skills.json"), "{}\n")
-            mkpath(joinpath(dir, ".claude-plugin"))
             sdir = joinpath(dir, "skills", "demo-skill")
             data_dir = joinpath(sdir, "assets", "fixtures", "data")
             t1_dir = joinpath(sdir, "assets", "fixtures", "reference", "tier1")
@@ -51,21 +48,6 @@
             mkpath(data_dir)
             mkpath(t1_dir)
             mkpath(t2_dir)
-            write(
-                joinpath(sdir, "SKILL.md"),
-                """
-                ---
-                name: demo-skill
-                description: Minimal skill for fixture schema version lint tests.
-                license: MIT
-                ---
-
-                # Demo Skill
-
-                Follow the fixture schema checks.
-                """,
-            )
-            EpiAwareSkills.sync_skill_manifests(dir)
 
             # Missing version across manifest, tier1, and tier2 must fail.
             write(joinpath(data_dir, "manifest.json"), "{\"fixtures\": []}\n")

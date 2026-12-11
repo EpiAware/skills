@@ -1,4 +1,4 @@
-@testitem "ecosystem-compliant EpiAware hexagon SVG logo" tags = [:skills] begin
+@testitem "ecosystem-compliant EpiAware hexagon SVG logo" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 

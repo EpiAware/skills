@@ -31,8 +31,8 @@
 end
 
 @testitem "epiaware-contributing signposting contracts" tags = [:skills] begin
-    using EpiAwareSkills
-    using Test
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
 
     root = pkgdir(EpiAwareSkills)
     skill_dir = joinpath(root, "skills", "epiaware-contributing")
@@ -43,13 +43,6 @@ end
     ad_text = read(
         joinpath(skill_dir, "references", "ad-and-workflows.md"), String
     )
-
-    # Reference files must not carry L1 skill frontmatter keys.
-    for ref_text in (tooling_text, ad_text)
-        @test !startswith(ref_text, "---\n")
-        @test !occursin(r"^name:"m, ref_text)
-        @test !occursin(r"^description:"m, ref_text)
-    end
 
     # Router signposts epiaware-packages for the canonical modelling inventory
     # and names contributor infrastructure and key boundary packages.

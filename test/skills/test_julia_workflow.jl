@@ -9,11 +9,9 @@
 
     @test isfile(skill_md)
     @test isdir(refs_dir)
-    @test length(readlines(skill_md)) <= 50
 
     fm = EpiAwareSkills._parse_frontmatter(read(skill_md, String))
     @test fm !== nothing
-    @test get(fm, "license", "") == "MIT"
     desc = get(fm, "description", "")
     @test occursin("juliaup", desc)
     @test occursin("--project=.", desc)
@@ -33,8 +31,8 @@
 end
 
 @testitem "julia-workflow consent invariant and reference contracts" tags = [:skills] begin
-    using EpiAwareSkills
-    using Test
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
 
     root = pkgdir(EpiAwareSkills)
     skill_dir = joinpath(root, "skills", "julia-workflow")
@@ -45,22 +43,6 @@ end
     repl_text = read(
         joinpath(skill_dir, "references", "agent-repl-mcp.md"), String
     )
-
-    # Consent invariant: never ship root or plugin MCP configs that auto-start servers.
-    @test !isfile(joinpath(root, "mcp_config.json"))
-    @test !isfile(joinpath(root, ".mcp.json"))
-    for (dir, dirs, files) in walkdir(root)
-        filter!(d -> !(d in (".git", "worktrees", "node_modules", "build")), dirs)
-        @test !("mcp_config.json" in files)
-        @test !(".mcp.json" in files)
-    end
-
-    # Reference files must not carry L1 skill frontmatter keys.
-    for ref_text in (juliaup_text, repl_text)
-        @test !startswith(ref_text, "---\n")
-        @test !occursin(r"^name:"m, ref_text)
-        @test !occursin(r"^description:"m, ref_text)
-    end
 
     # Broad consent-gate presence across router and both references.
     for text in (skill_text, juliaup_text, repl_text)

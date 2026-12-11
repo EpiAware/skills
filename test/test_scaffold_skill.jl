@@ -1,4 +1,5 @@
-@testitem "Skill scaffolding and mechanical manifest regeneration" begin
+@testitem "Skill scaffolding and mechanical manifest regeneration" tags = [:lint] setup = [SkillTestHelpers] begin
+    using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, scaffold_skill,
         sync_skill_manifests
     using Test: @test, @test_throws, @testset
@@ -17,24 +18,17 @@
         mktempdir() do dir
             @test_throws ArgumentError scaffold_skill("Bad_Name"; root = dir)
             @test_throws ArgumentError scaffold_skill("../escape"; root = dir)
-            @test_throws ArgumentError scaffold_skill(
-                "valid-name"; kind = :unknown, root = dir
+            EpiAwarePackageTools.test_option_validation(
+                k -> scaffold_skill("valid-name"; kind = k, root = dir),
+                (:domain, :tooling),
             )
         end
     end
 
     @testset "scaffold_skill creates lint-clean domain skill and syncs manifest" begin
         mktempdir() do dir
-            write(joinpath(dir, "Project.toml"), "name = \"Demo\"\nversion = \"0.2.0\"\n")
-            write(
-                joinpath(dir, "plugin.json"),
-                "{\"name\":\"epiaware-skills\",\"version\":\"0.2.0\"}\n",
-            )
-            mkpath(joinpath(dir, ".agents"))
-            write(
-                joinpath(dir, ".agents", "skills.json"),
-                "{\"entries\":[{\"path\":\"skills\"}]}\n",
-            )
+            SkillTestHelpers.make_minimal_repo(dir; version = "0.2.0")
+            rm(joinpath(dir, ".claude-plugin", "marketplace.json"))
             # Copy template directory into isolated sandbox.
             cp(
                 joinpath(root, "templates"),

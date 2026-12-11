@@ -1,57 +1,16 @@
-@testitem "Transmission-pairs skill fixtures, parity, and contracts" tags = [:skills] setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "Transmission-pairs skill fixtures, parity, and contracts" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
     skill_dir = joinpath(root, "skills", "transmission-pairs")
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
-
-    @test isdefined(EpiAwareSkills, :TransmissionPairsFixtures)
     TPF = EpiAwareSkills.TransmissionPairsFixtures
-    @test isdefined(TPF, :generate)
 
     @testset "Deterministic fixture regeneration parity and SHA256SUMS" begin
-        @test isempty(verify_sha256sums(joinpath(fixtures_dir, "SHA256SUMS")))
-        mktempdir() do tmp
-            cp(joinpath(fixtures_dir, "README.md"), joinpath(tmp, "README.md"))
-            TPF.generate(tmp)
-            @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
-
-            # Compare every generated CSV byte-for-byte and JSON structurally.
-            for (dir, _, files) in walkdir(fixtures_dir)
-                for fname in sort(files)
-                    fname == "SHA256SUMS" && continue
-                    p_ref = joinpath(dir, fname)
-                    rel = replace(relpath(p_ref, fixtures_dir), '\\' => '/')
-                    p_gen = joinpath(tmp, split(rel, '/')...)
-                    @test isfile(p_gen)
-                    if endswith(fname, ".csv")
-                        @test read(p_gen) == read(p_ref)
-                    elseif endswith(fname, ".json")
-                        j_ref = EpiAwareSkills.JSON.parse(read(p_ref, String))
-                        j_gen = EpiAwareSkills.JSON.parse(read(p_gen, String))
-                        @test _json_approx_equal(
-                            j_gen, j_ref; rtol = 1.0e-6, atol = 1.0e-8, exact_ints = true
-                        )
-                    end
-                end
-            end
-
-            # Verify SHA256SUMS lists the exact same relative file set.
-            ref_entries = sort(
-                [
-                    split(strip(l))[2] for
-                        l in readlines(joinpath(fixtures_dir, "SHA256SUMS")) if !isempty(strip(l))
-                ],
-            )
-            gen_entries = sort(
-                [
-                    split(strip(l))[2] for
-                        l in readlines(joinpath(tmp, "SHA256SUMS")) if !isempty(strip(l))
-                ],
-            )
-            @test gen_entries == ref_entries
-        end
+        SkillTestHelpers.assert_fixture_parity(
+            TPF, fixtures_dir; rtol = 1.0e-6, atol = 1.0e-8
+        )
     end
 
     @testset "EpiAware package delegation and SI deconvolution PMF moments" begin
@@ -150,18 +109,7 @@
             1.6 * p3["reference_estimators"]["joint_mle"]["gi_sd"]
     end
 
-    @testset "Skill structure, line budgets, SHA256 pin, and literature DOIs" begin
-        skill_md = read(joinpath(skill_dir, "SKILL.md"), String)
-        @test length(split(chomp(skill_md), '\n')) <= 50
-        fm = EpiAwareSkills._parse_frontmatter(skill_md)
-        @test fm !== nothing
-        @test length(get(fm, "name", "")) + length(get(fm, "description", "")) <= 650
-
-        actual_digest = bytes2hex(
-            EpiAwareSkills.sha256(read(joinpath(fixtures_dir, "SHA256SUMS"))),
-        )
-        @test occursin(actual_digest, skill_md)
-
+    @testset "Stage line budgets and literature DOIs" begin
         for stage_file in (
                 "01-scope-and-audit.md",
                 "02-specification-and-scaling.md",

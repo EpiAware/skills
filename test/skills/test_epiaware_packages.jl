@@ -7,14 +7,11 @@
     skill_md = joinpath(skill_dir, "SKILL.md")
     refs_dir = joinpath(skill_dir, "references")
 
-    @test isfile(skill_md)
-    @test isdir(refs_dir)
     @test length(readlines(skill_md)) <= 42
 
     content = read(skill_md, String)
     fm = EpiAwareSkills._parse_frontmatter(content)
     @test fm !== nothing
-    @test get(fm, "license", "") == "MIT"
     @test occursin(r"Do not use"i, get(fm, "description", ""))
 
     # All 10 EpiAware packages get dedicated <= 25-line progressive-disclosure cards.

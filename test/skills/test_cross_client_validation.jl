@@ -1,4 +1,4 @@
-@testitem "Cross-client manifest and skill-isolation validation" tags = [:skills] begin
+@testitem "Cross-client manifest and skill-isolation validation" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
@@ -6,8 +6,9 @@
     script_path = joinpath(root, "dev", "validate_cross_client.jl")
     @test isfile(script_path)
 
-    include(script_path)
-    using .CrossClientValidate: CrossClientValidate
+    sandbox = Module(:CrossClientValidateTestSandbox)
+    Base.include(sandbox, script_path)
+    CrossClientValidate = sandbox.CrossClientValidate
 
     @testset "Repository offline Antigravity and manifest sync contract" begin
         @test isempty(CrossClientValidate.validate_antigravity_manifests(root))
@@ -20,12 +21,9 @@
     end
 
     function _write_minimal_repo(dir::AbstractString)
-        write(joinpath(dir, "Project.toml"), "name = \"Demo\"\nversion = \"0.1.0\"\n")
-        mkpath(joinpath(dir, "docs", "src", "assets"))
-        write(joinpath(dir, "docs", "src", "assets", "logo.svg"), "<svg/>\n")
-        write(
-            joinpath(dir, "plugin.json"),
-            """
+        SkillTestHelpers.make_minimal_repo(
+            dir;
+            plugin_json = """
             {
               "name": "demo-skills",
               "version": "0.1.0",
@@ -34,28 +32,10 @@
               "repository": "https://example.org/demo"
             }
             """,
+            skill_name = "alpha",
+            with_logo = true,
+            sync_manifests = true,
         )
-        mkpath(joinpath(dir, ".agents"))
-        write(
-            joinpath(dir, ".agents", "skills.json"),
-            "{\"entries\":[{\"path\":\"skills\"}]}\n",
-        )
-        mkpath(joinpath(dir, "skills", "alpha"))
-        write(
-            joinpath(dir, "skills", "alpha", "SKILL.md"),
-            """
-            ---
-            name: alpha
-            description: Concise test skill for cross-client validation.
-            license: MIT
-            ---
-
-            # Alpha
-
-            Single-level router body.
-            """,
-        )
-        EpiAwareSkills.sync_skill_manifests(dir)
         return nothing
     end
 

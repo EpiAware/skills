@@ -1,4 +1,4 @@
-@testitem "Level 1 token-budget gates and 13-skill trigger-boundary coverage" tags = [:evals] begin
+@testitem "Level 1 token-budget gates and 13-skill trigger-boundary coverage" tags = [:evals] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
     using Test: @test, @testset
 
@@ -23,21 +23,13 @@
 
         # Synthetic negative tests: >50 lines and >650 L1 chars must both fail.
         mktempdir() do dir
-            write(joinpath(dir, "plugin.json"), "{}\n")
-            mkpath(joinpath(dir, ".agents"))
-            write(joinpath(dir, ".agents", "skills.json"), "{}\n")
-            mkpath(joinpath(dir, ".claude-plugin"))
-            write(
-                joinpath(dir, ".claude-plugin", "marketplace.json"),
-                """{"plugins":[{"name":"epiaware-skills","strict":false,"skills":["./skills/bloat"]},{"name":"bloat","strict":false,"skills":["./skills/bloat"]}]}""",
-            )
-            sdir = joinpath(dir, "skills", "bloat")
-            mkpath(sdir)
             long_desc = repeat("word ", 140)
             body_lines = join(["Line $i." for i in 1:52], "\n")
-            write(
-                joinpath(sdir, "SKILL.md"),
-                "---\nname: bloat\ndescription: $(strip(long_desc))\nlicense: MIT\n---\n\n$(body_lines)\n",
+            SkillTestHelpers.make_minimal_repo(
+                dir;
+                skill_name = "bloat",
+                skill_md = "---\nname: bloat\ndescription: $(strip(long_desc))\nlicense: MIT\n---\n\n$(body_lines)\n",
+                sync_manifests = true,
             )
             bad = lint_skills_repo(dir)
             @test !bad.ok

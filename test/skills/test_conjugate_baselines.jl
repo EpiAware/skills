@@ -1,4 +1,4 @@
-@testitem "closed-form conjugate baselines and collective-relative-score gates" tags = [:skills] begin
+@testitem "closed-form conjugate baselines and collective-relative-score gates" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 

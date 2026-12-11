@@ -6,10 +6,11 @@ deterministic fixture generators, SHA-256 verification helpers, and skill
 repository linters.
 
 # Examples
-```julia
-using EpiAwareSkills
+```jldoctest
+julia> using EpiAwareSkills
 
-lint_skills_repo().ok
+julia> lint_skills_repo().ok
+true
 ```
 """
 module EpiAwareSkills
@@ -31,10 +32,11 @@ Current fixture JSON schema version stamped on every skill fixture
 `data/manifest.json`, `reference/tier1/*.json`, and `reference/tier2/*.json`.
 
 # Examples
-```julia
-using EpiAwareSkills
+```jldoctest
+julia> using EpiAwareSkills
 
-FIXTURE_SCHEMA_VERSION == "1.0"
+julia> FIXTURE_SCHEMA_VERSION == "1.0"
+true
 ```
 """
 const FIXTURE_SCHEMA_VERSION = "1.0"
@@ -505,12 +507,14 @@ with `shasum -a 256 -c SHA256SUMS`.
 - `String`: Path to the written `SHA256SUMS` file.
 
 # Examples
-```julia
-mktempdir() do dir
-    write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
-    sums = write_sha256sums(dir)
-    isfile(sums)
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
+           isfile(write_sha256sums(dir))
+       end
+true
 ```
 """
 function write_sha256sums(fixtures_dir::AbstractString)::String
@@ -540,12 +544,15 @@ Verify every entry in `sums_file` against files relative to `dirname(sums_file)`
 - `Vector{String}`: Error messages for any missing, malformed, or mismatched entries (empty when all checksums pass).
 
 # Examples
-```julia
-mktempdir() do dir
-    write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
-    sums = write_sha256sums(dir)
-    isempty(verify_sha256sums(sums))
-end
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> mktempdir() do dir
+           write(joinpath(dir, "sample.csv"), "id,x\\n1,2.0\\n")
+           sums = write_sha256sums(dir)
+           isempty(verify_sha256sums(sums))
+       end
+true
 ```
 """
 function verify_sha256sums(sums_file::AbstractString)::Vector{String}
@@ -590,8 +597,8 @@ manifests, manifest version parity with `Project.toml`, portable `SKILL.md`
 frontmatter, absence of nested `SKILL.md` files, in-skill relative markdown
 links, non-overlapping EpiAware prose checks (UK English and one sentence per
 line; banned words and 40-word limits live in `EpiAwarePackageTools`),
-data-vs-reference separation, `fixture_schema_version` validation, and
-`SHA256SUMS` parity.
+data-vs-reference separation, `fixture_schema_version` validation, `SHA256SUMS`
+parity, and pinned `SHA256SUMS` digests in `SKILL.md`.
 
 # Arguments
 - `root::AbstractString`: Repository root directory to lint. Defaults to `pkgdir(EpiAwareSkills)`.
@@ -600,9 +607,11 @@ data-vs-reference separation, `fixture_schema_version` validation, and
 - `NamedTuple`: `(ok::Bool, errors::Vector{String}, checked_skills::Vector{String}, l1_footprint::NamedTuple)`.
 
 # Examples
-```julia
-res = lint_skills_repo()
-res.ok
+```jldoctest
+julia> using EpiAwareSkills
+
+julia> lint_skills_repo().ok
+true
 ```
 """
 function lint_skills_repo(
@@ -785,6 +794,13 @@ function lint_skills_repo(
                     end
                 elseif basename(path) == "SHA256SUMS"
                     append!(errors, verify_sha256sums(path))
+                    sums_digest = bytes2hex(sha256(read(path)))
+                    if !occursin(sums_digest, text)
+                        push!(
+                            errors,
+                            "Pinned SHA256SUMS digest ($sums_digest) missing from skills/$entry/SKILL.md",
+                        )
+                    end
                 end
             end
         end

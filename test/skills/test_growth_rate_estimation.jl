@@ -7,25 +7,9 @@
     skill_md = joinpath(skill_dir, "SKILL.md")
     refs_dir = joinpath(skill_dir, "references")
 
-    @test isfile(skill_md)
-    @test isdir(refs_dir)
-    @test length(readlines(skill_md)) <= 50
-
-    content = read(skill_md, String)
-    fm_match = match(r"\A---\n(.*?)\n---\n"s, content)
-    @test fm_match !== nothing
-    frontmatter = fm_match.captures[1]
-
-    @test occursin(r"^name:\s*growth-rate-estimation$"m, frontmatter)
-    @test occursin(r"^license:\s*MIT$"m, frontmatter)
-    @test occursin(r"Do not use"i, frontmatter)
-    @test !occursin(r"^disable-model-invocation:"m, frontmatter)
-    @test !occursin(r"^user-invocable:"m, frontmatter)
-
-    desc_match = match(r"^description:\s*(.*?)(?=^[a-z0-9_-]+:|\z)"ms, frontmatter)
-    @test desc_match !== nothing
-    desc_clean = replace(strip(String(desc_match.captures[1])), r"\s+" => " ")
-    @test length(desc_clean) <= 650
+    fm = EpiAwareSkills._parse_frontmatter(read(skill_md, String))
+    @test fm !== nothing
+    @test occursin(r"Do not use"i, get(fm, "description", ""))
 
     expected_stages = (
         "references/01-scope-and-audit.md",
@@ -42,15 +26,6 @@
             "references/handoff-contracts.md",
         ],
     )
-
-    linked_refs = Set{String}()
-    for m in eachmatch(r"\]\((references/[^)]+)\)", content)
-        rel = String(m.captures[1])
-        push!(linked_refs, rel)
-        @test isfile(joinpath(skill_dir, rel))
-        @test count(==('/'), rel) == 1
-    end
-    @test linked_refs == expected_refs
 
     actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
     @test actual_refs == expected_refs
@@ -88,21 +63,16 @@
     end
 end
 
-@testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:skills] setup = [JsonParity] begin
-    using EpiAwareSkills: EpiAwareSkills, verify_sha256sums
+@testitem "growth-rate-estimation fixtures, checksums, parity, and invariants" tags = [:fixtures] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
 
     root = pkgdir(EpiAwareSkills)
     skill_dir = joinpath(root, "skills", "growth-rate-estimation")
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
-    sums_file = joinpath(fixtures_dir, "SHA256SUMS")
-
     @test isfile(joinpath(fixtures_dir, "README.md"))
-    @test isempty(verify_sha256sums(sums_file))
 
-    sums_digest = EpiAwareSkills.bytes2hex(EpiAwareSkills.sha256(read(sums_file)))
     skill_text = read(joinpath(skill_dir, "SKILL.md"), String)
-    @test occursin(sums_digest, skill_text)
     @test occursin("shasum -a 256 -c SHA256SUMS", skill_text)
 
     manifest = EpiAwareSkills.JSON.parse(
@@ -210,61 +180,19 @@ end
     end
 
     @testset "Deterministic regeneration parity (downgrade-compat safe)" begin
-        function _manifest_paths(path::AbstractString)
-            return sort!(
-                String[
-                    strip(split(strip(line); limit = 2)[2]) for
-                        line in eachline(path) if !isempty(strip(line))
-                ],
-            )
-        end
-
-        mktempdir() do tmp
-            EpiAwareSkills.GrowthRateEstimationFixtures.generate(tmp)
-            @test isempty(verify_sha256sums(joinpath(tmp, "SHA256SUMS")))
-
-            committed_paths = filter(!=("README.md"), _manifest_paths(sums_file))
-            regen_paths = _manifest_paths(joinpath(tmp, "SHA256SUMS"))
-            @test committed_paths == regen_paths
-
-            for rel in committed_paths
-                p_comm = joinpath(fixtures_dir, rel)
-                p_reg = joinpath(tmp, rel)
-                if endswith(rel, ".json")
-                    @test _json_approx_equal(
-                        EpiAwareSkills.JSON.parse(read(p_comm, String)),
-                        EpiAwareSkills.JSON.parse(read(p_reg, String));
-                        rtol = 1.0e-5,
-                        atol = 1.0e-6,
-                        exact_ints = true,
-                    )
-                else
-                    @test read(p_comm) == read(p_reg)
-                end
-            end
-        end
+        SkillTestHelpers.assert_fixture_parity(
+            EpiAwareSkills.GrowthRateEstimationFixtures, fixtures_dir
+        )
     end
 
-    @testset "Zero ground-truth metric leaks outside tier2 and docs prose check" begin
-        leak_probes = (
+    @testset "Zero ground-truth metric leaks outside tier2" begin
+        leak_probes = String[
             string(round(t2_g1["reference_estimators"]["nb2_rw2_laplace_smoother"]["r_rmse"]; digits = 4)),
             string(round(t2_g1["reference_estimators"]["renewal_derived_nb2"]["r_rmse"]; digits = 4)),
             string(round(t2_g2["negative_controls"]["naive_log_linear_14d"]["slope_r"]; digits = 4)),
-        )
-        visible_files = String[
-            joinpath(skill_dir, "SKILL.md"),
-            joinpath(fixtures_dir, "README.md"),
-            joinpath(fixtures_dir, "data", "manifest.json"),
-            joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"),
         ]
-        for f in readdir(joinpath(skill_dir, "references"))
-            endswith(f, ".md") && push!(visible_files, joinpath(skill_dir, "references", f))
-        end
-        for fpath in visible_files
-            txt = read(fpath, String)
-            for probe in leak_probes
-                @test !occursin(probe, txt)
-            end
-        end
+        SkillTestHelpers.assert_no_truth_leaks(
+            skill_dir, leak_probes; include_tier1 = true
+        )
     end
 end

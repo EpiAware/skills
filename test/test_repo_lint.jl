@@ -1,6 +1,7 @@
-@testitem "Skills repository lint and SHA256 helpers" begin
-    using EpiAwareSkills
-    using Test
+@testitem "Skills repository lint and SHA256 helpers" tags = [:lint] setup = [SkillTestHelpers] begin
+    using EpiAwareSkills: EpiAwareSkills, lint_skills_repo, verify_sha256sums,
+        write_sha256sums
+    using Test: @test
 
     root = pkgdir(EpiAwareSkills)
     res = lint_skills_repo(root)
@@ -60,9 +61,25 @@
         @test any(e -> occursin("Multiple sentences on one line", e), prose_bad.errors)
         @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
     end
+
+    mktempdir() do dir
+        SkillTestHelpers.make_minimal_repo(dir; skill_name = "demo", sync_manifests = true)
+        sdir = joinpath(dir, "skills", "demo")
+        fdir = joinpath(sdir, "assets", "fixtures")
+        mkpath(joinpath(fdir, "data"))
+        write(joinpath(fdir, "data", "obs.csv"), "id,x\n1,2.0\n")
+        sums = write_sha256sums(fdir)
+        sums_digest = bytes2hex(EpiAwareSkills.sha256(read(sums)))
+        unpinned = lint_skills_repo(dir)
+        @test !unpinned.ok
+        @test any(
+            e -> occursin("SHA256SUMS", e) && occursin(sums_digest, e),
+            unpinned.errors,
+        )
+    end
 end
 
-@testitem "EpiAwarePackageTools prose checks across skills, templates, docs, and READMEs" begin
+@testitem "EpiAwarePackageTools prose checks across skills, templates, docs, and READMEs" tags = [:lint] begin
     using EpiAwarePackageTools: EpiAwarePackageTools
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test, @testset
@@ -116,7 +133,7 @@ end
     end
 end
 
-@testitem "Standardised fixture generator submodule entry points" begin
+@testitem "Standardised fixture generator submodule entry points" tags = [:fixtures] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -137,7 +154,7 @@ end
     @test !occursin("FastGaussQuadrature =", cal_project)
 end
 
-@testitem "Manifest version sync with Project.toml" begin
+@testitem "Manifest version sync with Project.toml" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: lint_skills_repo
     using Test: @test
 
@@ -155,12 +172,13 @@ end
             }
             """,
         )
-        write(joinpath(dir, "Project.toml"), project_toml)
-        write(joinpath(dir, "plugin.json"), plugin_json)
-        mkpath(joinpath(dir, ".agents"))
-        write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
-        mkpath(joinpath(dir, ".claude-plugin"))
-        write(joinpath(dir, ".claude-plugin", "marketplace.json"), marketplace_json)
+        SkillTestHelpers.make_minimal_repo(
+            dir;
+            project_toml = project_toml,
+            plugin_json = plugin_json,
+            agents_skills_json = "{\"entries\":[]}\n",
+            marketplace_json = marketplace_json,
+        )
         return nothing
     end
 
@@ -262,21 +280,16 @@ end
     end
 end
 
-@testitem "Consolidated skill-structure invariants and shared JSON writer" begin
+@testitem "Consolidated skill-structure invariants and shared JSON writer" tags = [:lint] setup = [SkillTestHelpers] begin
     using EpiAwareSkills: EpiAwareSkills, lint_skills_repo
     using Test: @test, @testset
 
-    root = pkgdir(EpiAwareSkills)
-
     @testset "Portable frontmatter allowlist and one-level-deep reference links" begin
         mktempdir() do dir
-            write(joinpath(dir, "plugin.json"), "{\"name\":\"demo\",\"version\":\"0.1.0\"}\n")
-            mkpath(joinpath(dir, ".agents"))
-            write(joinpath(dir, ".agents", "skills.json"), "{\"entries\":[]}\n")
-            mkpath(joinpath(dir, ".claude-plugin"))
-            write(
-                joinpath(dir, ".claude-plugin", "marketplace.json"),
-                "{\"name\":\"demo\",\"plugins\":[]}\n",
+            SkillTestHelpers.make_minimal_repo(
+                dir;
+                agents_skills_json = "{\"entries\":[]}\n",
+                marketplace_json = "{\"name\":\"demo\",\"plugins\":[]}\n",
             )
             sdir = joinpath(dir, "skills", "demo")
             mkpath(joinpath(sdir, "references", "sub"))
@@ -326,7 +339,7 @@ end
     end
 end
 
-@testitem "No bare DIC acronym in user-facing skill and docs prose" tags = [:skills] begin
+@testitem "No bare DIC acronym in user-facing skill, docs, and evals prose" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
@@ -367,10 +380,17 @@ end
             @test !occursin(r"\bDIC\b", read(fpath, String))
         end
     end
+
+    for eval_file in ("tasks.json", "adversarial.json")
+        fpath = joinpath(root, "evals", eval_file)
+        isfile(fpath) || continue
+        checked[] += 1
+        @test !occursin(r"\bDIC\b", read(fpath, String))
+    end
     @test checked[] > 0
 end
 
-@testitem "README lists every shipped skill" tags = [:skills] begin
+@testitem "README lists every shipped skill" tags = [:lint] begin
     using EpiAwareSkills: EpiAwareSkills
     using Test: @test
 
