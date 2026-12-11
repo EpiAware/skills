@@ -77,6 +77,7 @@ Generated with `ScoringRules.jl` (`crps`, `es`, `vs`, and quantile `wis`).
 | `E1_correlated_trajectories_and_scale` | Trajectory ensembles | Identical-marginal joint vs permuted ensembles + scale reversal | Marginal-only scoring, `log(CRPS)` mistake, single-scale bias |
 | `E2_relative_scores_and_missingness` | Model comparison | Multi-regime matched and partial-coverage targets | Mean of pointwise score ratios (`arXiv:2612.07524`), unmatched sets |
 | `E3_calibration_and_vintage_discipline` | Calibration and vintages | Count cells with as-of-origin vs matured truth and vintage dates | Overconfident low-MAE models, immature truth, data-vintage leakage |
+| `E4_propriety` | Propriety verification | Correlated 3-horizon ensemble (`true_P` vs 5 misspecified competitors) | Improper scoring rules, MAE fooled by `point_median`, raw `coverage_90` fooled by `overdispersed` |
 
 ## Transmission Pairs (`transmission-pairs`)
 
