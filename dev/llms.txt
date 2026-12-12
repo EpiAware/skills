@@ -1,0 +1,155 @@
+# EpiAwareSkills.jl
+
+> Method- and tool-neutral agent skills for infectious disease modelling, backed by static canonical verification fixtures and Julia maintainer tooling.
+
+Base URL: https://epiaware.org/skills/dev/
+
+Repository: https://github.com/EpiAware/skills. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc EpiAwareSkills.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc EpiAwareSkills.<symbol>`.
+
+- `FIXTURE_SCHEMA_VERSION`: Current fixture JSON schema version stamped on every skill fixture `data/manifest.json`, `reference/tier1/*.json`, and `reference/tier2/*.json`.
+- `lint_skills_repo`: Run repository-wide validation checks for `EpiAware/skills`, including zero Python files, zero auto-started MCP configs, valid plugin and fixture JSON manifests, manifest version parity with `Project.toml`, portable `SKILL.md` frontmatter, absence of nested `SKILL.md` files, in-skill relative markdown links, non-overlapping EpiAware prose checks (UK English and one sentence per line; banned words and 40-word limits live in `EpiAwarePackageTools`), data-vs-reference separation, `fixture_schema_version` validation, `SHA256SUMS` parity, and pinned `SHA256SUMS` digests in `SKILL.md`.
+- `render_skill_docs`: Render every shipped skill under `skills/<name>/` into Documenter-ready Markdown sub-pages under `out_dir` (`docs/src/skills/<name>/index.md` for `SKILL.md` and `docs/src/skills/<name>/<ref>.md` for each `references/<ref>.md`).
+- `scaffold_skill`: Create a new skill skeleton under `skills/<name>/` (with `SKILL.md` and `references/`) and a `@testitem` stub at `test/skills/test_<slug>.jl`.
+- `sync_skill_manifests`: Mechanically regenerate `.claude-plugin/marketplace.json` from `Project.toml` and the sorted skill directories under `skills/`, preserving existing plugin descriptions and categories while keeping all bundle and per-skill `strict: false` entries deterministic.
+- `verify_sha256sums`: Verify every entry in `sums_file` against files relative to `dirname(sums_file)`.
+- `write_sha256sums`: Compute SHA-256 checksums for every file under `fixtures_dir` (excluding `SHA256SUMS` itself) and write a deterministic `SHA256SUMS` manifest compatible with `shasum -a 256 -c SHA256SUMS`.
+
+## Overview
+
+- [Home](index.md): Method- and tool-neutral agent skills for infectious disease modelling, backed by static canonical verification fixtures and Julia maintainer tooling.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): This page is for epidemiologists and model developers using `EpiAware/skills` for the first time, and for maintainers verifying the repository.
+- [Delay to Rt handoff](tutorials/walkthroughs/delay-to-rt.md): This worked walkthrough illustrates how an analyst using any statistical language (such as R, Stan, Python, or Julia) runs `delay-distribution` and hands off uncertainty-preserving delay PMFs into `rt-estimation`.
+- [Nowcasting to evaluation](tutorials/walkthroughs/nowcast-to-evaluation.md): This worked walkthrough illustrates how an analyst in any language runs `nowcasting` on an incomplete reporting triangle and hands off retrospective multi-vintage draws to `forecast-evaluation`.
+
+## Explanation
+
+- [Verification architecture](explanation/verification-architecture.md): `EpiAware/skills` pairs progressive-disclosure modelling skills with static canonical fixtures so any model can be checked in any language without a Julia or Python runtime.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for EpiAwareSkills.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for EpiAwareSkills.jl.
+- [Fixture catalogue](reference/fixture-catalogue.md): This reference lists every committed static verification fixture under `skills/<domain>/assets/fixtures/`, its activation trigger, data regime, and primary negative controls.
+
+## Skills
+
+- [Overview](skills/index.md): This page lists every shipped skill in `EpiAware/skills` and links to its rendered documentation pages built directly from the installed `SKILL.md` routers and reference guides.
+- [Overview](skills/delay-distribution/index.md): This skill guides tool- and method-neutral delay estimation grounded in Charniga et al.
+- [Stage 1: Scope, Data Audit, and Bias Classification](skills/delay-distribution/01-scope-and-audit.md): Define the epidemiological estimand and audit the linelist before choosing a distribution or writing model code.
+- [Stage 2: Model Specification, Scaling, and Fixture Selection](skills/delay-distribution/02-specification-and-scaling.md): Prerequisite: `## Stage 1` in `delay-analysis-log.md` with estimand, ascertainment direction, closure cutoff, and bias classification.
+- [Stage 3: Canonical Verification and Self-Simulation](skills/delay-distribution/03-verify-canonical.md): Prerequisite: `## Stage 2` in `delay-analysis-log.md` with locked fixtures, generic priors, and module path.
+- [Stage 4: Fit, Diagnose, and Criticise on Real Data](skills/delay-distribution/04-fit-and-diagnose.md): Prerequisite: passing `## Stage 3` in `delay-analysis-log.md` using the exact same module path and git SHA.
+- [Stage 5: Checklist Reporting and Downstream Handoff](skills/delay-distribution/05-report-and-handoff.md): Prerequisite: passing `## Stage 4` in `delay-analysis-log.md` with converged fits and observed-scale visual PPCs.
+- [Bias Decision Tree for Epidemiological Delay Distributions](skills/delay-distribution/bias-decision-tree.md): Adapted from Charniga et al.
+- [Charniga et al. (2024) Reporting Checklist](skills/delay-distribution/charniga-checklist.md): Auditable checklist adapted from Charniga et al.
+- [Downstream Handoff Contract (rt-estimation, nowcasting, and severity-estimation)](skills/delay-distribution/downstream-handoff.md): Export delay outputs in plain JSON and CSV so downstream `rt-estimation`, `nowcasting`, and `severity-estimation` pipelines consume them unambiguously without language coupling.
+- [Delay Modelling Pitfalls](skills/delay-distribution/modelling-pitfalls.md): Concrete failure modes observed across epidemiological delay analyses and canonical test suites.
+- [Overview](skills/epiaware-contributing/index.md): This skill signposts existing `EpiAware` tooling and standards instead of duplicating package documentation.
+- [AD Safety, ADRegistry Testing, and Contribution Workflow](skills/epiaware-contributing/ad-and-workflows.md): Follow this guide when implementing differentiable components or contributing pull requests across `EpiAware` packages.
+- [Package Tooling, QA, and Documentation](skills/epiaware-contributing/package-tooling-and-qa.md): Use `EpiAwarePackageTools.jl` to adopt and maintain shared CI, testing, formatting, and documentation machinery across `EpiAware` repositories.
+- [Overview](skills/epiaware-packages/index.md): Use this skill only when the user opts into EpiAware Julia packages for implementation or an optional cross-check.
+- [CensoredDistributions.jl](skills/epiaware-packages/censored-distributions.md): Use `CensoredDistributions.jl` for primary, secondary, and double interval censoring, right truncation, and right censoring of delay distributions.
+- [ComposableRecurrences.jl](skills/epiaware-packages/composable-recurrences.md): Use `ComposableRecurrences.jl` for discrete-time renewal recurrences, delay convolutions, depletion, and time-varying operators across single or multiple strata.
+- [ComposableTuringIDModels.jl](skills/epiaware-packages/composable-turing-id-models.md): Use `ComposableTuringIDModels.jl` to assemble Bayesian infectious disease models in Turing from latent infection processes, observation models, and `ComposableRecurrences.jl` operators.
+- [ComposedDistributions.jl](skills/epiaware-packages/composed-distributions.md): Use `ComposedDistributions.jl` to build compositional event graphs combining multiple distributions in sequence, in parallel, or under competing risks.
+- [ConvolvedDistributions.jl](skills/epiaware-packages/convolved-distributions.md): Use `ConvolvedDistributions.jl` for sums and convolutions of independent continuous or discrete distributions (for example incubation plus onset-to-report).
+- [DistributionsInference.jl](skills/epiaware-packages/distributions-inference.md): Use `DistributionsInference.jl` to bridge EpiAware distributions to DynamicPPL and Turing models, bijector codecs, and optimisation objectives.
+- [LoweredDistributions.jl](skills/epiaware-packages/lowered-distributions.md): Use `LoweredDistributions.jl` to lower dwell-time and event-graph distributions into phase-type, CTMC, ODE, Petri-net, or jump-process representations.
+- [ModifiedDistributions.jl](skills/epiaware-packages/modified-distributions.md): Use `ModifiedDistributions.jl` for generic distribution modifiers such as affine transforms, weighting, thinning, and cumulative transforms.
+- [ReparameterisedDistributions.jl](skills/epiaware-packages/reparameterised-distributions.md): Use `ReparameterisedDistributions.jl` to switch parameterisations of `Distributions.jl` families (for example mean and standard deviation versus shape and scale).
+- [ScoringRules.jl](skills/epiaware-packages/scoring-rules.md): Use `ScoringRules.jl` for proper probabilistic scoring rules including CRPS, quantile score, WIS, energy score, variogram score, and threshold-weighted scores.
+- [Overview](skills/epidemic-forecasting/index.md): Follow stages 1 to 5 in order and record each completed stage in `forecast-analysis-log.md` in the user's project before reading the next stage.
+- [Stage 1: Scope, Data Audit, and Vintage Discipline](skills/epidemic-forecasting/01-scope-and-audit.md): Lock the probabilistic forecast targets, horizon limits, and origin-vintage boundary before writing model code.
+- [Stage 2: Model Specification, Scaling, and Fixture Selection](skills/epidemic-forecasting/02-specification-and-scaling.md): Requires `## Stage 1` logged in `forecast-analysis-log.md`.
+- [Stage 3: Canonical Fixture Verification](skills/epidemic-forecasting/03-verify-canonical.md): Requires `## Stage 2` logged in `forecast-analysis-log.md` with locked fixtures, generic priors, and the forecasting module path.
+- [Stage 4: Fitting, Diagnostics, and Retrospective Backtesting](skills/epidemic-forecasting/04-fit-and-diagnose.md): Requires `## Stage 3` logged in `forecast-analysis-log.md` with all locked fixtures and self-simulation checks passing.
+- [Stage 5: Checklist Reporting and Downstream Handoff](skills/epidemic-forecasting/05-report-and-handoff.md): Requires `## Stage 4` logged in `forecast-analysis-log.md`.
+- [Auditable Epidemic Forecasting Checklist](skills/epidemic-forecasting/forecasting-checklist.md): Complete this table during Stage 5 using `✅` (fully verified), `🟡` (partially verified, approximate, or caveated), or `❌` (unmet or omitted).
+- [Epidemic Forecasting Pitfalls](skills/epidemic-forecasting/forecasting-pitfalls.md): Concrete failure modes observed across real-time infectious disease forecasting pipelines.
+- [Overview](skills/forecast-evaluation/index.md): Follow Stages 1 to 5 in order and append each stage summary to `evaluation-analysis-log.md` in the user's project before reading the next stage.
+- [Stage 1: Scope, Targets, and Vintage Discipline](skills/forecast-evaluation/01-scope-and-audit.md): Define what is being evaluated and lock the truth standard before viewing any scores.
+- [Stage 2: Mandatory Multi-Angle Visual Criticism](skills/forecast-evaluation/02-visual-criticism.md): Prerequisite: `## Stage 1` in `evaluation-analysis-log.md` with evaluation truth cutoff and vintage filter defined.
+- [Stage 3: Canonical Verification](skills/forecast-evaluation/03-verify-canonical.md): Prerequisite: `## Stage 1` and `## Stage 2` in `evaluation-analysis-log.md`.
+- [Stage 4: Scoring, Calibration, and Model Comparison](skills/forecast-evaluation/04-score-and-compare.md): Prerequisite: passing `## Stage 3` in `evaluation-analysis-log.md` across `E0`–`E4` and all seven property checks.
+- [Stage 5: Reporting and Downstream Handoff](skills/forecast-evaluation/05-report-and-handoff.md): Prerequisite: `## Stage 1` to `## Stage 4` completed in `evaluation-analysis-log.md`.
+- [Forecast Evaluation Reporting Checklist](skills/forecast-evaluation/evaluation-checklist.md): Copy this table into `evaluation-analysis-log.md` during Stage 5.
+- [Scoring Guide and Common Pitfalls](skills/forecast-evaluation/scoring-guide.md): All scoring rules below follow the lower-is-better (negative orientation) convention ([Gneiting & Raftery 2007](https://doi.org/10.1198/016214506000001437)).
+- [Multi-Angle Visualisation Checklist](skills/forecast-evaluation/visualisation-checklist.md): Visual criticism precedes scoring so structural bugs, vintage mismatches, and tail pathologies surface immediately.
+- [Overview](skills/growth-rate-estimation/index.md): Guide time-varying epidemic growth-rate estimation `r(t)` and discrete Wallinga and Lipsitch `r(t)`-to-`R(t)` conversion without coupling to a specific language or package.
+- [Stage 1: Scope and Data Audit](skills/growth-rate-estimation/01-scope-and-audit.md): Establish what epidemic trajectory the user wants to summarise before choosing a smoother or growth estimator.
+- [Stage 2: Specification and Scaling](skills/growth-rate-estimation/02-specification-and-scaling.md): Requires `## Stage 1` logged in `growth-rate-analysis-log.md`.
+- [Stage 3: Canonical Verification](skills/growth-rate-estimation/03-verify-canonical.md): Requires `## Stage 2` logged in `growth-rate-analysis-log.md`.
+- [Stage 4: Fitting and Criticism](skills/growth-rate-estimation/04-fit-and-diagnose.md): Requires `## Stage 3` logged in `growth-rate-analysis-log.md`.
+- [Stage 5: Reporting and Handoff](skills/growth-rate-estimation/05-report-and-handoff.md): Requires `## Stage 4` logged in `growth-rate-analysis-log.md`.
+- [Growth-Rate Reporting Checklist](skills/growth-rate-estimation/growth-rate-checklist.md): Complete every applicable row in Stage 5 using `✅` (passed with evidence), `🟡` (partial or justified caveat), or `❌` (not met) and record the table in `growth-rate-analysis-log.md`.
+- [Growth-Rate Estimation Pitfalls](skills/growth-rate-estimation/growth-rate-pitfalls.md): This reference catalogues recurring failure modes in epidemic growth-rate estimation and `r(t)`-to-`R(t)` conversion, together with how fixtures `G1`–`G3` detect them.
+- [Handoff Contracts for Growth-Rate Estimation](skills/growth-rate-estimation/handoff-contracts.md): Explicit file contracts let `growth-rate-estimation` consume upstream delay, generation-interval, and nowcast artefacts and export clean outputs to downstream skills without coupling software implementations.
+- [Overview](skills/julia-workflow/index.md): This skill is opt-in and guides Julia toolchain setup, project-scoped environments, and warm REPL iteration.
+- [Optional Warm Julia REPL over MCP (AgentREPL.jl)](skills/julia-workflow/agent-repl-mcp.md): A warm Julia MCP session keeps one Julia worker alive across edits so startup and compilation cost is paid once.
+- [Juliaup and Project Environment Discipline](skills/julia-workflow/juliaup-and-projects.md): Follow this guide when a user chooses Julia and asks for installation, channel selection, or project environment setup.
+- [Overview](skills/linelist-data-audit/index.md): Follow stages 1 to 5 in order and record each completed stage in `data-audit-log.md` in the user's project before reading the next stage.
+- [Stage 1: Scope and Data Characterisation](skills/linelist-data-audit/01-scope-and-characterisation.md): Create `data-audit-log.md` in the user's workspace before inspecting or modifying any raw data, and read [data-defects-and-pitfalls.md](data-defects-and-pitfalls.md) and [audit-checklist.md](audit-checklist.md) alongside this stage.
+- [Stage 2: Defect Rules, Scaling, and Ledger Design](skills/linelist-data-audit/02-defect-rules-and-ledger.md): Requires `## Stage 1` logged in `data-audit-log.md`.
+- [Stage 3: Canonical Dirty-Data Verification](skills/linelist-data-audit/03-verify-canonical.md): Requires `## Stage 2` logged in `data-audit-log.md` with locked rules and fixture list.
+- [Stage 4: Real-Data Audit, Cleaning Ledger, and Privacy Diagnostics](skills/linelist-data-audit/04-audit-clean-and-diagnose.md): Requires `## Stage 3` logged in `data-audit-log.md` with a passing commit SHA.
+- [Stage 5: Checklist Reporting, Privacy Sign-Off, and Handoff](skills/linelist-data-audit/05-report-and-handoff.md): Requires `## Stage 4` logged in `data-audit-log.md` with a reconciled cleaning ledger.
+- [Auditable 12-Item Linelist Data-Audit Checklist](skills/linelist-data-audit/audit-checklist.md): Mark each item `✅` (verified with file or figure evidence), `🟡` (partial or documented caveat), or `❌` (unverified or violated).
+- [Surveillance Data Defects and Common Pitfalls](skills/linelist-data-audit/data-defects-and-pitfalls.md): Concrete failure modes that distort downstream delay, nowcasting, and $R_t$ analyses when left unaudited before modelling.
+- [Clean-Data and Cleaning-Ledger Handoff Contracts](skills/linelist-data-audit/handoff-contracts.md): Downstream skills consume audited linelists without repeating silent row-filtering or losing provenance.
+- [Overview](skills/modelling-workflow/index.md): This orchestrator adapts [Abbott et al.
+- [Stage 1: Research Question, Data Review, and Model DAGs](skills/modelling-workflow/01-question-and-dags.md): Grounded in Sections 2 and 3.1–3.6 of [Abbott et al.
+- [Stage 2: Inference, Computation, and Implementation Choices](skills/modelling-workflow/02-inference-and-implementation.md): Prerequisite: `## Stage 1` in `workflow-log.md` with modularised process and observation DAGs.
+- [Stage 3: Model Specification, Validation, and Criticism](skills/modelling-workflow/03-specification-and-validation.md): Prerequisite: `## Stage 1` modular DAGs and `## Stage 2` inference and diagnostic plans in `workflow-log.md`.
+- [Stage 4: Data Integration, Workflow Iteration, and Reporting](skills/modelling-workflow/04-integration-and-iteration.md): Prerequisite: validated single-source submodels from `## Stage 3` in `workflow-log.md` with resolved convergence and predictive-check issues.
+- [Skill Routing, Cross-Skill Hazards, and Case-Study Ladder](skills/modelling-workflow/skill-routing-and-handoffs.md): Route each concrete submodel or audit step to its dedicated skill instead of duplicating domain checklists inside `modelling-workflow`.
+- [Overview](skills/nowcasting/index.md): Follow Stages 1 to 5 in order and append each stage summary to `nowcast-analysis-log.md` in the user's project before reading the next stage.
+- [Stage 1: Scope and Reporting-Triangle Audit](skills/nowcasting/01-scope-and-audit.md): Confirm the user's goal is real-time nowcasting of incomplete surveillance counts by reference date.
+- [Stage 2: Specification and Algorithmic Scaling](skills/nowcasting/02-specification-and-scaling.md): Prerequisite: `## Stage 1` in `nowcast-analysis-log.md` with cutoff `T`, max delay `D`, and detected reporting features.
+- [Stage 3: Canonical Verification](skills/nowcasting/03-verify-canonical.md): Prerequisite: `## Stage 2` in `nowcast-analysis-log.md` with locked fixtures and generic priors.
+- [Stage 4: Fit, Diagnostics, and Criticism](skills/nowcasting/04-fit-and-diagnose.md): Prerequisite: passing `## Stage 3` in `nowcast-analysis-log.md` with commit SHA and fresh-seed self-simulation.
+- [Stage 5: Checklist Reporting and Handoff](skills/nowcasting/05-report-and-handoff.md): Prerequisite: `## Stage 4` in `nowcast-analysis-log.md` with convergence metrics, triangle PPCs, and retrospective evaluation findings.
+- [Upstream and Downstream Handoff Contracts](skills/nowcasting/handoff-contracts.md): When consuming an observation delay estimate from `delay-distribution` Stage 5: - Require 0-indexed delay masses (`d = 0, 1, ..., D`, `D + 1` classes), explicit truncation bound `D`, and posterior parameter or PMF draws.
+- [Auditable Nowcasting Checklist](skills/nowcasting/nowcasting-checklist.md): Complete this table during Stage 5 using `✅` (fully verified), `🟡` (partially verified, approximate, or visual check only), or `❌` (unmet or omitted).
+- [Reporting-Triangle Pitfalls](skills/nowcasting/nowcasting-pitfalls.md): Never compute delay PMFs from raw column sums ($\sum_t n_{t,d} / \sum_{t,d'} n_{t,d'}$) or by averaging row proportions across incomplete rows.
+- [Overview](skills/rt-estimation/index.md): Follow Stages 1 to 5 in order and append each stage summary to `rt-analysis-log.md`.
+- [Stage 1: Scope and Data Audit](skills/rt-estimation/01-scope-and-audit.md): Read [gostic-best-practices.md](gostic-best-practices.md) and [delay-handoff-contract.md](delay-handoff-contract.md) before starting.
+- [Stage 2: Model Specification and Scaling Audit](skills/rt-estimation/02-specification.md): Prerequisite: `## Stage 1` in `rt-analysis-log.md` with estimand, incidence stream type, and audited delay inputs.
+- [Stage 3: Canonical Fixture Verification](skills/rt-estimation/03-verify-canonical.md): Prerequisite: `## Stage 2` in `rt-analysis-log.md` with locked fixture triggers and generic priors.
+- [Stage 4: Fit, Diagnostics, and Criticism](skills/rt-estimation/04-fit-and-diagnose.md): Prerequisite: passing `## Stage 3` in `rt-analysis-log.md` with verified module path, git SHA, and fresh-seed self-simulation.
+- [Stage 5: Checklist Reporting and Handoff](skills/rt-estimation/05-report-and-handoff.md): Prerequisite: `## Stage 4` in `rt-analysis-log.md` with convergence metrics, visual PPCs, and sensitivity summaries.
+- [Upstream Delay and Nowcast Contract and Stage 5 Export Format](skills/rt-estimation/delay-handoff-contract.md): Consume generation-interval PMFs and draws (`gi-handoff.json` and `gi-posterior-draws.csv`) from `transmission-pairs` Stage 5 when infection or transmission-pair data exist.
+- [Best Practices and Common Failure Modes for R_t Estimation](skills/rt-estimation/gostic-best-practices.md): This note distils Gostic et al.
+- [Auditable R_t Estimation and Reporting Checklist](skills/rt-estimation/rt-checklist.md): Use this four-column table in Stage 5 (`rt-analysis-log.md` and final report).
+- [Overview](skills/severity-estimation/index.md): Follow stages 1 to 5 in order and log each completed stage in `severity-analysis-log.md` in the user's project before reading the next stage.
+- [Stage 1: Scope, Ascertainment Pyramid, and Data Audit](skills/severity-estimation/01-scope-and-audit.md): Define the target severity estimand and audit the surveillance data before choosing any model.
+- [Stage 2: Model Specification, Scaling, and Fixture Triggers](skills/severity-estimation/02-specification-and-scaling.md): Requires `## Stage 1` logged in `severity-analysis-log.md`.
+- [Stage 3: Canonical Static Fixture Verification](skills/severity-estimation/03-verify-canonical.md): Requires `## Stage 2` logged in `severity-analysis-log.md`.
+- [Stage 4: Fitting, Diagnostics, and Sensitivity Analysis](skills/severity-estimation/04-fit-and-diagnose.md): Requires `## Stage 3` logged in `severity-analysis-log.md`.
+- [Stage 5: Checklist Reporting and Downstream Handoff](skills/severity-estimation/05-report-and-handoff.md): Requires `## Stage 4` logged in `severity-analysis-log.md`.
+- [Auditable Severity Estimation and Reporting Checklist](skills/severity-estimation/severity-checklist.md): Copy this four-column table into `severity-analysis-log.md` during Stage 5.
+- [Severity Estimation Pitfalls and Reference Formulae](skills/severity-estimation/severity-pitfalls.md): Consult this guide during Stages 1 and 2 to avoid common real-time CFR, HFR, and IFR failure modes.
+- [Overview](skills/transmission-pairs/index.md): This skill guides method- and tool-neutral estimation of serial intervals, generation intervals, and presymptomatic fractions grounded in Charniga et al.
+- [Stage 1: Scope and Transmission-Pair Data Audit](skills/transmission-pairs/01-scope-and-audit.md): Define the target estimand and audit pair or cluster records before choosing a likelihood or fitting any model.
+- [Stage 2: Specification, Scaling, and Fixture Plan](skills/transmission-pairs/02-specification-and-scaling.md): Requires `## Stage 1` logged in `transmission-pairs-analysis-log.md`.
+- [Stage 3: Canonical Verification (Commit Before Reveal)](skills/transmission-pairs/03-verify-canonical.md): Requires `## Stage 2` logged in `transmission-pairs-analysis-log.md`.
+- [Stage 4: Fitting, Diagnostics, and Criticism](skills/transmission-pairs/04-fit-and-diagnose.md): Requires `## Stage 3` logged in `transmission-pairs-analysis-log.md`.
+- [Stage 5: Reporting and Downstream Handoff](skills/transmission-pairs/05-report-and-handoff.md): Requires `## Stage 4` logged in `transmission-pairs-analysis-log.md`.
+- [Charniga et al. (2024) Table 3 Transmission-Pair Checklist](skills/transmission-pairs/charniga-table3-checklist.md): Complete every row in Stage 5 using `✅` (passed with evidence), `🟡` (partial or justified caveat), or `❌` (not met).
+- [Downstream Generation-Interval Handoff Contract](skills/transmission-pairs/gi-handoff-contract.md): Export generation-interval outputs in plain JSON and CSV so `rt-estimation` and `growth-rate-estimation` consume them without language coupling.
+- [Transmission-Pair Methodology Reference](skills/transmission-pairs/pair-methodology.md): This reference collects the exact likelihoods and bias relationships cited across Stages 1 to 4.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `EpiAwareSkills` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `EpiAwareSkills`.
+- [Authoring skills and governance](developer/authoring-skills.md): This guide sets out the community authoring rubric, fixture calibration bar, review gates, and semantic versioning rules for contributing skills to `EpiAware/skills`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `EpiAwareSkills`.
+
