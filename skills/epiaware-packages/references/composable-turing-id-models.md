@@ -14,6 +14,11 @@ Use `ComposableRecurrences.jl` for standalone deterministic operators and `Distr
 - Check model data-requirement and observation lead-in contracts in the live tutorials before sampling.
 - Symbolic ODE and Enzyme extensions activate only after loading trigger packages (`using Catalyst`, `using ModelingToolkit`, or `using Enzyme`).
 
+## Next Release (`composable-recurrences` Branch)
+
+- **Breaking:** version `0.2` runs the renewal, latent, and delay recursions on `ComposableRecurrences.jl` and needs Julia `1.12`.
+- **Breaking:** `accumulate_scan`, the step structs, `apply_modifier`, the `renewal_*` helpers, and `AbstractLatentModel` are removed.
+
 ## Live Lookup
 
 Check the installed version with `Pkg.status("ComposableTuringIDModels")`.
