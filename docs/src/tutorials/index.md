@@ -5,8 +5,10 @@ Client installation commands for Claude Code, `agentskills.io`, and Antigravity 
 
 ## Choose Your Starting Point
 
-- Run an end-to-end delay-to-reproduction-number analysis in [Walkthrough: Delay Estimation to Rt Handoff](@ref tutorial-delay-to-rt).
-- Run a right-truncated nowcast and scoring workflow in [Walkthrough: Nowcasting to Forecast Evaluation](@ref tutorial-nowcast-to-evaluation).
+- Work step by step with an agent in [Use a skill in an interactive session](@ref how-to-interactive).
+- Hand a whole analysis to an agent in [Delegate a whole analysis to an agent](@ref how-to-delegated).
+- Share skills and run agent reviews in [Share skills across a team and in CI](@ref how-to-team-ci).
+- Run several skills in order in [Chain several skills in one workflow](@ref how-to-chaining).
 - Browse all thirteen shipped skills and cross-skill handoffs in the [Skills catalogue](@ref skills-overview).
 
 ## How a Domain Skill Runs
