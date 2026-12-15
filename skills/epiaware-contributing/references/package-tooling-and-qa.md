@@ -46,24 +46,32 @@ Follow these package conventions checked automatically by `test/package/quality.
 - Keep the managed `JuliaTestItems.toml` at the root so discovery stays inside `test/**` and nested `worktrees/` never shadow `@testsnippet`s.
 - Configure Aqua, `ExplicitImports`, JET, and README checks in `test/package/qa_config.jl`, never by editing managed `test/package/quality.jl`.
 - Keep all `using` and `import` statements explicit (`using Pkg: sym`) and centralised in `src/<Pkg>.jl` so `ExplicitImports` and import-centralisation checks pass.
+- Wrap docstrings in `@doc raw"""` so LaTeX and backslashes need no escaping.
 - Use `DocStringExtensions` templates with `# Arguments` and runnable `jldoctest` `# Examples` blocks verified by doctests.
 - Configure tutorials, page layout, and linkcheck settings in package-owned `docs/docs_config.jl`.
 - Keep the thin managed `docs/make.jl` calling `EpiAwarePackageTools.DocsBuild.build_docs` over Documenter and `DocumenterVitepress` so `docs/pages.jl` stays in sync.
 
-## 5. Code Review and Minimalism Criteria
+## 5. Design Principles and Review Criteria
 
-Apply the same bar during self-review and automated pull request review.
+Apply the same bar during design, self-review, and automated pull request review.
 
-- Reuse existing ecosystem packages rather than re-implementing utilities locally.
+- Keep packages PPL-agnostic: any distribution or tree fits through `DistributionsInference.jl` with `Turing`, `Wren`, or `Optim` from the same user code, changing only the backend.
+- Keep distribution-level packages (the `*Distributions` packages and the planned `GenerationTime.jl` and `ReproductionNumber.jl`) free of any PPL or `ComposableTuringIDModels.jl` dependency.
+- Write minimal code behind an expressive API with one obvious way to do each thing, no aliases, and few branching paths.
+- Aim for clarity, modularity, and composability over local convenience.
+- Build from existing ecosystem packages rather than re-implementing utilities locally.
+- Report gaps in upstream packages as issues there instead of patching them locally.
 - Accept duck-typed distribution inputs where concrete type bounds are unnecessary.
 - Keep helpers concise and non-duplicated across modules and extensions.
-- Route differentiable edge cases through `EpiAwareADTools.jl` instead of local workarounds.
+- Fix AD gaps with rules, putting rules shared across packages in `EpiAwareADTools.jl`.
 - Leave bare issue references out of source code docstrings and user-facing `docs/` pages.
 
 ## 6. Ecosystem Compatibility and Releases
 
-Keep package manifests valid for General registry releases across Julia `1.12`.
+Keep package manifests valid for General registry releases on Julia `1.12` and later.
 
 - Omit `[sources]` blocks from root `Project.toml` files so `registrability` checks stay green.
 - Verify lower dependency bounds locally and in `downgrade-compat` CI before tagging a release.
-- Target Julia `1.12` as the ecosystem standard runtime and CI baseline.
+- Target Julia `1.12` or later as the ecosystem runtime and CI baseline.
+- Never commit `Manifest.toml` files to package repositories.
+- Never pin Julia or `Enzyme` to an exact version; state compat ranges instead.
