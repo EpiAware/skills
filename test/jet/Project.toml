@@ -4,7 +4,7 @@ JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 EpiAwareSkills = "543c4f64-c707-4d21-990a-b8bae78839ae"
 
 [sources]
-EpiAwarePackageTools = {url = "https://github.com/EpiAware/EpiAwarePackageTools.jl", rev = "5b50d3a1a94715f6ac74c64e73822e713bedef48"}
+EpiAwarePackageTools = {url = "https://github.com/EpiAware/EpiAwarePackageTools.jl", rev = "f33496cca5ab44fe8cfd61a3d671889f4625d115"}
 EpiAwareSkills = {path = "../.."}
 
 [compat]
