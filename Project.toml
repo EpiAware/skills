@@ -1,7 +1,7 @@
 name = "EpiAwareSkills"
 uuid = "543c4f64-c707-4d21-990a-b8bae78839ae"
 authors = ["Sam Abbott <contact@samabbott.co.uk>", "EpiAware contributors"]
-version = "0.1.0"
+version = "0.1.1"
 license = "MIT"
 
 [deps]
