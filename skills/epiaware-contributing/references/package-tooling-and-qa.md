@@ -63,7 +63,7 @@ Apply the same bar during design, self-review, and automated pull request review
 - Report gaps in upstream packages as issues there instead of patching them locally.
 - Accept duck-typed distribution inputs where concrete type bounds are unnecessary.
 - Keep helpers concise and non-duplicated across modules and extensions.
-- Route differentiable edge cases through `EpiAwareADTools.jl` instead of local workarounds.
+- Fix AD gaps with rules, putting rules shared across packages in `EpiAwareADTools.jl`.
 - Leave bare issue references out of source code docstrings and user-facing `docs/` pages.
 
 ## 6. Ecosystem Compatibility and Releases
@@ -74,3 +74,4 @@ Keep package manifests valid for General registry releases on Julia `1.12` and l
 - Verify lower dependency bounds locally and in `downgrade-compat` CI before tagging a release.
 - Target Julia `1.12` or later as the ecosystem runtime and CI baseline.
 - Never commit `Manifest.toml` files to package repositories.
+- Never pin Julia or `Enzyme` to an exact version; state compat ranges instead.

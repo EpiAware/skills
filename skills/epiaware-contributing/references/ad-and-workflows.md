@@ -4,8 +4,8 @@ Follow this guide when implementing differentiable components or contributing pu
 
 ## 1. AD Safety with `EpiAwareADTools.jl`
 
-Place shared AD workarounds in `EpiAwareADTools.jl` rather than duplicating backend-specific fixes inside downstream packages ([EpiAwareADTools docs](https://epiawareadtools.epiaware.org/stable/)).
-Document every workaround with the upstream package or issue where the permanent fix belongs so it can be removed once fixed upstream.
+Place shared AD rules in `EpiAwareADTools.jl` rather than duplicating backend-specific fixes inside downstream packages ([EpiAwareADTools docs](https://epiawareadtools.epiaware.org/stable/)).
+Document every rule with the upstream package or issue where the permanent fix belongs so it can be removed once fixed upstream.
 
 | Surface family | Helpers | Purpose |
 | :--- | :--- | :--- |
@@ -38,8 +38,11 @@ The standard covers seven backends.
 | `Enzyme` reverse | `enzyme_reverse` |
 
 Aim for zero broken and zero skip entries.
-Route around upstream AD bugs with package-level rules, as `ComposableRecurrences.jl` does with the `pullback!` rules in its `Mooncake` extension.
-Report the upstream bug as an issue on the upstream package.
+Run `Enzyme` in strict mode everywhere, with no runtime activity (`set_runtime_activity` or the `enzyme_*_runtime` tags).
+Fix AD gaps with rules, not broken entries.
+Put rules shared across packages in `EpiAwareADTools.jl`.
+Keep package-specific rules in the package, as `ComposableRecurrences.jl` does with the `pullback!` rules in its `Mooncake` extension.
+Report each upstream bug as an issue on the upstream package.
 Every remaining broken or skip entry needs a comment giving the reason and the upstream issue, and maintainer sign-off in the pull request.
 
 ## 3. Git Worktrees, `ColPrac`, and Local Julia Iteration
