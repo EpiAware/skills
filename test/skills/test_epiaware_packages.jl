@@ -14,7 +14,8 @@
     @test fm !== nothing
     @test occursin(r"Do not use"i, get(fm, "description", ""))
 
-    # All 10 EpiAware packages get dedicated <= 25-line progressive-disclosure cards.
+    # All 10 EpiAware packages get dedicated <= 25-line progressive-disclosure
+    # cards.
     expected_cards = Dict(
         "references/censored-distributions.md" => (
             "CensoredDistributions.jl",
@@ -87,8 +88,8 @@
     @test occursin("GPL-2.0-or-later", sr_text)
     @test occursin("epiaware.org/ScoringRules.jl/stable/", sr_text)
 
-    # Verify every `using <Trigger>` mentioned in cards for installed EpiAware deps
-    # is a real entry in that installed package's `[weakdeps]` table.
+    # Verify every `using <Trigger>` mentioned in cards for installed EpiAware
+    # deps is a real entry in that installed package's `[weakdeps]` table.
     function loaded_pkgdir(pkg_name::AbstractString)
         for (pkgid, mod) in Base.loaded_modules
             pkgid.name == pkg_name && return pkgdir(mod)
@@ -130,7 +131,8 @@
         end
     end
 
-    # Zero epiaware-tools.md files remain across all problem skills, and Stage 2 signposts epiaware-packages.
+    # Zero epiaware-tools.md files remain across all problem skills, and Stage 2
+    # signposts epiaware-packages.
     problem_stages = (
         ("delay-distribution", "02-specification-and-scaling.md"),
         ("rt-estimation", "02-specification.md"),
@@ -140,7 +142,13 @@
     for (domain, stage2) in problem_stages
         d_refs = joinpath(root, "skills", domain, "references")
         @test !isfile(joinpath(d_refs, "epiaware-tools.md"))
-        @test !occursin("epiaware-tools.md", read(joinpath(root, "skills", domain, "SKILL.md"), String))
-        @test occursin("epiaware-packages", read(joinpath(d_refs, stage2), String))
+        @test !occursin(
+            "epiaware-tools.md",
+            read(joinpath(root, "skills", domain, "SKILL.md"), String)
+        )
+        @test occursin(
+            "epiaware-packages",
+            read(joinpath(d_refs, stage2), String)
+        )
     end
 end

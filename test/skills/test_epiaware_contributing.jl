@@ -76,7 +76,8 @@ end
         @test occursin(token, tooling_text)
     end
 
-    # AD and workflow reference signposts ADTools, ADRegistry, ColPrac, and julia-workflow.
+    # AD and workflow reference signposts ADTools, ADRegistry, ColPrac, and
+    # julia-workflow.
     for token in (
             "EpiAwareADTools.jl",
             "ADRegistry",

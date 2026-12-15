@@ -25,7 +25,9 @@
         ],
     )
 
-    actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
+    actual_refs = Set(
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
+    )
     @test actual_refs == expected_refs
 
     for rel in expected_refs
@@ -33,7 +35,10 @@
     end
 
     @testset "shipped-skill routing and opt-in EpiAware signpost" begin
-        routing_text = read(joinpath(refs_dir, "skill-routing-and-handoffs.md"), String)
+        routing_text = read(
+            joinpath(refs_dir, "skill-routing-and-handoffs.md"),
+            String
+        )
         for shipped in (
                 "linelist-data-audit",
                 "delay-distribution",
@@ -57,7 +62,10 @@
         # Opt-in EpiAware package routing in Stage 2.
         @test occursin(
             "epiaware-packages",
-            read(joinpath(refs_dir, "02-inference-and-implementation.md"), String),
+            read(
+                joinpath(refs_dir, "02-inference-and-implementation.md"),
+                String
+            ),
         )
     end
 end

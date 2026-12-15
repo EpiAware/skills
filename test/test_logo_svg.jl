@@ -38,9 +38,17 @@
         @test hex_match !== nothing
         @test occursin("points=\"$(hex_match.captures[1])\"", svg)
 
-        # Transparent hexagon frame + mid-tone slate & saturated accents work on light and dark themes.
+        # Transparent hexagon frame + mid-tone slate & saturated accents work on
+        # light and dark themes.
         @test occursin("fill=\"none\"", svg)
-        for colour in ("#71809a", "#94a3b8", "#8b5cf6", "#0ea5e9", "#10b981", "#f43f5e")
+        for colour in (
+                "#71809a",
+                "#94a3b8",
+                "#8b5cf6",
+                "#0ea5e9",
+                "#10b981",
+                "#f43f5e",
+            )
             @test occursin(colour, lowercase(svg))
         end
     end

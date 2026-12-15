@@ -4,7 +4,7 @@
 # benchmarks (both NB2 smoother and renewal-derived) and negative controls,
 # and a `SHA256SUMS` checksum manifest.
 
-"""
+@doc raw"""
     GrowthRateEstimationFixtures
 
 Internal deterministic generator for the `growth-rate-estimation` skill
@@ -16,7 +16,8 @@ module GrowthRateEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
 using ..FixtureUtils:
-    censored_pmf, mle_cov, nb2, optimize_checked, renewal_forward, save_json, write_csv
+    censored_pmf, mle_cov, nb2, optimize_checked, renewal_forward, save_json,
+    write_csv
 using ADTypes: AutoForwardDiff
 using ComposableRecurrences: Convolution, Recurrence, growth_gain
 using Dates: Date, Day
@@ -88,7 +89,12 @@ function _fit_renewal_nb(
     )
     T = length(y)
     log_I0_prior = log(
-        max(mean(Float64.(y[1:min(7, T)]) ./ max.(completeness[1:min(7, T)], 0.1)), 5.0)
+        max(
+            mean(
+                Float64.(y[1:min(7, T)]) ./ max.(completeness[1:min(7, T)], 0.1)
+            ),
+            5.0
+        )
     )
     sigma_grid = (0.04, 0.08, 0.14)
     phi_grid = (4.0, 6.0, 8.0, 12.0, 20.0)
@@ -128,10 +134,20 @@ function _fit_renewal_nb(
             if lap.lml > best_lml
                 best_lml = lap.lml
                 J_r = ForwardDiff.jacobian(
-                    th -> _renewal_growth_rates(th, gi, w, completeness), lap.theta
+                    th -> _renewal_growth_rates(
+                        th,
+                        gi,
+                        w,
+                        completeness
+                    ), lap.theta
                 )
                 cov_r = J_r * lap.cov * J_r'
-                best_r_hat = _renewal_growth_rates(lap.theta, gi, w, completeness)
+                best_r_hat = _renewal_growth_rates(
+                    lap.theta,
+                    gi,
+                    w,
+                    completeness
+                )
                 best_r_sd = sqrt.(max.(diag(cov_r), 1.0e-12))
                 best_R_hat = exp.(clamp.(lap.theta[1:T], -3.0, 3.0))
                 best_sigma = sigma_R
@@ -176,7 +192,8 @@ function _fit_rw2_smoother(
     )
     obs_model in _VALID_OBS_MODELS || throw(
         ArgumentError(
-            "Unsupported obs_model=$(repr(obs_model)); expected one of $_VALID_OBS_MODELS",
+            "Unsupported obs_model=$(repr(obs_model)); expected one of " *
+                "$_VALID_OBS_MODELS",
         ),
     )
     T = length(y)
@@ -200,7 +217,10 @@ function _fit_rw2_smoother(
             function neg_log_post(eta::AbstractVector{S}) where {S <: Real}
                 ll = zero(S)
                 for t in 1:T
-                    mu = max(completeness[t] * exp(clamp(eta[t], -10.0, 14.0)), S(1.0e-10))
+                    mu = max(
+                        completeness[t] * exp(clamp(eta[t], -10.0, 14.0)),
+                        S(1.0e-10)
+                    )
                     ll += obs_model == :nb ?
                         logpdf(nb2(mu, phi), y[t]) :
                         logpdf(Poisson(mu), y[t])
@@ -229,7 +249,13 @@ function _fit_rw2_smoother(
 
     r_hat = Float64[best_eta[t] - best_eta[t - 1] for t in 2:T]
     r_sd = Float64[
-        sqrt(max(best_cov[t, t] + best_cov[t - 1, t - 1] - 2.0 * best_cov[t, t - 1], 1.0e-12))
+        sqrt(
+            max(
+                best_cov[t, t] + best_cov[t - 1, t - 1] -
+                    2.0 * best_cov[t, t - 1],
+                1.0e-12
+            )
+        )
             for t in 2:T
     ]
     return (;
@@ -252,7 +278,9 @@ function _build_g1(
     # Smoothly varying latent R_t generating positive growth -> peak -> decline.
     R_true = Float64[1.1 + 0.55 * cos(pi * (t - 1) / 55.0) for t in 1:T]
     fwd = renewal_forward(R_true, 45.0, gi, w_obs; completeness = ones_comp)
-    r_true = Float64[log(fwd.I_t[t] / fwd.I_t[t - 1]) for t in 2:length(fwd.I_t)]
+    r_true = Float64[
+        log(fwd.I_t[t] / fwd.I_t[t - 1]) for t in 2:length(fwd.I_t)
+    ]
     y = Int[rand(rng, nb2(fwd.mu_t[t], phi_true)) for t in 1:T]
 
     fit_nb = _fit_rw2_smoother(y, ones_comp; obs_model = :nb)
@@ -261,11 +289,18 @@ function _build_g1(
     r_raw = Float64[log((y[t] + 0.5) / (y[t - 1] + 0.5)) for t in 2:T]
 
     rmse(est) = sqrt(mean((est .- r_true) .^ 2))
-    cov95(est, sd) = mean(abs(est[i] - r_true[i]) <= 1.96 * sd[i] for i in eachindex(r_true))
+    cov95(est, sd) = mean(
+        abs(est[i] - r_true[i]) <= 1.96 * sd[i] for i in eachindex(r_true)
+    )
 
     header = "day,date,cases"
     rows = String[
-        @sprintf("%d,%s,%d", t, string(Date(2024, 1, 1) + Day(t - 1)), y[t]) for t in 1:T
+        @sprintf(
+            "%d,%s,%d",
+            t,
+            string(Date(2024, 1, 1) + Day(t - 1)),
+            y[t]
+        ) for t in 1:T
     ]
 
     tier2 = Dict{String, Any}(
@@ -282,14 +317,20 @@ function _build_g1(
             "nb2_rw2_laplace_smoother" => Dict{String, Any}(
                 "method" => "nb2_rw2_laplace_smoother",
                 "r_rmse" => round(rmse(fit_nb.r_hat); digits = 4),
-                "r_coverage_95" => round(cov95(fit_nb.r_hat, fit_nb.r_sd); digits = 4),
+                "r_coverage_95" => round(
+                    cov95(fit_nb.r_hat, fit_nb.r_sd);
+                    digits = 4
+                ),
                 "sigma_r_hat" => fit_nb.sigma_r,
                 "phi_hat" => fit_nb.phi,
             ),
             "renewal_derived_nb2" => Dict{String, Any}(
                 "method" => "renewal_derived_nb2",
                 "r_rmse" => round(rmse(fit_ren.r_hat); digits = 4),
-                "r_coverage_95" => round(cov95(fit_ren.r_hat, fit_ren.r_sd); digits = 4),
+                "r_coverage_95" => round(
+                    cov95(fit_ren.r_hat, fit_ren.r_sd);
+                    digits = 4
+                ),
                 "sigma_R_hat" => fit_ren.sigma_R,
                 "phi_hat" => fit_ren.phi,
             ),
@@ -301,7 +342,10 @@ function _build_g1(
             ),
             "poisson_smoother" => Dict{String, Any}(
                 "r_rmse" => round(rmse(fit_pois.r_hat); digits = 4),
-                "r_coverage_95" => round(cov95(fit_pois.r_hat, fit_pois.r_sd); digits = 4),
+                "r_coverage_95" => round(
+                    cov95(fit_pois.r_hat, fit_pois.r_sd);
+                    digits = 4
+                ),
             ),
         ),
         "acceptance_bands" => Dict{String, Any}(
@@ -322,7 +366,8 @@ function _build_g2(
     phi_true = 10.0
     R_const = 1.48
     R_true = fill(R_const, T)
-    # Transpose of reporting-delay Convolution gives exact completeness share F_t.
+    # Transpose of reporting-delay Convolution gives exact completeness share
+    # F_t.
     F_comp = Float64.(Convolution(w_rep)'(ones(T)))
     fwd = renewal_forward(R_true, 35.0, gi, w_obs; completeness = F_comp)
     r_const = Float64(fwd.r0)
@@ -333,7 +378,8 @@ function _build_g2(
     fit_ren = _fit_renewal_nb(y_obs, gi, w_obs, F_comp)
     fit_unadj = _fit_rw2_smoother(y_obs, ones(Float64, T); obs_model = :nb)
 
-    # Naive OLS log-linear regression over final 14 days (ignoring right truncation).
+    # Naive OLS log-linear regression over final 14 days (ignoring right
+    # truncation).
     idx_14 = (T - 13):T
     x_14 = Float64.(1:14) .- mean(1:14)
     y_log14 = Float64[log(y_obs[t] + 0.5) for t in idx_14]
@@ -362,12 +408,18 @@ function _build_g2(
         "reference_estimators" => Dict{String, Any}(
             "completeness_adjusted_nb2_rw2_smoother" => Dict{String, Any}(
                 "method" => "completeness_adjusted_nb2_rw2_smoother",
-                "recent_10d_mean_r" => round(mean(fit_adj.r_hat[recent_idx]); digits = 4),
+                "recent_10d_mean_r" => round(
+                    mean(fit_adj.r_hat[recent_idx]);
+                    digits = 4
+                ),
                 "full_series_mean_r" => round(mean(fit_adj.r_hat); digits = 4),
             ),
             "completeness_adjusted_renewal_nb2" => Dict{String, Any}(
                 "method" => "completeness_adjusted_renewal_nb2",
-                "recent_10d_mean_r" => round(mean(fit_ren.r_hat[recent_idx]); digits = 4),
+                "recent_10d_mean_r" => round(
+                    mean(fit_ren.r_hat[recent_idx]);
+                    digits = 4
+                ),
                 "full_series_mean_r" => round(mean(fit_ren.r_hat); digits = 4),
                 "sigma_R_hat" => fit_ren.sigma_R,
                 "phi_hat" => fit_ren.phi,
@@ -378,7 +430,10 @@ function _build_g2(
                 "slope_r" => round(naive_slope; digits = 4),
             ),
             "unadjusted_nb_smoother" => Dict{String, Any}(
-                "recent_10d_mean_r" => round(mean(fit_unadj.r_hat[recent_idx]); digits = 4),
+                "recent_10d_mean_r" => round(
+                    mean(fit_unadj.r_hat[recent_idx]);
+                    digits = 4
+                ),
             ),
         ),
         "acceptance_bands" => Dict{String, Any}(
@@ -392,12 +447,19 @@ end
 function _build_g3()
     # Empirical non-Gamma discrete 1-indexed generation interval (lags 1..14,
     # mean 7.22d, sd 2.31d) versus a matched-mean (~7.22d), wider-variance
-    # serial interval (sd ~4.0d) demonstrating shape, SI-variance, and lag-0 bias.
+    # serial interval (sd ~4.0d) demonstrating shape, SI-variance, and lag-0
+    # bias.
     lags = collect(1:14)
-    gi_raw = Float64[0.01, 0.02, 0.05, 0.07, 0.08, 0.1, 0.15, 0.2, 0.17, 0.1, 0.04, 0.01, 0.0, 0.0]
+    gi_raw = Float64[
+        0.01, 0.02, 0.05, 0.07, 0.08, 0.1, 0.15,
+        0.2, 0.17, 0.1, 0.04, 0.01, 0.0, 0.0,
+    ]
     gi_pmf = gi_raw ./ sum(gi_raw)
 
-    si_raw = Float64[0.085, 0.08, 0.075, 0.075, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07, 0.068, 0.065, 0.062]
+    si_raw = Float64[
+        0.085, 0.08, 0.075, 0.075, 0.07, 0.07, 0.07,
+        0.07, 0.07, 0.07, 0.07, 0.068, 0.065, 0.062,
+    ]
     si_pmf = si_raw ./ sum(si_raw)
 
     # Continuous Gamma matching exact discrete mean and variance of gi_pmf.
@@ -428,9 +490,11 @@ function _build_g3()
         r_lo = growth_gain(rec_gi, r_est - 1.96 * r_se)
         r_hi = growth_gain(rec_gi, r_est + 1.96 * r_se)
         r_si = growth_gain(rec_si, r_est)
-        # Lag-0 shift negative control: multiplying lags by exp(+r) shifts l -> l - 1.
+        # Lag-0 shift negative control: multiplying lags by exp(+r) shifts l ->
+        # l - 1.
         r_lag0 = exp(-r_est) * r_disc
-        # Continuous Gamma MGF: (1 + r * theta_cont)^alpha_cont (valid for 1 + r*theta > 0).
+        # Continuous Gamma MGF: (1 + r * theta_cont)^alpha_cont (valid for 1 +
+        # r*theta > 0).
         r_cont = (1.0 + r_est * theta_cont)^alpha_cont
         push!(
             conversions,
@@ -450,7 +514,12 @@ function _build_g3()
 
     pmf_header = "lag,gi_pmf,si_pmf"
     pmf_rows = String[
-        @sprintf("%d,%.8f,%.8f", l, gi_pmf[i], si_pmf[i]) for (i, l) in enumerate(lags)
+        @sprintf(
+            "%d,%.8f,%.8f",
+            l,
+            gi_pmf[i],
+            si_pmf[i]
+        ) for (i, l) in enumerate(lags)
     ]
 
     tier2 = Dict{String, Any}(
@@ -458,7 +527,10 @@ function _build_g3()
         "gi_summary" => Dict{String, Any}(
             "mean_days" => round(mean_gi; digits = 4),
             "sd_days" => round(sqrt(var_gi); digits = 4),
-            "si_mean_days" => round(sum(l * g for (l, g) in zip(lags, si_pmf)); digits = 4),
+            "si_mean_days" => round(
+                sum(l * g for (l, g) in zip(lags, si_pmf));
+                digits = 4
+            ),
         ),
         "conversions" => conversions,
     )
@@ -497,16 +569,21 @@ function _build_tier1()::Dict{String, Any}
     end
     toy_ren_theta0 = vcat(toy_R, [20.0, toy_ren_phi])
     toy_ren_ll = Float64(_toy_renewal_ll(toy_ren_theta0))
-    toy_ren_grad = Float64.(ForwardDiff.gradient(_toy_renewal_ll, toy_ren_theta0))
+    toy_ren_grad = Float64.(
+        ForwardDiff.gradient(_toy_renewal_ll, toy_ren_theta0)
+    )
     toy_grad_names = vcat(["R_t[$t]" for t in 1:T_toy], ["I0", "phi"])
 
     toy_y = [18, 25, 34, 42]
     toy_mu_a = [20.0, 24.0, 30.0, 38.0]
     toy_mu_b = [20.0, 26.0, 33.0, 43.0]
-    delta_ll = sum(logpdf(nb2(toy_mu_b[i], 6.0), toy_y[i]) for i in eachindex(toy_y)) -
+    delta_ll = sum(
+        logpdf(nb2(toy_mu_b[i], 6.0), toy_y[i]) for i in eachindex(toy_y)
+    ) -
         sum(logpdf(nb2(toy_mu_a[i], 6.0), toy_y[i]) for i in eachindex(toy_y))
     return Dict{String, Any}(
-        "purpose" => "Off-truth deterministic MGF, renewal growth, doubling-time, and NB2 checks for Stage 3 Tier 1",
+        "purpose" => "Off-truth deterministic MGF, renewal growth, " *
+            "doubling-time, and NB2 checks for Stage 3 Tier 1",
         "discrete_wallinga_lipsitch_toy" => Dict{String, Any}(
             "lag1_pmf" => toy_pmf,
             "R_at_r_zero" => round(growth_gain(toy_rec, 0.0); digits = 6),
@@ -541,7 +618,7 @@ function _build_tier1()::Dict{String, Any}
     )
 end
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic growth-rate and Wallinga–Lipsitch verification
@@ -591,7 +668,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     for (fname, hdr, rws) in (
             ("G1_overdispersed_changing_growth.csv", g1.header, g1.rows),
             ("G2_realtime_truncated_growth.csv", g2.header, g2.rows),
-            ("G3_wallinga_lipsitch_conversion.csv", g3.conv_header, g3.conv_rows),
+            (
+                "G3_wallinga_lipsitch_conversion.csv",
+                g3.conv_header,
+                g3.conv_rows,
+            ),
             ("G3_gi_pmf.csv", g3.pmf_header, g3.pmf_rows),
         )
         push!(
@@ -608,11 +689,14 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "skill" => "growth-rate-estimation",
         "conventions" => Dict{String, Any}(
-            "growth_rate_units" => "per day (natural log scale; latent r_t = log(I_t / I_{t-1}))",
-            "doubling_time_formula" => "ln(2) / r(t) (report r(t) directly when 95% CI spans 0)",
+            "growth_rate_units" => "per day (natural log scale; latent r_t = " *
+                "log(I_t / I_{t-1}))",
+            "doubling_time_formula" => "ln(2) / r(t) (report r(t) directly " *
+                "when 95% CI spans 0)",
             "gi_indexing" => "lag-1-first (g_0 = 0, lags 1..L summing to 1)",
             "obs_delay_indexing" => "lag-0-first (lags 0..D summing to 1)",
-            "wallinga_lipsitch_formula" => "R = 1 / sum_{l=1..L} g_l * exp(-r * l)",
+            "wallinga_lipsitch_formula" => "R = 1 / sum_{l=1..L} g_l * " *
+                "exp(-r * l)",
         ),
         "fixtures" => Any[
             Dict{String, Any}(
@@ -621,7 +705,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "rows" => length(g1.rows),
                 "gi_pmf_lag1" => round.(gi_pmf; digits = 6),
                 "obs_delay_pmf_lag0" => round.(w_obs_pmf; digits = 6),
-                "trigger" => "Mandatory baseline for changing growth rate and overdispersion",
+                "trigger" => "Mandatory baseline for changing growth rate " *
+                    "and overdispersion",
             ),
             Dict{String, Any}(
                 "id" => "G2_realtime_truncated_growth",
@@ -630,14 +715,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "gi_pmf_lag1" => round.(gi_pmf; digits = 6),
                 "obs_delay_pmf_lag0" => round.(w_obs_pmf; digits = 6),
                 "reporting_delay_pmf_lag0" => round.(w_rep_pmf; digits = 6),
-                "trigger" => "Real-time right-truncated count stream at observation cutoff",
+                "trigger" => "Real-time right-truncated count stream at " *
+                    "observation cutoff",
             ),
             Dict{String, Any}(
                 "id" => "G3_wallinga_lipsitch_conversion",
                 "file" => "data/G3_wallinga_lipsitch_conversion.csv",
                 "pmf_file" => "data/G3_gi_pmf.csv",
                 "rows" => length(g3.conv_rows),
-                "trigger" => "Converting estimated r(t) to R(t) via discrete generation interval",
+                "trigger" => "Converting estimated r(t) to R(t) via discrete " *
+                    "generation interval",
             ),
         ],
     )
@@ -648,9 +735,27 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     g3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
     push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
-    push!(written, save_json(joinpath(t2_dir, "G1_overdispersed_changing_growth.json"), g1.tier2))
-    push!(written, save_json(joinpath(t2_dir, "G2_realtime_truncated_growth.json"), g2.tier2))
-    push!(written, save_json(joinpath(t2_dir, "G3_wallinga_lipsitch_conversion.json"), g3.tier2))
+    push!(
+        written,
+        save_json(
+            joinpath(t2_dir, "G1_overdispersed_changing_growth.json"),
+            g1.tier2
+        )
+    )
+    push!(
+        written,
+        save_json(
+            joinpath(t2_dir, "G2_realtime_truncated_growth.json"),
+            g2.tier2
+        )
+    )
+    push!(
+        written,
+        save_json(
+            joinpath(t2_dir, "G3_wallinga_lipsitch_conversion.json"),
+            g3.tier2
+        )
+    )
 
     push!(written, write_sha256sums(dir))
     return written

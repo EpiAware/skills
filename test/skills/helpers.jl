@@ -1,5 +1,6 @@
 @testmodule SkillTestHelpers begin
-    using EpiAwareSkills: EpiAwareSkills, sync_skill_manifests, verify_sha256sums
+    using EpiAwareSkills: EpiAwareSkills, sync_skill_manifests,
+        verify_sha256sums
     using Test: @test
 
     const JSON = EpiAwareSkills.JSON
@@ -13,7 +14,12 @@
         if a isa AbstractDict && b isa AbstractDict
             Set(string.(keys(a))) == Set(string.(keys(b))) || return false
             return all(
-                k -> json_approx_equal(a[k], b[string(k)]; rtol = rtol, atol = atol),
+                k -> json_approx_equal(
+                    a[k],
+                    b[string(k)];
+                    rtol = rtol,
+                    atol = atol,
+                ),
                 keys(a),
             )
         elseif a isa AbstractVector && b isa AbstractVector
@@ -74,7 +80,12 @@
                     j_ref = JSON.parse(read(p_ref, String))
                     j_gen = JSON.parse(read(p_gen, String))
                     ok = if json_comparator === nothing
-                        json_approx_equal(j_ref, j_gen; rtol = rtol, atol = atol)
+                        json_approx_equal(
+                            j_ref,
+                            j_gen;
+                            rtol = rtol,
+                            atol = atol,
+                        )
                     else
                         json_comparator(rel, j_ref, j_gen)
                     end
@@ -111,7 +122,8 @@
                 for tok in tokens
                     if word_boundary
                         pat = replace(String(tok), "." => "\\.")
-                        @test !occursin(Regex("(?<![0-9.])" * pat * "(?![0-9])"), content)
+                        rx = Regex("(?<![0-9.])" * pat * "(?![0-9])")
+                        @test !occursin(rx, content)
                     else
                         @test !occursin(tok, content)
                     end
@@ -126,7 +138,8 @@
             version::AbstractString = "0.1.0",
             project_toml::Union{Nothing, AbstractString} = nothing,
             plugin_json::Union{Nothing, AbstractString} = nothing,
-            agents_skills_json::AbstractString = "{\"entries\":[{\"path\":\"skills\"}]}\n",
+            agents_skills_json::AbstractString =
+                "{\"entries\":[{\"path\":\"skills\"}]}\n",
             marketplace_json::Union{Nothing, AbstractString} = nothing,
             skill_name::Union{Nothing, AbstractString} = nothing,
             skill_md::Union{Nothing, AbstractString} = nothing,
@@ -135,17 +148,21 @@
         )
         if with_logo
             mkpath(joinpath(dir, "docs", "src", "assets"))
-            write(joinpath(dir, "docs", "src", "assets", "logo.svg"), "<svg/>\n")
+            write(
+                joinpath(dir, "docs", "src", "assets", "logo.svg"),
+                "<svg/>\n",
+            )
         end
         write(
             joinpath(dir, "Project.toml"),
-            project_toml === nothing ? "name = \"Demo\"\nversion = \"$version\"\n" :
-                project_toml,
+            project_toml === nothing ?
+                "name = \"Demo\"\nversion = \"$version\"\n" : project_toml,
         )
         write(
             joinpath(dir, "plugin.json"),
             plugin_json === nothing ?
-                "{\"name\":\"epiaware-skills\",\"version\":\"$version\"}\n" : plugin_json,
+                "{\"name\":\"epiaware-skills\"," *
+                "\"version\":\"$version\"}\n" : plugin_json,
         )
         mkpath(joinpath(dir, ".agents"))
         write(joinpath(dir, ".agents", "skills.json"), agents_skills_json)
@@ -172,7 +189,10 @@
         if sync_manifests
             sync_skill_manifests(dir)
         elseif marketplace_json !== nothing
-            write(joinpath(dir, ".claude-plugin", "marketplace.json"), marketplace_json)
+            write(
+                joinpath(dir, ".claude-plugin", "marketplace.json"),
+                marketplace_json,
+            )
         else
             write(
                 joinpath(dir, ".claude-plugin", "marketplace.json"),

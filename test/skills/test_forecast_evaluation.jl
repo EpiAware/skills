@@ -10,9 +10,13 @@
         EpiAwareSkills.ForecastEvaluationFixtures, fixtures_dir
     )
 
-    # Assert key statistical and anti-reward-hacking invariants from committed JSONs.
+    # Assert key statistical and anti-reward-hacking invariants from committed
+    # JSONs.
     t1 = EpiAwareSkills.JSON.parse(
-        read(joinpath(fixtures_dir, "reference", "tier1", "E0_unit_kernel.json"), String)
+        read(
+            joinpath(fixtures_dir, "reference", "tier1", "E0_unit_kernel.json"),
+            String
+        )
     )
     @test haskey(t1["cases"], "y_a")
     @test haskey(t1["cases"], "y_b")
@@ -33,9 +37,15 @@
     m_j = e1["models"]["joint"]
     m_i = e1["models"]["indep"]
     m_l = e1["models"]["large_tuned"]
-    @test isapprox(m_j["marginal_crps_nat_edf"], m_i["marginal_crps_nat_edf"]; atol = 1.0e-10)
     @test isapprox(
-        m_j["marginal_crps_log1p_edf"], m_i["marginal_crps_log1p_edf"]; atol = 1.0e-10
+        m_j["marginal_crps_nat_edf"],
+        m_i["marginal_crps_nat_edf"];
+        atol = 1.0e-10
+    )
+    @test isapprox(
+        m_j["marginal_crps_log1p_edf"],
+        m_i["marginal_crps_log1p_edf"];
+        atol = 1.0e-10
     )
     @test m_j["es_nat_edf"] < m_i["es_nat_edf"]
     @test m_j["es_log1p_edf"] < m_i["es_log1p_edf"]
@@ -101,7 +111,12 @@
     )
     e4_m = e4["models"]
     tp = e4_m["true_P"]
-    for comp_name in ("shifted", "underdispersed", "overdispersed", "point_median")
+    for comp_name in (
+            "shifted",
+            "underdispersed",
+            "overdispersed",
+            "point_median",
+        )
         comp = e4_m[comp_name]
         @test tp["crps_edf"] < comp["crps_edf"]
         @test tp["crps_fair"] < comp["crps_fair"]
@@ -112,7 +127,11 @@
     @test isapprox(tp["crps_fair"], cb["crps_fair"]; atol = 1.0e-10)
     @test isapprox(tp["wis_q5"], cb["wis_q5"]; atol = 1.0e-10)
     for comp_name in (
-            "shifted", "underdispersed", "overdispersed", "point_median", "corr_broken",
+            "shifted",
+            "underdispersed",
+            "overdispersed",
+            "point_median",
+            "corr_broken",
         )
         comp = e4_m[comp_name]
         @test tp["es_edf"] < comp["es_edf"]
@@ -127,14 +146,27 @@
     @test e4_m["overdispersed"]["coverage_90_type7"] > 0.96
     @test 0.74 <= tp["coverage_90_type7"] <= 0.96
 
-    # Anti-reward-hacking check: no Tier 2 reference scores leak into visible prose or data.
+    # Anti-reward-hacking check: no Tier 2 reference scores leak into visible
+    # prose or data.
     leak_probes = String[
         string(round(m_j["es_nat_edf"]; sigdigits = 4)),
         string(round(m_j["vs_nat_p05"]; sigdigits = 4)),
-        string(round(e2["model_better_all_nat"]["collective_rel_score"]; sigdigits = 4)),
-        string(round(e2["model_partial_matched_nat"]["collective_rel_score"]; sigdigits = 4)),
+        string(
+            round(
+                e2["model_better_all_nat"]["collective_rel_score"];
+                sigdigits = 4
+            )
+        ),
+        string(
+            round(
+                e2["model_partial_matched_nat"]["collective_rel_score"];
+                sigdigits = 4
+            )
+        ),
         string(round(mat["calibrated"]["crps_edf"]; sigdigits = 4)),
-        string(round(mat["overconfident"]["czado_pit_outer_mass"]; sigdigits = 4)),
+        string(
+            round(mat["overconfident"]["czado_pit_outer_mass"]; sigdigits = 4)
+        ),
         string(round(tp["es_edf"]; sigdigits = 4)),
         string(round(tp["vs_p05"]; sigdigits = 4)),
         string(round(tp["crps_edf"]; sigdigits = 4)),

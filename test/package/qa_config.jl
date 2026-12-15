@@ -17,7 +17,8 @@ const QA_CONFIG = (
     # test/formatter/Project.toml).
     formatter_env = joinpath(@__DIR__, "..", "formatter"),
 
-    # Per-check Aqua options (all fixture-generation dependencies are live in `src/fixtures/`).
+    # Per-check Aqua options (all fixture-generation dependencies are live in
+    # `src/fixtures/`).
     aqua = (;),
 
     # ExplicitImports `ignore`: symbols the main module legitimately imports

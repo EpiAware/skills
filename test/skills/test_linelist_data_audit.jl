@@ -27,7 +27,9 @@
         ],
     )
 
-    actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
+    actual_refs = Set(
+        "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
+    )
     @test actual_refs == expected_refs
 
     for rel in expected_stages
@@ -37,7 +39,10 @@
     # Stage 2 signposts standalone epiaware-packages for opt-in EpiAware users.
     @test occursin(
         "epiaware-packages",
-        read(joinpath(skill_dir, "references", "02-defect-rules-and-ledger.md"), String),
+        read(
+            joinpath(skill_dir, "references", "02-defect-rules-and-ledger.md"),
+            String
+        ),
     )
 end
 
@@ -52,18 +57,43 @@ end
 
     # Zero Tier 2 expected counts leak into visible prose or data files.
     t2_l1 = EpiAwareSkills.JSON.parse(
-        read(joinpath(fixtures_dir, "reference", "tier2", "L1_date_swaps_and_amendments.json"), String),
+        read(
+            joinpath(
+                fixtures_dir,
+                "reference",
+                "tier2",
+                "L1_date_swaps_and_amendments.json"
+            ),
+            String
+        ),
     )
     t2_l2 = EpiAwareSkills.JSON.parse(
-        read(joinpath(fixtures_dir, "reference", "tier2", "L2_heaping_and_mixed_precision.json"), String),
+        read(
+            joinpath(
+                fixtures_dir,
+                "reference",
+                "tier2",
+                "L2_heaping_and_mixed_precision.json"
+            ),
+            String
+        ),
     )
     t2_l3 = EpiAwareSkills.JSON.parse(
-        read(joinpath(fixtures_dir, "reference", "tier2", "L3_informative_missingness.json"), String),
+        read(
+            joinpath(
+                fixtures_dir,
+                "reference",
+                "tier2",
+                "L3_informative_missingness.json"
+            ),
+            String
+        ),
     )
 
     @testset "Quantitative fixture invariants" begin
         # L1: date swaps, exact duplicates, and vintage amendments.
-        @test t2_l1["expected_counts"]["raw_rows"] > t2_l1["expected_counts"]["unique_cases"]
+        @test t2_l1["expected_counts"]["raw_rows"] >
+            t2_l1["expected_counts"]["unique_cases"]
         @test t2_l1["expected_counts"]["exact_duplicate_rows_removed"] >= 6
         @test t2_l1["expected_counts"]["vintage_amendment_rows_superseded"] >= 8
         @test t2_l1["expected_counts"]["impossible_date_order_cases"] >= 10
@@ -74,10 +104,12 @@ end
         @test t2_l1["expected_counts"]["ledger_total_accounted"] ==
             t2_l1["expected_counts"]["raw_rows"]
 
-        # L2: weekly/digit heaping, timezone midnight shifts, and k-anonymity flags.
+        # L2: weekly/digit heaping, timezone midnight shifts, and k-anonymity
+        # flags.
         @test t2_l2["expected_counts"]["heaped_weekday_chi2"] > 25.0
         @test t2_l2["expected_counts"]["timezone_shift_cases"] >= 8
-        @test t2_l2["expected_counts"]["naive_slice_spurious_negative_delays"] >= 4
+        l2_counts = t2_l2["expected_counts"]
+        @test l2_counts["naive_slice_spurious_negative_delays"] >= 4
         @test t2_l2["expected_counts"]["utc_normalised_negative_delays"] == 0
         @test t2_l2["expected_counts"]["k_anonymity_unique_cells"] >= 4
 
@@ -102,9 +134,24 @@ end
 
     @testset "Zero ground-truth metric leaks outside tier2" begin
         leak_probes = String[
-            string(round(t2_l2["expected_counts"]["heaped_weekday_chi2"]; digits = 2)),
-            string(round(t2_l3["expected_metrics"]["complete_case_relative_bias"]; digits = 4)),
-            string(round(t2_l3["expected_metrics"]["mean_delay_complete_cases_only"]; digits = 4)),
+            string(
+                round(
+                    t2_l2["expected_counts"]["heaped_weekday_chi2"];
+                    digits = 2
+                )
+            ),
+            string(
+                round(
+                    t2_l3["expected_metrics"]["complete_case_relative_bias"];
+                    digits = 4
+                )
+            ),
+            string(
+                round(
+                    t2_l3["expected_metrics"]["mean_delay_complete_cases_only"];
+                    digits = 4
+                )
+            ),
         ]
         SkillTestHelpers.assert_no_truth_leaks(
             skill_dir, leak_probes; include_tier1 = true

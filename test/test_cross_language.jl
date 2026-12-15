@@ -5,7 +5,12 @@
     root = pkgdir(EpiAwareSkills)
     xl_dir = joinpath(root, "dev", "cross_language")
     readme_path = joinpath(xl_dir, "README.md")
-    workflow_path = joinpath(root, ".github", "workflows", "cross-language-fixtures.yml")
+    workflow_path = joinpath(
+        root,
+        ".github",
+        "workflows",
+        "cross-language-fixtures.yml"
+    )
 
     required_files = [
         "README.md",
@@ -79,7 +84,8 @@
     end
 
     @testset "Standalone Julia user verification suite and runner formatter" begin
-        # Verify standalone script never imports internal EpiAwareSkills fixture generators.
+        # Verify standalone script never imports internal EpiAwareSkills fixture
+        # generators.
         script_path = joinpath(xl_dir, "julia", "verify_julia_fixtures.jl")
         runner_path = joinpath(xl_dir, "run_matrix.jl")
         src_txt = read(script_path, String)
@@ -89,9 +95,11 @@
         @test !occursin("NowcastingFixtures", src_txt)
         @test !occursin("ForecastEvaluationFixtures", src_txt)
 
-        # Single subprocess using the active Pkg.test() sandbox load path + root Project.toml
-        # so downgrade-compat and fresh CI runners resolve without a second cold Julia start.
-        proj = isfile(joinpath(root, "Manifest.toml")) ? root : Base.active_project()
+        # Single subprocess using the active Pkg.test() sandbox load path + root
+        # Project.toml so downgrade-compat and fresh CI runners resolve without
+        # a second cold Julia start.
+        proj = isfile(joinpath(root, "Manifest.toml")) ? root :
+            Base.active_project()
         snippet = """
         include($(repr(runner_path)))
         res = run_cross_language_matrix($(repr(root)); languages = ["julia"])
@@ -100,7 +108,10 @@
         """
         cmd = addenv(
             `$(Base.julia_cmd()) --project=$proj -e $snippet`,
-            "JULIA_LOAD_PATH" => join([proj, Base.active_project(), "@stdlib"], Sys.iswindows() ? ";" : ":"),
+            "JULIA_LOAD_PATH" => join(
+                [proj, Base.active_project(), "@stdlib"],
+                Sys.iswindows() ? ";" : ":"
+            ),
         )
         payload = EpiAwareSkills.JSON.parse(read(cmd, String))
         results = payload["results"]
@@ -131,7 +142,10 @@
                 "E4_propriety",
             ]
         )
-        covered = Set(string(r["fixture"]) for r in results if r["kind"] == "positive")
+        covered = Set(
+            string(r["fixture"])
+                for r in results if r["kind"] == "positive"
+        )
         @test expected_fixtures ⊆ covered
 
         neg_results = [r for r in results if r["kind"] == "negative_control"]
@@ -141,7 +155,10 @@
             @test r["passed"] === true
         end
 
-        @test occursin("| Language | Domain | Fixture | Kind | Status | Detail |", md)
+        @test occursin(
+            "| Language | Domain | Fixture | Kind | Status | Detail |",
+            md
+        )
         @test occursin("C1_dic_daily_short", md)
         @test occursin("PASS", md)
         @test !occursin("| FAIL |", md)

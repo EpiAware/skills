@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     SeverityEstimationFixtures
 
 Deterministic fixture generator module for the `severity-estimation` skill
@@ -7,10 +7,12 @@ canonical static fixtures (`S1`–`S3`).
 module SeverityEstimationFixtures
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, delta_se, mle_cov, optimize_checked, save_json
+using ..FixtureUtils:
+    censored_pmf, delta_se, mle_cov, optimize_checked, save_json
 using ADTypes: AutoFiniteDiff
 using ComposableRecurrences: Convolution
-using Distributions: Bernoulli, Categorical, Gamma, Poisson, ccdf, logpdf, mean, std
+using Distributions:
+    Bernoulli, Categorical, Gamma, Poisson, ccdf, logpdf, mean, std
 using Optim: LBFGS, Optim
 using Printf: @sprintf
 using Random: AbstractRNG, MersenneTwister
@@ -81,7 +83,9 @@ function _generate_s1(
         "fixture_id" => "S1_growing_outbreak_aggregate",
         "tier" => 1,
         "contains_truth" => false,
-        "likelihood_convention" => "Daily Poisson deaths D_t ~ Poisson(p * u_t) where u_t = sum_{d=0}^{min(t-1,D)} f_d * C_{t-d} (Nishiura et al. 2009).",
+        "likelihood_convention" => "Daily Poisson deaths D_t ~ Poisson(p * " *
+            "u_t) where u_t = sum_{d=0}^{min(t-1,D)} f_d * C_{t-d} (Nishiura " *
+            "et al. 2009).",
         "sample_days" => sample_days,
         "u_t_sample" => Float64[u[d] for d in sample_days],
         "cumulative_u_T" => sum(u),
@@ -99,7 +103,10 @@ function _generate_s1(
         ),
         "tolerances" => Dict("delta_ll_rtol" => 1.0e-4, "u_t_rtol" => 1.0e-6),
     )
-    _save_versioned_json(joinpath(t1_dir, "S1_growing_outbreak_aggregate.json"), t1)
+    _save_versioned_json(
+        joinpath(t1_dir, "S1_growing_outbreak_aggregate.json"),
+        t1
+    )
 
     # Tier 2: reference delay-adjusted MLE vs naive cumulative D(T)/C(T).
     total_d = sum(deaths)
@@ -131,23 +138,31 @@ function _generate_s1(
             "naive_cumulative_D_over_C" => Dict(
                 "cfr" => p_naive,
                 "z_vs_ref_mle" => z_naive,
-                "diagnosis" => "Dividing cumulative deaths by cumulative cases during exponential growth severely underestimates true CFR due to onset-to-death right censoring.",
+                "diagnosis" => "Dividing cumulative deaths by cumulative " *
+                    "cases during exponential growth severely underestimates " *
+                    "true CFR due to onset-to-death right censoring.",
             ),
         ),
     )
-    _save_versioned_json(joinpath(t2_dir, "S1_growing_outbreak_aggregate.json"), t2)
+    _save_versioned_json(
+        joinpath(t2_dir, "S1_growing_outbreak_aggregate.json"),
+        t2
+    )
 
     return Dict{String, Any}(
         "id" => "S1_growing_outbreak_aggregate",
         "file" => "data/S1_growing_outbreak_aggregate.csv",
-        "tier1_reference" => "reference/tier1/S1_growing_outbreak_aggregate.json",
-        "tier2_reference" => "reference/tier2/S1_growing_outbreak_aggregate.json",
+        "tier1_reference" =>
+            "reference/tier1/S1_growing_outbreak_aggregate.json",
+        "tier2_reference" =>
+            "reference/tier2/S1_growing_outbreak_aggregate.json",
         "trigger" => "mandatory_aggregate_baseline",
         "data_type" => "aggregate_daily_series",
         "T" => T,
         "onset_to_death_pmf_lag0" => pmf,
         "onset_to_death_max_lag" => max_lag,
-        "observable_regime" => "Growing outbreak aggregate daily cases and deaths with known 0-indexed onset-to-death delay PMF.",
+        "observable_regime" => "Growing outbreak aggregate daily cases and " *
+            "deaths with known 0-indexed onset-to-death delay PMF.",
     )
 end
 
@@ -165,7 +180,14 @@ function _s2_mixture_ll(
         k_r::Real,
         s_r::Real,
     )
-    T = promote_type(typeof(cfr), typeof(k_d), typeof(s_d), typeof(k_r), typeof(s_r), Float64)
+    T = promote_type(
+        typeof(cfr),
+        typeof(k_d),
+        typeof(s_d),
+        typeof(k_r),
+        typeof(s_r),
+        Float64
+    )
     cfr_t = T(cfr)
     d_death = Gamma(T(k_d), T(s_d))
     d_rec = Gamma(T(k_r), T(s_r))
@@ -178,7 +200,10 @@ function _s2_mixture_ll(
         elseif r.outcome == 2
             ll += l1mp + logpdf(d_rec, r.delay)
         else
-            surv = cfr_t * ccdf(d_death, r.delay) + (one(T) - cfr_t) * ccdf(d_rec, r.delay)
+            surv = cfr_t * ccdf(
+                d_death,
+                r.delay
+            ) + (one(T) - cfr_t) * ccdf(d_rec, r.delay)
             ll += log(max(surv, T(1.0e-300)))
         end
     end
@@ -186,7 +211,8 @@ function _s2_mixture_ll(
 end
 
 function _aalen_johansen_cif(rows::AbstractVector{_S2Row})::Float64
-    # Discrete-time / event-time Aalen-Johansen cumulative incidence for cause 1 (death).
+    # Discrete-time / event-time Aalen-Johansen cumulative incidence for cause 1
+    # (death).
     times = sort(unique(r.delay for r in rows if r.outcome != 0))
     S = 1.0
     cif_death = 0.0
@@ -227,18 +253,39 @@ function _generate_s2(
             day_idx = rand(rng, day_dist) - 1
             onset = round(Float64(day_idx) + rand(rng); digits = 4)
             is_death = rand(rng, death_dist)
-            delay_raw = max(round(rand(rng, is_death ? d_death_true : d_rec_true); digits = 4), 0.05)
+            delay_raw = max(
+                round(
+                    rand(rng, is_death ? d_death_true : d_rec_true);
+                    digits = 4
+                ),
+                0.05
+            )
             outcome_t = round(onset + delay_raw; digits = 4)
             if outcome_t <= obs_cutoff
                 oc = is_death ? 1 : 2
                 oc_str = is_death ? "death" : "recovered"
-                rows[i] = _S2Row(onset, oc, round(outcome_t - onset; digits = 4))
+                rows[i] = _S2Row(
+                    onset,
+                    oc,
+                    round(outcome_t - onset; digits = 4)
+                )
                 println(
                     io,
-                    @sprintf("%d,%.4f,%s,%.4f,%.1f", i, onset, oc_str, outcome_t, obs_cutoff),
+                    @sprintf(
+                        "%d,%.4f,%s,%.4f,%.1f",
+                        i,
+                        onset,
+                        oc_str,
+                        outcome_t,
+                        obs_cutoff
+                    ),
                 )
             else
-                rows[i] = _S2Row(onset, 0, round(obs_cutoff - onset; digits = 4))
+                rows[i] = _S2Row(
+                    onset,
+                    0,
+                    round(obs_cutoff - onset; digits = 4)
+                )
                 println(
                     io,
                     @sprintf("%d,%.4f,censored,,%.1f", i, onset, obs_cutoff),
@@ -256,11 +303,32 @@ function _generate_s2(
         "fixture_id" => "S2_competing_risks_linelist",
         "tier" => 1,
         "contains_truth" => false,
-        "likelihood_convention" => "Primary-ascertained competing-risks mixture-cure likelihood: death log(p)+log f_D(t), recovery log(1-p)+log f_R(t), right-censored log(p*S_D(c)+(1-p)*S_R(c)) (Ghani et al. 2005).",
+        "likelihood_convention" => "Primary-ascertained competing-risks " *
+            "mixture-cure likelihood: death log(p)+log f_D(t), recovery " *
+            "log(1-p)+log f_R(t), right-censored log(p*S_D(c)+(1-p)*S_R(c)) " *
+            "(Ghani et al. 2005).",
         "eval_points" => Dict(
-            "theta_a" => Dict("cfr" => 0.1, "death_shape" => 3.0, "death_scale" => 2.5, "rec_shape" => 4.0, "rec_scale" => 3.0),
-            "theta_b" => Dict("cfr" => 0.25, "death_shape" => 2.5, "death_scale" => 3.0, "rec_shape" => 3.5, "rec_scale" => 4.0),
-            "theta_c" => Dict("cfr" => 0.05, "death_shape" => 4.0, "death_scale" => 2.0, "rec_shape" => 5.0, "rec_scale" => 3.0),
+            "theta_a" => Dict(
+                "cfr" => 0.1,
+                "death_shape" => 3.0,
+                "death_scale" => 2.5,
+                "rec_shape" => 4.0,
+                "rec_scale" => 3.0
+            ),
+            "theta_b" => Dict(
+                "cfr" => 0.25,
+                "death_shape" => 2.5,
+                "death_scale" => 3.0,
+                "rec_shape" => 3.5,
+                "rec_scale" => 4.0
+            ),
+            "theta_c" => Dict(
+                "cfr" => 0.05,
+                "death_shape" => 4.0,
+                "death_scale" => 2.0,
+                "rec_shape" => 5.0,
+                "rec_scale" => 3.0
+            ),
         ),
         "dataset_loglik" => Dict(
             "ll_a" => lla,
@@ -269,16 +337,27 @@ function _generate_s2(
             "delta_ll_a_minus_b" => lla - llb,
             "delta_ll_a_minus_c" => lla - llc,
         ),
-        "tolerances" => Dict("delta_ll_rtol" => 1.0e-4, "delta_ll_atol" => 1.0e-3),
+        "tolerances" => Dict(
+            "delta_ll_rtol" => 1.0e-4,
+            "delta_ll_atol" => 1.0e-3
+        ),
     )
-    _save_versioned_json(joinpath(t1_dir, "S2_competing_risks_linelist.json"), t1)
+    _save_versioned_json(
+        joinpath(t1_dir, "S2_competing_risks_linelist.json"),
+        t1
+    )
 
-    # Tier 2: joint mixture-cure MLE + delta-method SE + Aalen-Johansen + negative controls.
-    # Distributions.ccdf(Gamma(k, s), x) calls SpecialFunctions.gamma_inc, which has no
-    # ForwardDiff rule for the shape parameter k, so use FiniteDiff explicitly here.
+    # Tier 2: joint mixture-cure MLE + delta-method SE + Aalen-Johansen +
+    # negative controls.
+    # Distributions.ccdf(Gamma(k, s), x) calls SpecialFunctions.gamma_inc, which
+    # has no
+    # ForwardDiff rule for the shape parameter k, so use FiniteDiff explicitly
+    # here.
     sigmoid(z) = inv(one(z) + exp(-z))
     nll(par) = -_s2_mixture_ll(
-        rows, sigmoid(par[1]), exp(par[2]), exp(par[3]), exp(par[4]), exp(par[5])
+        rows, sigmoid(
+            par[1]
+        ), exp(par[2]), exp(par[3]), exp(par[4]), exp(par[5])
     )
     init = [log(0.15 / 0.85), log(3.5), log(2.0), log(4.5), log(3.5)]
     res = optimize_checked(nll, init, LBFGS(); autodiff = AutoFiniteDiff())
@@ -305,11 +384,18 @@ function _generate_s2(
             "recovery_mean" => mean(d_rec_true),
             "recovery_sd" => std(d_rec_true),
         ),
-        "outcome_counts" => Dict("death" => n_death, "recovered" => n_rec, "censored" => n_cens),
+        "outcome_counts" => Dict(
+            "death" => n_death,
+            "recovered" => n_rec,
+            "censored" => n_cens
+        ),
         "reference_mle" => Dict(
             "cfr" => p_hat,
             "se" => se_p,
-            "ci95" => [sigmoid(opt[1] - 1.959964 * se_logit), sigmoid(opt[1] + 1.959964 * se_logit)],
+            "ci95" => [
+                sigmoid(opt[1] - 1.959964 * se_logit),
+                sigmoid(opt[1] + 1.959964 * se_logit),
+            ],
             "death_mean" => exp(opt[2]) * exp(opt[3]),
             "recovery_mean" => exp(opt[4]) * exp(opt[5]),
             "loglik" => -nll(opt),
@@ -324,16 +410,22 @@ function _generate_s2(
             "naive_resolved_D_over_D_plus_R" => Dict(
                 "cfr" => p_resolved,
                 "z_vs_ref_mle" => (p_resolved - p_hat) / se_p,
-                "diagnosis" => "Resolved-outcome D/(D+R) biases strongly upward because onset-to-death (7d) is shorter than onset-to-recovery (15.75d) (Ghani et al. 2005).",
+                "diagnosis" => "Resolved-outcome D/(D+R) biases strongly " *
+                    "upward because onset-to-death (7d) is shorter than " *
+                    "onset-to-recovery (15.75d) (Ghani et al. 2005).",
             ),
             "naive_cumulative_D_over_N" => Dict(
                 "cfr" => p_cum,
                 "z_vs_ref_mle" => (p_cum - p_hat) / se_p,
-                "diagnosis" => "Cumulative D/N treats right-censored patients as survivors and severely underestimates CFR.",
+                "diagnosis" => "Cumulative D/N treats right-censored " *
+                    "patients as survivors and severely underestimates CFR.",
             ),
         ),
     )
-    _save_versioned_json(joinpath(t2_dir, "S2_competing_risks_linelist.json"), t2)
+    _save_versioned_json(
+        joinpath(t2_dir, "S2_competing_risks_linelist.json"),
+        t2
+    )
 
     return Dict{String, Any}(
         "id" => "S2_competing_risks_linelist",
@@ -344,7 +436,9 @@ function _generate_s2(
         "data_type" => "primary_ascertained_linelist",
         "n_records" => N,
         "obs_cutoff" => obs_cutoff,
-        "observable_regime" => "Primary-ascertained outbreak linelist with competing death versus recovery outcomes and right censoring at cutoff T=28.",
+        "observable_regime" => "Primary-ascertained outbreak linelist with " *
+            "competing death versus recovery outcomes and right censoring at " *
+            "cutoff T=28.",
     )
 end
 
@@ -366,7 +460,9 @@ function _generate_s3(
     deaths_by_g = Dict{String, Vector{Int}}()
 
     for (g, cfr, sh) in zip(strata, true_cfrs, shares)
-        cvec = Int[max(1, round(Int, sh * 40.0 * exp(0.1 * (t - 1)))) for t in 1:T]
+        cvec = Int[
+            max(1, round(Int, sh * 40.0 * exp(0.1 * (t - 1)))) for t in 1:T
+        ]
         uvec = _convolve_resolved(cvec, pmf)
         dvec = Int[rand(rng, Poisson(max(cfr * ut, 1.0e-12))) for ut in uvec]
         cases_by_g[g] = cvec
@@ -383,7 +479,13 @@ function _generate_s3(
     end
 
     # Tier 1: stratified Poisson log-likelihood at three off-truth age vectors.
-    eval_ll(v) = sum(_poisson_cfr_ll(deaths_by_g[g], u_by_g[g], p) for (g, p) in zip(strata, v))
+    eval_ll(v) = sum(
+        _poisson_cfr_ll(
+            deaths_by_g[g],
+            u_by_g[g],
+            p
+        ) for (g, p) in zip(strata, v)
+    )
     va = [0.005, 0.02, 0.08, 0.2]
     vb = [0.01, 0.03, 0.1, 0.15]
     vc = [0.002, 0.01, 0.04, 0.3]
@@ -393,7 +495,9 @@ function _generate_s3(
         "fixture_id" => "S3_age_stratified_sparse",
         "tier" => 1,
         "contains_truth" => false,
-        "likelihood_convention" => "Stratified Poisson convolution D_{t,g} ~ Poisson(p_g * u_{t,g}) across age strata g (Reich et al. 2012; Verity et al. 2020).",
+        "likelihood_convention" => "Stratified Poisson convolution D_{t,g} ~ " *
+            "Poisson(p_g * u_{t,g}) across age strata g (Reich et al. 2012; " *
+            "Verity et al. 2020).",
         "strata" => strata,
         "eval_points" => Dict(
             "theta_a" => Dict(g => p for (g, p) in zip(strata, va)),
@@ -407,12 +511,15 @@ function _generate_s3(
             "delta_ll_a_minus_b" => lla - llb,
             "delta_ll_a_minus_c" => lla - llc,
         ),
-        "relative_cfr_invariance_note" => "Scaling all observed cases by a constant ascertainment factor alpha leaves relative CFR ratios p_g / p_ref invariant (Reich et al. 2012).",
+        "relative_cfr_invariance_note" => "Scaling all observed cases by a " *
+            "constant ascertainment factor alpha leaves relative CFR ratios " *
+            "p_g / p_ref invariant (Reich et al. 2012).",
         "tolerances" => Dict("delta_ll_rtol" => 1.0e-4),
     )
     _save_versioned_json(joinpath(t1_dir, "S3_age_stratified_sparse.json"), t1)
 
-    # Tier 2: stratum delay-adjusted MLEs, relative CFRs vs 20-49, and negative controls.
+    # Tier 2: stratum delay-adjusted MLEs, relative CFRs vs 20-49, and negative
+    # controls.
     ref_by_stratum = Dict{String, Any}()
     for (g, tc) in zip(strata, true_cfrs)
         td = sum(deaths_by_g[g])
@@ -423,14 +530,19 @@ function _generate_s3(
             "true_cfr" => tc,
             "cfr_mle" => ph,
             "se" => se,
-            "ci95" => [max(0.0, ph - 1.959964 * se), min(1.0, ph + 1.959964 * se)],
+            "ci95" => [
+                max(0.0, ph - 1.959964 * se),
+                min(1.0, ph + 1.959964 * se),
+            ],
             "total_deaths" => td,
             "total_cases" => sum(cases_by_g[g]),
             "total_resolved_expected_u" => tu,
         )
     end
     ref_20_49 = Float64(ref_by_stratum["20-49"]["cfr_mle"])
-    rel_cfr = Dict(g => Float64(ref_by_stratum[g]["cfr_mle"]) / ref_20_49 for g in strata)
+    rel_cfr = Dict(
+        g => Float64(ref_by_stratum[g]["cfr_mle"]) / ref_20_49 for g in strata
+    )
 
     # Negative controls: pooled estimate ignoring age + unadjusted 70+ D/C.
     all_d = sum(sum(deaths_by_g[g]) for g in strata)
@@ -441,7 +553,9 @@ function _generate_s3(
     d70 = sum(deaths_by_g["70+"])
     c70 = sum(cases_by_g["70+"])
     naive_70 = d70 / c70
-    z_naive_70 = (naive_70 - Float64(ref_by_stratum["70+"]["cfr_mle"])) / Float64(ref_by_stratum["70+"]["se"])
+    z_naive_70 = (
+        naive_70 - Float64(ref_by_stratum["70+"]["cfr_mle"])
+    ) / Float64(ref_by_stratum["70+"]["se"])
 
     t2 = Dict{String, Any}(
         "fixture_id" => "S3_age_stratified_sparse",
@@ -451,19 +565,22 @@ function _generate_s3(
         "relative_cfr_vs_20_49" => rel_cfr,
         "pass_criteria" => Dict(
             "stratum_max_abs_z_vs_ref_mle" => 1.8,
-            "monotone_age_gradient" => "cfr(0-19) < cfr(20-49) < cfr(50-69) < cfr(70+)",
+            "monotone_age_gradient" => "cfr(0-19) < cfr(20-49) < cfr(50-69) " *
+                "< cfr(70+)",
             "relative_cfr_70_plus_min" => 8.0,
         ),
         "negative_controls" => Dict(
             "pooled_ignores_age" => Dict(
                 "pooled_cfr" => pooled_cfr,
                 "max_abs_err_vs_true" => max_pooled_err,
-                "diagnosis" => "Pooling across age groups hides the >10x severity gradient across strata.",
+                "diagnosis" => "Pooling across age groups hides the >10x " *
+                    "severity gradient across strata.",
             ),
             "naive_unadjusted_70_plus" => Dict(
                 "cfr" => naive_70,
                 "z_vs_ref_mle" => z_naive_70,
-                "diagnosis" => "Unadjusted D/C on the 70+ stratum severely underestimates elderly CFR during growth.",
+                "diagnosis" => "Unadjusted D/C on the 70+ stratum severely " *
+                    "underestimates elderly CFR during growth.",
             ),
         ),
     )
@@ -480,11 +597,12 @@ function _generate_s3(
         "strata" => strata,
         "onset_to_death_pmf_lag0" => pmf,
         "onset_to_death_max_lag" => max_lag,
-        "observable_regime" => "Age-stratified growing outbreak cases and deaths across four strata with sparse younger-age deaths.",
+        "observable_regime" => "Age-stratified growing outbreak cases and " *
+            "deaths across four strata with sparse younger-age deaths.",
     )
 end
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Deterministically generate the static canonical CSV/JSON fixtures (`S1`–`S3`),
@@ -529,8 +647,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "seed" => eff_seed,
         "conventions" => Dict(
-            "onset_to_death_pmf_lag0" => "0-indexed discrete delay PMF on lags 0..D summing to 1.0.",
-            "s2_outcome_coding" => "outcome in {death, recovered, censored}; outcome_day blank when censored at obs_cutoff.",
+            "onset_to_death_pmf_lag0" => "0-indexed discrete delay PMF on " *
+                "lags 0..D summing to 1.0.",
+            "s2_outcome_coding" => "outcome in {death, recovered, censored}; " *
+                "outcome_day blank when censored at obs_cutoff.",
         ),
         "fixtures" => Any[fx1, fx2, fx3],
     )
