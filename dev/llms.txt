@@ -26,8 +26,13 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 ## Tutorials
 
 - [Overview](tutorials/index.md): This page is for epidemiologists and model developers using `EpiAware/skills` for the first time, and for maintainers verifying the repository.
-- [Delay to Rt handoff](tutorials/walkthroughs/delay-to-rt.md): This worked walkthrough illustrates how an analyst using any statistical language (such as R, Stan, Python, or Julia) runs `delay-distribution` and hands off uncertainty-preserving delay PMFs into `rt-estimation`.
-- [Nowcasting to evaluation](tutorials/walkthroughs/nowcast-to-evaluation.md): This worked walkthrough illustrates how an analyst in any language runs `nowcasting` on an incomplete reporting triangle and hands off retrospective multi-vintage draws to `forecast-evaluation`.
+
+## How-to guides
+
+- [Interactive session](how-to/interactive-session.md): **Who this is for:** an analyst working with an agent at the keyboard, checking each step as it happens.
+- [Delegated agent](how-to/delegated-agent.md): **Who this is for:** an analyst who wants an agent to run a complete skill in the background, then review the result.
+- [Team and CI](how-to/team-and-ci.md): **Who this is for:** a team that keeps analysis code in a repository and wants every member, and every automated agent, to use the same skills.
+- [Chaining skills](how-to/chaining-skills.md): **Who this is for:** an analyst running a full outbreak analysis that needs several skills in order.
 
 ## Explanation
 

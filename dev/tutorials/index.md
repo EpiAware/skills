@@ -3,9 +3,13 @@
 This page is for epidemiologists and model developers using `EpiAware/skills` for the first time, and for maintainers verifying the repository. Client installation commands for Claude Code, `agentskills.io`, and Antigravity live on the [home page](../index.md).
 
 ## Choose Your Starting Point
-- Run an end-to-end delay-to-reproduction-number analysis in [Walkthrough: Delay Estimation to Rt Handoff](/tutorials/walkthroughs/delay-to-rt#tutorial-delay-to-rt).
+- Work step by step with an agent in [Use a skill in an interactive session](/how-to/interactive-session#how-to-interactive).
 
-- Run a right-truncated nowcast and scoring workflow in [Walkthrough: Nowcasting to Forecast Evaluation](/tutorials/walkthroughs/nowcast-to-evaluation#tutorial-nowcast-to-evaluation).
+- Hand a whole analysis to an agent in [Delegate a whole analysis to an agent](/how-to/delegated-agent#how-to-delegated).
+
+- Share skills and run agent reviews in [Share skills across a team and in CI](/how-to/team-and-ci#how-to-team-ci).
+
+- Run several skills in order in [Chain several skills in one workflow](/how-to/chaining-skills#how-to-chaining).
 
 - Browse all thirteen shipped skills and cross-skill handoffs in the [Skills catalogue](/skills/index#skills-overview).
 
