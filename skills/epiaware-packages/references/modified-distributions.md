@@ -12,6 +12,12 @@ Use `CensoredDistributions.jl` for epidemiological censoring and truncation and 
 
 - Integration with composed graphs, convolutions, and quadrature activates only after loading trigger packages (`using ComposedDistributions`, `using ConvolvedDistributions`, or `using QuadGK`).
 
+## Next Release (`dev` Branch)
+
+- **Breaking:** `thin(dist, p)` is a defective law: `pdf` and `cdf` scale by `p`, `cdf(d, Inf) == p`, and `rand` returns `missing` with probability `1 - p`.
+- **Breaking:** `total_mass` is replaced by `occurrence_probability` (owned by `ConvolvedDistributions.jl`) and `is_defective`.
+- **Breaking:** Julia `1.12` is the minimum, and `ConvolvedDistributions.jl` becomes a hard dependency.
+
 ## Live Lookup
 
 Check the installed version with `Pkg.status("ModifiedDistributions")`.

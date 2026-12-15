@@ -17,4 +17,5 @@ Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` f
 
 - Check operation ordering carefully (primary censoring, then truncation, then secondary interval censoring).
 - Numerical quadrature and AD extensions activate only after loading trigger packages (`using Integrals`, `using ChainRulesCore`, `using Enzyme`, or `using Mooncake`).
+- **Breaking (`dev`, `0.3`):** `PrimaryCensored` wraps `ConvolvedDistributions.Convolved`, which becomes a hard dependency, and the Integrals and ConvolvedDistributions extensions, `convolve_series`, and `Weighted` are removed.
 - Check the installed version with `Pkg.status("CensoredDistributions")` and inspect constructors and solvers via `@doc` and `names(CensoredDistributions)`.
