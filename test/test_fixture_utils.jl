@@ -35,13 +35,27 @@
         R = fill(1.2, 7)
         comp = Float64[1.0, 1.0, 1.0, 1.0, 0.9, 0.7, 0.5]
         dow = Float64[1.1, 1.0, 1.0, 1.0, 1.0, 0.95, 0.95]
-        fwd = FU.renewal_forward(R, hist, gi, obs; completeness = comp, dow = dow)
+        fwd = FU.renewal_forward(
+            R,
+            hist,
+            gi,
+            obs;
+            completeness = comp,
+            dow = dow
+        )
         @test length(fwd.I_t) == 7
         @test length(fwd.mu_t) == 7
         @test all(>(0.0), fwd.I_t)
         @test all(>(0.0), fwd.mu_t)
 
-        fwd_i0 = FU.renewal_forward(R, 12.0, gi, obs; completeness = comp, dow = dow)
+        fwd_i0 = FU.renewal_forward(
+            R,
+            12.0,
+            gi,
+            obs;
+            completeness = comp,
+            dow = dow
+        )
         @test length(fwd_i0.seed_history) == max(length(gi), length(obs) - 1)
         @test fwd_i0.r0 > 0.0
         fwd_ref = FU.renewal_forward(
@@ -50,7 +64,8 @@
         @test isapprox(fwd_i0.I_t, fwd_ref.I_t; rtol = 1.0e-12)
         @test isapprox(fwd_i0.mu_t, fwd_ref.mu_t; rtol = 1.0e-12)
 
-        # mle_cov and delta_se on exact quadratic NLL (AutoForwardDiff and AutoFiniteDiff)
+        # mle_cov and delta_se on exact quadratic NLL (AutoForwardDiff and
+        # AutoFiniteDiff)
         nll(x) = 2.0 * (x[1] - 1.0)^2 + 8.0 * (x[2] - 3.0)^2
         cov_mat = FU.mle_cov(nll, [1.0, 3.0])
         @test size(cov_mat) == (2, 2)
@@ -64,7 +79,8 @@
         )
         @test isapprox(se_fd, se; atol = 1.0e-6)
 
-        # optimize_checked returns converged result and throws on non-convergence
+        # optimize_checked returns converged result and throws on
+        # non-convergence
         res_ok = FU.optimize_checked(nll, [0.0, 0.0], FU.Optim.LBFGS())
         @test isapprox(FU.Optim.minimizer(res_ok), [1.0, 3.0]; atol = 1.0e-6)
         @test_throws ErrorException FU.optimize_checked(
@@ -97,7 +113,8 @@
             @test parsed["0-19"] === true
         end
 
-        # write_csv header + rows (vector of tuples and matrix) including empty fields
+        # write_csv header + rows (vector of tuples and matrix) including empty
+        # fields
         mktempdir() do dir
             csv_path = joinpath(dir, "demo.csv")
             FU.write_csv(

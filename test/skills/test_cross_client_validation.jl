@@ -42,7 +42,9 @@
     @testset "Antigravity manifest checks" begin
         mktempdir() do dir
             _write_minimal_repo(dir)
-            @test isempty(CrossClientValidate.validate_antigravity_manifests(dir))
+            @test isempty(
+                CrossClientValidate.validate_antigravity_manifests(dir)
+            )
 
             rm(joinpath(dir, "docs", "src", "assets", "logo.svg"))
             write(joinpath(dir, "mcp_config.json"), "{}\n")
@@ -68,14 +70,19 @@
             @test ok_res.total_l1_chars > 0
             @test length(ok_res.per_skill) == 1
 
-            # Mutate marketplace and exceed router/L1 limits to verify delegation.
+            # Mutate marketplace and exceed router/L1 limits to verify
+            # delegation.
             mkpath(joinpath(dir, "skills", "alpha", "nested"))
-            write(joinpath(dir, "skills", "alpha", "nested", "SKILL.md"), "# Nested\n")
+            write(
+                joinpath(dir, "skills", "alpha", "nested", "SKILL.md"),
+                "# Nested\n"
+            )
             long_desc = repeat("word ", 140)
             extra_lines = repeat("Line.\n", 55)
             write(
                 joinpath(dir, "skills", "alpha", "SKILL.md"),
-                "---\nname: alpha\ndescription: $long_desc\n---\n\n$extra_lines",
+                "---\nname: alpha\ndescription: $long_desc\n---" *
+                    "\n\n$extra_lines",
             )
             write(joinpath(dir, ".claude-plugin", "plugin.json"), "{}\n")
             write(joinpath(dir, ".claude-plugin", "marketplace.json"), "{}\n")
@@ -83,11 +90,17 @@
                 dir; with_cli = false, run_repo_lint = true
             )
             @test !bad_res.ok
-            @test any(e -> occursin(".claude-plugin/plugin.json", e), bad_res.errors)
+            @test any(
+                e -> occursin(".claude-plugin/plugin.json", e),
+                bad_res.errors
+            )
             @test any(e -> occursin("Nested SKILL.md", e), bad_res.errors)
             @test any(e -> occursin("Level 1 frontmatter", e), bad_res.errors)
             @test any(
-                e -> occursin("exceeds $(CrossClientValidate.MAX_ROUTER_LINES) lines", e),
+                e -> occursin(
+                    "exceeds $(CrossClientValidate.MAX_ROUTER_LINES) lines",
+                    e
+                ),
                 bad_res.errors,
             )
             @test any(e -> occursin("marketplace.json", e), bad_res.errors)
@@ -106,7 +119,10 @@
                     idx = findfirst(==("--skill"), args)
                     skill = args[idx + 1]
                     mkpath(joinpath(cwd, ".claude", "skills", skill))
-                    write(joinpath(cwd, ".claude", "skills", skill, "SKILL.md"), "# ok\n")
+                    write(
+                        joinpath(cwd, ".claude", "skills", skill, "SKILL.md"),
+                        "# ok\n"
+                    )
                     return (ok = true, output = "Installed 1 skill")
                 else
                     return (ok = true, output = "{\"success\":true}")
@@ -130,7 +146,10 @@
                 elseif "--skill" in args
                     for s in ("alpha", "leaked-sibling")
                         mkpath(joinpath(cwd, ".claude", "skills", s))
-                        write(joinpath(cwd, ".claude", "skills", s, "SKILL.md"), "# x\n")
+                        write(
+                            joinpath(cwd, ".claude", "skills", s, "SKILL.md"),
+                            "# x\n"
+                        )
                     end
                     return (ok = true, output = "Installed 2 skills")
                 end

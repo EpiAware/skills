@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     NowcastingFixtures
 
 Deterministic fixture generator and verification helpers for the `nowcasting`
@@ -35,7 +35,9 @@ const _WIS_QUANTILES = sort!(
     ),
 )
 
-_inverse_logit(b::Real, e::Real) = inv(one(promote_type(typeof(b), typeof(e))) + exp(-(b + e)))
+_inverse_logit(b::Real, e::Real) = inv(
+    one(promote_type(typeof(b), typeof(e))) + exp(-(b + e)),
+)
 
 function _hazard_delay_operator(
         beta::AbstractVector{<:Real}, eta::AbstractVector{<:Real}
@@ -51,7 +53,11 @@ function _pmf_to_logit_hazard(w::AbstractVector{<:Real})
     beta = Vector{S}(undef, D + 1)
     surv = one(S)
     for d in 0:(D - 1)
-        h0 = clamp(w[d + 1] / max(surv, S(1.0e-12)), S(1.0e-6), one(S) - S(1.0e-6))
+        h0 = clamp(
+            w[d + 1] / max(surv, S(1.0e-12)),
+            S(1.0e-6),
+            one(S) - S(1.0e-6),
+        )
         beta[d + 1] = log(h0 / (one(S) - h0))
         surv -= w[d + 1]
     end
@@ -72,7 +78,10 @@ end
 
 _reported_share(delay, tau::Int)::Vector{Float64} = delay'(ones(tau))
 
-function _truncate_triangle(cells::AbstractMatrix{<:Integer}, cutoff::Int)::Matrix{Int}
+function _truncate_triangle(
+        cells::AbstractMatrix{<:Integer},
+        cutoff::Int,
+    )::Matrix{Int}
     D = size(cells, 1) - 1
     trunc = contributions(cells; stop = cutoff)
     obs = fill(-1, D + 1, cutoff)
@@ -85,7 +94,9 @@ function _truncate_triangle(cells::AbstractMatrix{<:Integer}, cutoff::Int)::Matr
 end
 
 function _stationary_conjugate_predictive(
-        prior::Gamma, to_date::AbstractVector{<:Integer}, share::AbstractVector{<:Real}
+        prior::Gamma,
+        to_date::AbstractVector{<:Integer},
+        share::AbstractVector{<:Real},
     )
     a = shape(prior)
     b = rate(prior)
@@ -386,7 +397,8 @@ function _fit_poisson_only(
 end
 
 _delay_weight(w::AbstractVector{<:Real}, d::Int, ::Int, _) = w[d + 1]
-_delay_weight(P::AbstractMatrix{<:Real}, d::Int, t::Int, col_of_t) = P[d + 1, col_of_t(t)]
+_delay_weight(P::AbstractMatrix{<:Real}, d::Int, t::Int, col_of_t) =
+    P[d + 1, col_of_t(t)]
 
 function _triangle_nb_nll(
         obs::AbstractMatrix{<:Integer},
@@ -397,7 +409,9 @@ function _triangle_nb_nll(
     )
     D = size(obs, 1) - 1
     T = size(obs, 2)
-    nll = zero(promote_type(eltype(log_lam), eltype(delay_weights), typeof(phi)))
+    nll = zero(
+        promote_type(eltype(log_lam), eltype(delay_weights), typeof(phi)),
+    )
     for t in 1:T
         lam_t = exp(log_lam[t])
         max_d = min(D, T - t)
@@ -496,11 +510,17 @@ function _fit_joint_nb_stationary(
         scale_d = exp(x[T + 2])
         phi = exp(x[T + 3])
         if shape_d < 0.2 || shape_d > 30.0 || scale_d < 0.1 || scale_d > 30.0 ||
-                phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam)
+                phi < 0.1 || phi > 200.0 || any(
+                l -> l < -5.0 || l > 12.0,
+                log_lam,
+            )
             return S(1.0e12)
         end
         w = censored_pmf(Gamma(shape_d, scale_d), D)
-        nll = _triangle_nb_nll(obs, log_lam, w, phi) + _rw2_penalty(log_lam, sigma_rw2)
+        nll = _triangle_nb_nll(obs, log_lam, w, phi) + _rw2_penalty(
+            log_lam,
+            sigma_rw2,
+        )
         nll += 0.5 * ((x[T + 1] - log(1.5)) / 1.0)^2
         nll += 0.5 * ((x[T + 2] - log(3.0)) / 1.0)^2
         nll += 0.5 * ((x[T + 3] - log(5.0)) / 1.5)^2
@@ -512,7 +532,14 @@ function _fit_joint_nb_stationary(
     w_hat = censored_pmf(Gamma(exp(xhat[T + 1]), exp(xhat[T + 2])), D)
     P_hat = repeat(w_hat, 1, T)
     phi_hat = exp(xhat[T + 3])
-    draws = _sample_nb_joint_draws(lam_hat, P_hat, phi_hat, to_date, n_draws, rng)
+    draws = _sample_nb_joint_draws(
+        lam_hat,
+        P_hat,
+        phi_hat,
+        to_date,
+        n_draws,
+        rng,
+    )
     F_est = Float64[sum(w_hat[1:min(D + 1, T - t + 1)]) for t in 1:T]
     return (draws = draws, F = F_est)
 end
@@ -530,7 +557,12 @@ function _fit_joint_nb_dow(
     sigma_rw2 = 0.06
 
     function build_P(shape_d::Real, scale_d::Real, eta6::AbstractVector{<:Real})
-        S = promote_type(typeof(shape_d), typeof(scale_d), eltype(eta6), Float64)
+        S = promote_type(
+            typeof(shape_d),
+            typeof(scale_d),
+            eltype(eta6),
+            Float64,
+        )
         beta = _pmf_to_logit_hazard(censored_pmf(Gamma(shape_d, scale_d), D))
         eta_full = Vector{S}(undef, T + D)
         for s in 1:(T + D)
@@ -549,12 +581,16 @@ function _fit_joint_nb_dow(
         eta6 = @view x[(T + 3):(T + 8)]
         phi = exp(x[T + 9])
         if shape_d < 0.2 || shape_d > 30.0 || scale_d < 0.1 || scale_d > 30.0 ||
-                phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam) ||
+                phi < 0.1 || phi > 200.0 ||
+                any(l -> l < -5.0 || l > 12.0, log_lam) ||
                 any(e -> abs(e) > 8.0, eta6)
             return S(1.0e12)
         end
         P = build_P(shape_d, scale_d, eta6)
-        nll = _triangle_nb_nll(obs, log_lam, P, phi) + _rw2_penalty(log_lam, sigma_rw2)
+        nll = _triangle_nb_nll(obs, log_lam, P, phi) + _rw2_penalty(
+            log_lam,
+            sigma_rw2,
+        )
         nll += 0.5 * ((x[T + 1] - log(1.5)) / 1.0)^2
         nll += 0.5 * ((x[T + 2] - log(3.0)) / 1.0)^2
         nll += 0.5 * sum(abs2, eta6) / 4.0
@@ -566,7 +602,14 @@ function _fit_joint_nb_dow(
     lam_hat = exp.(xhat[1:T])
     P_hat = build_P(exp(xhat[T + 1]), exp(xhat[T + 2]), xhat[(T + 3):(T + 8)])
     phi_hat = exp(xhat[T + 9])
-    draws = _sample_nb_joint_draws(lam_hat, P_hat, phi_hat, to_date, n_draws, rng)
+    draws = _sample_nb_joint_draws(
+        lam_hat,
+        P_hat,
+        phi_hat,
+        to_date,
+        n_draws,
+        rng,
+    )
     F_est = Float64[sum(@view(P_hat[1:min(D + 1, T - t + 1), t])) for t in 1:T]
     return (draws = draws, F = F_est)
 end
@@ -594,7 +637,10 @@ function _fit_joint_nb_timevarying(
         S = promote_type(eltype(log_scale_wk), typeof(shape_d), Float64)
         wk_mat = Matrix{S}(undef, D + 1, n_weeks)
         for w in 1:n_weeks
-            wk_mat[:, w] .= censored_pmf(Gamma(shape_d, exp(log_scale_wk[w])), D)
+            wk_mat[:, w] .= censored_pmf(
+                Gamma(shape_d, exp(log_scale_wk[w])),
+                D,
+            )
         end
         return wk_mat
     end
@@ -607,14 +653,19 @@ function _fit_joint_nb_timevarying(
         phi = exp(x[T + n_weeks + 2])
         if shape_d < 0.2 || shape_d > 30.0 ||
                 any(s -> s < -2.0 || s > 3.5, log_scale_wk) ||
-                phi < 0.1 || phi > 200.0 || any(l -> l < -5.0 || l > 12.0, log_lam)
+                phi < 0.1 || phi > 200.0 || any(
+                l -> l < -5.0 || l > 12.0,
+                log_lam,
+            )
             return S(1.0e12)
         end
         wk_pmfs = build_week_pmfs(log_scale_wk, shape_d)
-        nll = _triangle_nb_nll(obs, log_lam, wk_pmfs, phi; col_of_t = t -> cld(t, 7)) +
-            _rw2_penalty(log_lam, sigma_rw2)
+        nll = _triangle_nb_nll(
+            obs, log_lam, wk_pmfs, phi; col_of_t = t -> cld(t, 7)
+        ) + _rw2_penalty(log_lam, sigma_rw2)
         for w in 2:n_weeks
-            nll += 0.5 * ((log_scale_wk[w] - log_scale_wk[w - 1]) / sigma_scale)^2
+            nll += 0.5 *
+                ((log_scale_wk[w] - log_scale_wk[w - 1]) / sigma_scale)^2
         end
         nll += 0.5 * ((log_scale_wk[1] - log(2.0)) / 1.5)^2
         nll += 0.5 * ((x[T + n_weeks + 1] - log(1.2)) / 1.0)^2
@@ -624,10 +675,20 @@ function _fit_joint_nb_timevarying(
 
     xhat = _lbfgs_forward_map(neg_log_post, x0)
     lam_hat = exp.(xhat[1:T])
-    W_wk = build_week_pmfs(xhat[(T + 1):(T + n_weeks)], exp(xhat[T + n_weeks + 1]))
+    W_wk = build_week_pmfs(
+        xhat[(T + 1):(T + n_weeks)],
+        exp(xhat[T + n_weeks + 1]),
+    )
     P_hat = reduce(hcat, [W_wk[:, cld(t, 7)] for t in 1:T])
     phi_hat = exp(xhat[T + n_weeks + 2])
-    draws = _sample_nb_joint_draws(lam_hat, P_hat, phi_hat, to_date, n_draws, rng)
+    draws = _sample_nb_joint_draws(
+        lam_hat,
+        P_hat,
+        phi_hat,
+        to_date,
+        n_draws,
+        rng,
+    )
     F_est = Float64[sum(@view(P_hat[1:min(D + 1, T - t + 1), t])) for t in 1:T]
     return (draws = draws, F = F_est)
 end
@@ -640,7 +701,8 @@ function _fit_gam_nb(
     )
     mode in (:stationary, :dow, :window28) || throw(
         ArgumentError(
-            "Unknown _fit_gam_nb mode :$mode; expected :stationary, :dow, or :window28",
+            "Unknown _fit_gam_nb mode :$mode; expected :stationary, " *
+                ":dow, or :window28",
         ),
     )
     D = size(obs, 1) - 1
@@ -702,7 +764,10 @@ function _fit_gam_nb(
             return S(1.0e12)
         end
         P = cell_weights(beta_d, gamma6)
-        nll = _triangle_nb_nll(sub, log_lam, P, phi) + _rw2_penalty(log_lam, sigma_rw2)
+        nll = _triangle_nb_nll(sub, log_lam, P, phi) + _rw2_penalty(
+            log_lam,
+            sigma_rw2,
+        )
         for d in 2:D
             nll += 0.5 * ((beta_d[d] - beta_d[d - 1]) / sigma_beta_rw)^2
         end
@@ -838,7 +903,9 @@ function passes_tier2(
     w = Float64(summary["mean_width_90"])
     w_ok = (w >= Float64(rules["interval_90_width_min"])) &&
         (w <= Float64(rules["interval_90_width_max"]))
-    bias_ok = abs(Float64(summary["rel_bias"])) <= Float64(rules["max_abs_rel_bias"])
+    bias_ok = abs(Float64(summary["rel_bias"])) <= Float64(
+        rules["max_abs_rel_bias"],
+    )
     imp_ok = abs(Float64(summary["mean_implied_completeness_err"])) <=
         Float64(rules["max_abs_mean_implied_completeness_err"])
     df_ok = if check_explicit_F && haskey(summary, "max_abs_completeness_err")
@@ -861,7 +928,8 @@ function passes_tier2(
             true
         end
         rel_es_ok = if haskey(rules, "max_rel_energy_score")
-            Float64(summary["energy_score"]) / Float64(baseline["energy_score"]) <=
+            Float64(summary["energy_score"]) /
+                Float64(baseline["energy_score"]) <=
                 Float64(rules["max_rel_energy_score"])
         else
             true
@@ -870,10 +938,14 @@ function passes_tier2(
     else
         true
     end
-    return mono && wis_ok && cov_ok && w_ok && bias_ok && imp_ok && df_ok && rel_ok
+    return mono && wis_ok && cov_ok && w_ok && bias_ok && imp_ok && df_ok &&
+        rel_ok
 end
 
-function _write_triangle_csv(path::AbstractString, obs::AbstractMatrix{Int})::String
+function _write_triangle_csv(
+        path::AbstractString,
+        obs::AbstractMatrix{Int},
+    )::String
     D = size(obs, 1) - 1
     T = size(obs, 2)
     rows = Vector{Any}[]
@@ -886,7 +958,11 @@ function _write_triangle_csv(path::AbstractString, obs::AbstractMatrix{Int})::St
         end
     end
     mat = permutedims(reduce(hcat, rows))
-    return write_csv(path, ["reference_date", "report_date", "delay", "count"], mat)
+    return write_csv(
+        path,
+        ["reference_date", "report_date", "delay", "count"],
+        mat,
+    )
 end
 
 function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
@@ -904,7 +980,10 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
 
     T_c = 20
     scale_c = Float64[1.5 + 0.1 * (t - 1) for t in 1:(T_c + D)]
-    W_c = reduce(hcat, [censored_pmf(Gamma(1.5, scale_c[t]), D) for t in 1:(T_c + D)])
+    W_c = reduce(
+        hcat,
+        [censored_pmf(Gamma(1.5, scale_c[t]), D) for t in 1:(T_c + D)],
+    )
     op_c = Convolution(TimeVarying(W_c, Primary()))
     F_c = op_c'(ones(T_c))
 
@@ -922,9 +1001,15 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
     conj_obs = Int[80, 65, 50, 30, 10]
     conj_F = Float64[0.85, 0.72, 0.55, 0.35, 0.15]
     conj_rem = _stationary_conjugate_predictive(conj_prior, conj_obs, conj_F)
-    conj_q05 = Float64[conj_obs[i] + quantile(conj_rem[i], 0.05) for i in eachindex(conj_obs)]
-    conj_q50 = Float64[conj_obs[i] + quantile(conj_rem[i], 0.5) for i in eachindex(conj_obs)]
-    conj_q95 = Float64[conj_obs[i] + quantile(conj_rem[i], 0.95) for i in eachindex(conj_obs)]
+    conj_q05 = Float64[
+        conj_obs[i] + quantile(conj_rem[i], 0.05) for i in eachindex(conj_obs)
+    ]
+    conj_q50 = Float64[
+        conj_obs[i] + quantile(conj_rem[i], 0.5) for i in eachindex(conj_obs)
+    ]
+    conj_q95 = Float64[
+        conj_obs[i] + quantile(conj_rem[i], 0.95) for i in eachindex(conj_obs)
+    ]
 
     pts = (
         (name = "theta_a", lam = 80.0, shape = 2.0, scale = 2.5, phi = 5.0),
@@ -965,22 +1050,37 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
         theta_nb = Float64[p.lam, p.shape, p.scale, p.phi]
         push!(ll_pois, Float64(_triangle_pois_ll(theta_p)))
         push!(ll_nb, Float64(_triangle_nb_ll(theta_nb)))
-        push!(grads_pois, Float64.(ForwardDiff.gradient(_triangle_pois_ll, theta_p)))
-        push!(grads_nb, Float64.(ForwardDiff.gradient(_triangle_nb_ll, theta_nb)))
+        push!(
+            grads_pois,
+            Float64.(ForwardDiff.gradient(_triangle_pois_ll, theta_p)),
+        )
+        push!(
+            grads_nb,
+            Float64.(ForwardDiff.gradient(_triangle_nb_ll, theta_nb)),
+        )
     end
 
     return Dict{String, Any}(
-        "note" => "All Tier 1 checks use off-truth specifications; zero fixture truth is leaked.",
+        "note" =>
+            "All Tier 1 checks use off-truth specifications; zero fixture " *
+            "truth is leaked.",
         "tier1a_completeness" => Dict{String, Any}(
             "stationary_off_truth" => Dict{String, Any}(
-                "description" => "Doubly interval-censored Gamma(shape=2.0, scale=2.5) truncated and renormalised on [0, D] with D=14 (upper=15.0).",
+                "description" =>
+                    "Doubly interval-censored Gamma(shape=2.0, scale=2.5) " *
+                    "truncated and renormalised on [0, D] with D=14 " *
+                    "(upper=15.0).",
                 "max_delay_D" => D,
                 "pmf_d0_to_D" => w_a,
                 "completeness_by_horizon_0_to_D" => F_a_by_h,
                 "atol" => 1.0e-6,
             ),
             "report_dow_hazard_off_truth" => Dict{String, Any}(
-                "description" => "Logit hazard beta_d from doubly interval-censored Gamma(1.5, 2.0) (beta_D=10.0) + weekend report-date shift eta=-1.0 on ISO weekdays 6,7; T=21 ending Sunday.",
+                "description" =>
+                    "Logit hazard beta_d from doubly interval-censored " *
+                    "Gamma(1.5, 2.0) (beta_D=10.0) + weekend report-date " *
+                    "shift eta=-1.0 on ISO weekdays 6,7; T=21 ending " *
+                    "Sunday.",
                 "beta_d0_to_D" => beta_b,
                 "eta_weekend" => -1.0,
                 "T" => T_b,
@@ -989,14 +1089,18 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
                 "atol" => 1.0e-6,
             ),
             "reference_time_varying_off_truth" => Dict{String, Any}(
-                "description" => "Primary-indexed doubly interval-censored Gamma(1.5, 1.5 + 0.1*(t-1)) truncated to D=14 over T=20.",
+                "description" =>
+                    "Primary-indexed doubly interval-censored Gamma(1.5, " *
+                    "1.5 + 0.1*(t-1)) truncated to D=14 over T=20.",
                 "T" => T_c,
                 "max_delay_D" => D,
                 "completeness_last_8_days" => F_c[(T_c - 7):T_c],
                 "atol" => 1.0e-6,
             ),
             "conditioned_chain_ladder_toy" => Dict{String, Any}(
-                "description" => "5x4 deterministic reporting triangle (rows t=1..5, cols d=0..3, null for t+d>5).",
+                "description" =>
+                    "5x4 deterministic reporting triangle (rows t=1..5, " *
+                    "cols d=0..3, null for t+d>5).",
                 "rows_t1_to_t5" => Any[
                     Any[40, 30, 20, 10],
                     Any[50, 35, 25, 15],
@@ -1009,7 +1113,11 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
                 "atol" => 1.0e-6,
             ),
             "stationary_conjugate_off_truth" => Dict{String, Any}(
-                "description" => "Exact Gamma(alpha=1, beta=0.01)-Poisson conjugate posterior predictive remaining counts N_s - N_s(tau) ~ NegativeBinomial(alpha + N_s(tau), (beta + F_s) / (beta + 1)).",
+                "description" =>
+                    "Exact Gamma(alpha=1, beta=0.01)-Poisson conjugate " *
+                    "posterior predictive remaining counts N_s - N_s(tau) " *
+                    "~ NegativeBinomial(alpha + N_s(tau), (beta + F_s) / " *
+                    "(beta + 1)).",
                 "prior_shape" => shape(conj_prior),
                 "prior_rate" => rate(conj_prior),
                 "observed_to_date" => conj_obs,
@@ -1023,8 +1131,18 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
         "tier1b_observed_triangle_likelihood" => Dict{String, Any}(
             "dataset" => "N1_stationary_overdispersed.csv",
             "n_observed_cells" => n_obs_cells,
-            "convention" => "Independent cells n_{t,d} over all observed cells t + d <= T (including zeros), mu_{t,d} = lambda * w_d, NB2 variance = mu + mu^2 / phi. Delta log-likelihood is invariant to additive normalising constants.",
-            "formulation_note" => "Cell-wise NB2 delta_ll applies to the cell-wise independent NB2 formulation only; NB-total times multinomial or Dirichlet-multinomial models have a different NB delta_ll, while Poisson delta_ll is identical under both cell-wise and total-times-multinomial formulations.",
+            "convention" =>
+                "Independent cells n_{t,d} over all observed cells t + d " *
+                "<= T (including zeros), mu_{t,d} = lambda * w_d, NB2 " *
+                "variance = mu + mu^2 / phi. Delta log-likelihood is " *
+                "invariant to additive normalising constants.",
+            "formulation_note" =>
+                "Cell-wise NB2 delta_ll applies to the cell-wise " *
+                "independent NB2 formulation only; NB-total times " *
+                "multinomial or Dirichlet-multinomial models have a " *
+                "different NB delta_ll, while Poisson delta_ll is " *
+                "identical under both cell-wise and " *
+                "total-times-multinomial formulations.",
             "points" => [
                 Dict{String, Any}(
                     "name" => p.name,
@@ -1033,9 +1151,13 @@ function _build_tier1_checks(obs_n1::AbstractMatrix{Int})::Dict{String, Any}
                     "shape" => p.shape,
                     "scale" => p.scale,
                     "phi_cell" => p.phi,
-                    "grad_param_names" => String["lambda_const", "shape", "scale", "phi_cell"],
+                    "grad_param_names" => String[
+                        "lambda_const", "shape", "scale", "phi_cell",
+                    ],
                     "grad_loglik" => grads_nb[i],
-                    "poisson_grad_param_names" => String["lambda_const", "shape", "scale"],
+                    "poisson_grad_param_names" => String[
+                        "lambda_const", "shape", "scale",
+                    ],
                     "poisson_grad_loglik" => grads_pois[i],
                 )
                     for (i, p) in enumerate(pts)
@@ -1057,8 +1179,18 @@ function _stationary_conjugate_summary(
         active_days::UnitRange{Int},
         F_true::AbstractVector{<:Real},
     )::Dict{String, Any}
-    out = _score_summary(base.draws, eventual, to_date, active_days, base.F, F_true)
-    out["description"] = "Stationary conjugate Gamma(1, 0.01)-Poisson baseline using conditioned delay PMF and ComposableRecurrences.jl transpose completeness F = delay'(ones(T))."
+    out = _score_summary(
+        base.draws,
+        eventual,
+        to_date,
+        active_days,
+        base.F,
+        F_true,
+    )
+    out["description"] =
+        "Stationary conjugate Gamma(1, 0.01)-Poisson baseline using " *
+        "conditioned delay PMF and ComposableRecurrences.jl transpose " *
+        "completeness F = delay'(ones(T))."
     out["prior_shape"] = base.prior_shape
     out["prior_rate"] = base.prior_rate
     out["delay_pmf_est"] = base.w
@@ -1114,7 +1246,8 @@ function _generate_details(
     D = 14
     gi = [0.05, 0.2, 0.3, 0.25, 0.12, 0.08]
 
-    # --- N1: Stationary delay, growing epidemic, NB overdispersed (seed 1006) ---
+    # --- N1: Stationary delay, growing epidemic, NB overdispersed
+    # (seed 1006) ---
     T1 = 42
     R1 = Float64[t <= 32 ? 1.5 : 1.32 for t in 1:T1]
     lam1 = 0.22 .* Recurrence(gi)(R1; history = fill(12.0, length(gi)))
@@ -1132,26 +1265,62 @@ function _generate_details(
     ev1 = vec(sum(@view(cells1[:, 1:T1]); dims = 1))
     td1 = _observed_to_date(obs1)
 
-    odraws1 = _oracle_draws(lam1, P1_true, phi1, td1, D, n_draws, MersenneTwister(9001 + seed_salt))
+    odraws1 = _oracle_draws(
+        lam1,
+        P1_true,
+        phi1,
+        td1,
+        D,
+        n_draws,
+        MersenneTwister(9001 + seed_salt),
+    )
     cb1 = _fit_stationary_conjugate_baseline(
         obs1; n_draws = n_draws, rng = MersenneTwister(9051 + seed_salt)
     )
-    bl1 = _fit_chain_ladder_nb(obs1; M = 14, n_draws = n_draws, rng = MersenneTwister(9101 + seed_salt))
+    bl1 = _fit_chain_ladder_nb(
+        obs1;
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9101 + seed_salt),
+    )
     bl1_w28 = _fit_chain_ladder_nb(
-        obs1; window = 28, M = 14, n_draws = n_draws, rng = MersenneTwister(9111 + seed_salt)
+        obs1;
+        window = 28,
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9111 + seed_salt),
     )
     bl1_pool = _fit_chain_ladder_nb(
         obs1; window = 28, pooled_phi = true, raw_ratio = true, M = 14,
         n_draws = n_draws, rng = MersenneTwister(9121 + seed_salt),
     )
-    jn1 = _fit_joint_nb_stationary(obs1; n_draws = n_draws, rng = MersenneTwister(9201 + seed_salt))
-    gn1 = _fit_gam_nb(obs1; mode = :stationary, n_draws = n_draws, rng = MersenneTwister(9251 + seed_salt))
-    rc1 = _fit_unconditioned_raw_delay(obs1; n_draws = n_draws, rng = MersenneTwister(9301 + seed_salt))
-    po1 = _fit_poisson_only(obs1; n_draws = n_draws, rng = MersenneTwister(9401 + seed_salt))
+    jn1 = _fit_joint_nb_stationary(
+        obs1;
+        n_draws = n_draws,
+        rng = MersenneTwister(9201 + seed_salt),
+    )
+    gn1 = _fit_gam_nb(
+        obs1;
+        mode = :stationary,
+        n_draws = n_draws,
+        rng = MersenneTwister(9251 + seed_salt),
+    )
+    rc1 = _fit_unconditioned_raw_delay(
+        obs1;
+        n_draws = n_draws,
+        rng = MersenneTwister(9301 + seed_salt),
+    )
+    po1 = _fit_poisson_only(
+        obs1;
+        n_draws = n_draws,
+        rng = MersenneTwister(9401 + seed_salt),
+    )
     un1 = repeat(Float64.(td1)', n_draws, 1)
 
     rules1 = Dict{String, Any}(
-        "monotonicity" => "All predictive quantiles (including q05) >= observed_to_date on every active day.",
+        "monotonicity" =>
+            "All predictive quantiles (including q05) >= observed_to_date " *
+            "on every active day.",
         "max_mean_wis" => 56.0,
         "min_covered_days" => 5,
         "n_active_days" => length(active1),
@@ -1160,23 +1329,88 @@ function _generate_details(
         "max_abs_rel_bias" => 0.18,
         "max_abs_mean_implied_completeness_err" => 0.07,
         "max_abs_completeness_err" => 0.085,
-        "collective_relative_score_rule" => "Average first, then normalise (bar(S)_user / bar(S)_baseline, Pohle et al. 2026) against stationary_conjugate_baseline.",
+        "collective_relative_score_rule" =>
+            "Average first, then normalise (bar(S)_user / bar(S)_baseline, " *
+            "Pohle et al. 2026) against stationary_conjugate_baseline.",
         "max_rel_mean_wis" => 1.0,
         "max_rel_mean_crps" => 1.0,
     )
     n1_base = _stationary_conjugate_summary(cb1, ev1, td1, active1, F1_true)
     n1_refs = Dict{String, Any}(
-        "oracle" => _score_summary(odraws1, ev1, td1, active1, F1_true, F1_true),
-        "reference_empirical_chain_ladder_all" => _score_summary(bl1.draws, ev1, td1, active1, bl1.F, F1_true),
-        "reference_empirical_chain_ladder_w28" => _score_summary(bl1_w28.draws, ev1, td1, active1, bl1_w28.F, F1_true),
-        "reference_empirical_chain_ladder_pooled_raw" => _score_summary(bl1_pool.draws, ev1, td1, active1, bl1_pool.F, F1_true),
-        "reference_joint_parametric_nb" => _score_summary(jn1.draws, ev1, td1, active1, jn1.F, F1_true),
-        "reference_nonparametric_gam_nb" => _score_summary(gn1.draws, ev1, td1, active1, gn1.F, F1_true),
+        "oracle" => _score_summary(
+            odraws1,
+            ev1,
+            td1,
+            active1,
+            F1_true,
+            F1_true,
+        ),
+        "reference_empirical_chain_ladder_all" => _score_summary(
+            bl1.draws,
+            ev1,
+            td1,
+            active1,
+            bl1.F,
+            F1_true,
+        ),
+        "reference_empirical_chain_ladder_w28" => _score_summary(
+            bl1_w28.draws,
+            ev1,
+            td1,
+            active1,
+            bl1_w28.F,
+            F1_true,
+        ),
+        "reference_empirical_chain_ladder_pooled_raw" => _score_summary(
+            bl1_pool.draws,
+            ev1,
+            td1,
+            active1,
+            bl1_pool.F,
+            F1_true,
+        ),
+        "reference_joint_parametric_nb" => _score_summary(
+            jn1.draws,
+            ev1,
+            td1,
+            active1,
+            jn1.F,
+            F1_true,
+        ),
+        "reference_nonparametric_gam_nb" => _score_summary(
+            gn1.draws,
+            ev1,
+            td1,
+            active1,
+            gn1.F,
+            F1_true,
+        ),
     )
     n1_bugs = Dict{String, Any}(
-        "unadjusted_to_date" => _score_summary(un1, ev1, td1, active1, nothing, F1_true),
-        "unconditioned_raw_colsum" => _score_summary(rc1.draws, ev1, td1, active1, rc1.F, F1_true),
-        "poisson_only_uncertainty" => _score_summary(po1.draws, ev1, td1, active1, po1.F, F1_true),
+        "unadjusted_to_date" => _score_summary(
+            un1,
+            ev1,
+            td1,
+            active1,
+            nothing,
+            F1_true,
+        ),
+        "unconditioned_raw_colsum" => _score_summary(
+            rc1.draws,
+            ev1,
+            td1,
+            active1,
+            rc1.F,
+            F1_true,
+        ),
+        "poisson_only_uncertainty" => _score_summary(
+            po1.draws,
+            ev1,
+            td1,
+            active1,
+            po1.F,
+            F1_true,
+        ),
     )
 
     # --- N2: Report-date day-of-week effect, Sunday cutoff (seed 6007) ---
@@ -1186,7 +1420,12 @@ function _generate_details(
     eta2 = Float64[mod1(s, 7) >= 6 ? -1.4 : 0.0 for s in 1:(T2 + D)]
     delay2 = _hazard_delay_operator(beta2, eta2)
     exp2 = contributions(delay2, lam2; indexing = Primary(), stop = T2 + D)
-    P2_true = contributions(delay2, ones(T2); indexing = Primary(), stop = T2 + D)
+    P2_true = contributions(
+        delay2,
+        ones(T2);
+        indexing = Primary(),
+        stop = T2 + D,
+    )
     F2_true = _reported_share(delay2, T2)
     phi2 = 4.0
     active2 = (T2 - 6):T2
@@ -1197,27 +1436,58 @@ function _generate_details(
     ev2 = vec(sum(@view(cells2[:, 1:T2]); dims = 1))
     td2 = _observed_to_date(obs2)
 
-    odraws2 = _oracle_draws(lam2, P2_true, phi2, td2, D, n_draws, MersenneTwister(9002 + seed_salt))
+    odraws2 = _oracle_draws(
+        lam2,
+        P2_true,
+        phi2,
+        td2,
+        D,
+        n_draws,
+        MersenneTwister(9002 + seed_salt),
+    )
     cb2 = _fit_stationary_conjugate_baseline(
         obs2; n_draws = n_draws, rng = MersenneTwister(9052 + seed_salt)
     )
     dcl2 = _fit_chain_ladder_nb(
-        obs2; stratify_dow = true, M = 14, n_draws = n_draws, rng = MersenneTwister(9102 + seed_salt)
+        obs2;
+        stratify_dow = true,
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9102 + seed_salt),
     )
     dcl2_pool = _fit_chain_ladder_nb(
         obs2; stratify_dow = true, pooled_phi = true, raw_ratio = true,
         M = 14, n_draws = n_draws, rng = MersenneTwister(9122 + seed_salt),
     )
-    jd2 = _fit_joint_nb_dow(obs2; n_draws = n_draws, rng = MersenneTwister(9202 + seed_salt))
-    gd2 = _fit_gam_nb(obs2; mode = :dow, n_draws = n_draws, rng = MersenneTwister(9252 + seed_salt))
-    scl2 = _fit_chain_ladder_nb(
-        obs2; stratify_dow = false, M = 14, n_draws = n_draws, rng = MersenneTwister(9302 + seed_salt)
+    jd2 = _fit_joint_nb_dow(
+        obs2;
+        n_draws = n_draws,
+        rng = MersenneTwister(9202 + seed_salt),
     )
-    snb2 = _fit_joint_nb_stationary(obs2; n_draws = n_draws, rng = MersenneTwister(9402 + seed_salt))
+    gd2 = _fit_gam_nb(
+        obs2;
+        mode = :dow,
+        n_draws = n_draws,
+        rng = MersenneTwister(9252 + seed_salt),
+    )
+    scl2 = _fit_chain_ladder_nb(
+        obs2;
+        stratify_dow = false,
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9302 + seed_salt),
+    )
+    snb2 = _fit_joint_nb_stationary(
+        obs2;
+        n_draws = n_draws,
+        rng = MersenneTwister(9402 + seed_salt),
+    )
     un2 = repeat(Float64.(td2)', n_draws, 1)
 
     rules2 = Dict{String, Any}(
-        "monotonicity" => "All predictive quantiles (including q05) >= observed_to_date on every active day.",
+        "monotonicity" =>
+            "All predictive quantiles (including q05) >= observed_to_date " *
+            "on every active day.",
         "max_mean_wis" => 50.0,
         "min_covered_days" => 4,
         "n_active_days" => length(active2),
@@ -1226,23 +1496,81 @@ function _generate_details(
         "max_abs_rel_bias" => 0.18,
         "max_abs_mean_implied_completeness_err" => 0.07,
         "max_abs_completeness_err" => 0.1,
-        "collective_relative_score_rule" => "Average first, then normalise (bar(S)_user / bar(S)_baseline, Pohle et al. 2026) against stationary_conjugate_baseline.",
+        "collective_relative_score_rule" =>
+            "Average first, then normalise (bar(S)_user / bar(S)_baseline, " *
+            "Pohle et al. 2026) against stationary_conjugate_baseline.",
         "max_rel_mean_wis" => 0.75,
         "max_rel_mean_crps" => 0.75,
         "max_rel_energy_score" => 0.75,
     )
     n2_base = _stationary_conjugate_summary(cb2, ev2, td2, active2, F2_true)
     n2_refs = Dict{String, Any}(
-        "oracle" => _score_summary(odraws2, ev2, td2, active2, F2_true, F2_true),
-        "reference_dow_chain_ladder_all" => _score_summary(dcl2.draws, ev2, td2, active2, dcl2.F, F2_true),
-        "reference_dow_chain_ladder_pooled_raw" => _score_summary(dcl2_pool.draws, ev2, td2, active2, dcl2_pool.F, F2_true),
-        "reference_joint_dow_nb" => _score_summary(jd2.draws, ev2, td2, active2, jd2.F, F2_true),
-        "reference_nonparametric_gam_dow_nb" => _score_summary(gd2.draws, ev2, td2, active2, gd2.F, F2_true),
+        "oracle" => _score_summary(
+            odraws2,
+            ev2,
+            td2,
+            active2,
+            F2_true,
+            F2_true,
+        ),
+        "reference_dow_chain_ladder_all" => _score_summary(
+            dcl2.draws,
+            ev2,
+            td2,
+            active2,
+            dcl2.F,
+            F2_true,
+        ),
+        "reference_dow_chain_ladder_pooled_raw" => _score_summary(
+            dcl2_pool.draws,
+            ev2,
+            td2,
+            active2,
+            dcl2_pool.F,
+            F2_true,
+        ),
+        "reference_joint_dow_nb" => _score_summary(
+            jd2.draws,
+            ev2,
+            td2,
+            active2,
+            jd2.F,
+            F2_true,
+        ),
+        "reference_nonparametric_gam_dow_nb" => _score_summary(
+            gd2.draws,
+            ev2,
+            td2,
+            active2,
+            gd2.F,
+            F2_true,
+        ),
     )
     n2_bugs = Dict{String, Any}(
-        "unadjusted_to_date" => _score_summary(un2, ev2, td2, active2, nothing, F2_true),
-        "stationary_chain_ladder" => _score_summary(scl2.draws, ev2, td2, active2, scl2.F, F2_true),
-        "stationary_joint_nb" => _score_summary(snb2.draws, ev2, td2, active2, snb2.F, F2_true),
+        "unadjusted_to_date" => _score_summary(
+            un2,
+            ev2,
+            td2,
+            active2,
+            nothing,
+            F2_true,
+        ),
+        "stationary_chain_ladder" => _score_summary(
+            scl2.draws,
+            ev2,
+            td2,
+            active2,
+            scl2.F,
+            F2_true,
+        ),
+        "stationary_joint_nb" => _score_summary(
+            snb2.draws,
+            ev2,
+            td2,
+            active2,
+            snb2.F,
+            F2_true,
+        ),
     )
 
     # --- N3: Time-varying reporting delay slowdown / backlog (seed 11005) ---
@@ -1252,7 +1580,12 @@ function _generate_details(
     eta3 = Float64[-2.0 / (1.0 + exp(-(s - 35.0) / 3.0)) for s in 1:(T3 + D)]
     delay3 = _hazard_delay_operator(beta3, eta3)
     exp3 = contributions(delay3, lam3; indexing = Primary(), stop = T3 + D)
-    P3_true = contributions(delay3, ones(T3); indexing = Primary(), stop = T3 + D)
+    P3_true = contributions(
+        delay3,
+        ones(T3);
+        indexing = Primary(),
+        stop = T3 + D,
+    )
     F3_true = _reported_share(delay3, T3)
     phi3 = 4.0
     active3 = (T3 - 7):T3
@@ -1263,27 +1596,58 @@ function _generate_details(
     ev3 = vec(sum(@view(cells3[:, 1:T3]); dims = 1))
     td3 = _observed_to_date(obs3)
 
-    odraws3 = _oracle_draws(lam3, P3_true, phi3, td3, D, n_draws, MersenneTwister(9003 + seed_salt))
+    odraws3 = _oracle_draws(
+        lam3,
+        P3_true,
+        phi3,
+        td3,
+        D,
+        n_draws,
+        MersenneTwister(9003 + seed_salt),
+    )
     cb3 = _fit_stationary_conjugate_baseline(
         obs3; n_draws = n_draws, rng = MersenneTwister(9053 + seed_salt)
     )
     wcl3 = _fit_chain_ladder_nb(
-        obs3; window = 21, M = 14, n_draws = n_draws, rng = MersenneTwister(9103 + seed_salt)
+        obs3;
+        window = 21,
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9103 + seed_salt),
     )
     wcl3_pool = _fit_chain_ladder_nb(
         obs3; window = 21, pooled_phi = true, raw_ratio = true,
         M = 14, n_draws = n_draws, rng = MersenneTwister(9123 + seed_salt),
     )
-    jtv3 = _fit_joint_nb_timevarying(obs3; n_draws = n_draws, rng = MersenneTwister(9203 + seed_salt))
-    gw3 = _fit_gam_nb(obs3; mode = :window28, n_draws = n_draws, rng = MersenneTwister(9253 + seed_salt))
-    gcl3 = _fit_chain_ladder_nb(
-        obs3; window = nothing, M = 14, n_draws = n_draws, rng = MersenneTwister(9303 + seed_salt)
+    jtv3 = _fit_joint_nb_timevarying(
+        obs3;
+        n_draws = n_draws,
+        rng = MersenneTwister(9203 + seed_salt),
     )
-    gnb3 = _fit_joint_nb_stationary(obs3; n_draws = n_draws, rng = MersenneTwister(9403 + seed_salt))
+    gw3 = _fit_gam_nb(
+        obs3;
+        mode = :window28,
+        n_draws = n_draws,
+        rng = MersenneTwister(9253 + seed_salt),
+    )
+    gcl3 = _fit_chain_ladder_nb(
+        obs3;
+        window = nothing,
+        M = 14,
+        n_draws = n_draws,
+        rng = MersenneTwister(9303 + seed_salt),
+    )
+    gnb3 = _fit_joint_nb_stationary(
+        obs3;
+        n_draws = n_draws,
+        rng = MersenneTwister(9403 + seed_salt),
+    )
     un3 = repeat(Float64.(td3)', n_draws, 1)
 
     rules3 = Dict{String, Any}(
-        "monotonicity" => "All predictive quantiles (including q05) >= observed_to_date on every active day.",
+        "monotonicity" =>
+            "All predictive quantiles (including q05) >= observed_to_date " *
+            "on every active day.",
         "max_mean_wis" => 48.0,
         "min_covered_days" => 5,
         "n_active_days" => length(active3),
@@ -1292,38 +1656,126 @@ function _generate_details(
         "max_abs_rel_bias" => 0.18,
         "max_abs_mean_implied_completeness_err" => 0.07,
         "max_abs_completeness_err" => 0.1,
-        "collective_relative_score_rule" => "Average first, then normalise (bar(S)_user / bar(S)_baseline, Pohle et al. 2026) against stationary_conjugate_baseline.",
+        "collective_relative_score_rule" =>
+            "Average first, then normalise (bar(S)_user / bar(S)_baseline, " *
+            "Pohle et al. 2026) against stationary_conjugate_baseline.",
         "max_rel_mean_wis" => 0.65,
         "max_rel_mean_crps" => 0.65,
         "max_rel_energy_score" => 0.65,
     )
     n3_base = _stationary_conjugate_summary(cb3, ev3, td3, active3, F3_true)
     n3_refs = Dict{String, Any}(
-        "oracle" => _score_summary(odraws3, ev3, td3, active3, F3_true, F3_true),
-        "reference_windowed_chain_ladder_21d" => _score_summary(wcl3.draws, ev3, td3, active3, wcl3.F, F3_true),
-        "reference_windowed_chain_ladder_pooled_raw" => _score_summary(wcl3_pool.draws, ev3, td3, active3, wcl3_pool.F, F3_true),
-        "reference_joint_time_varying_nb" => _score_summary(jtv3.draws, ev3, td3, active3, jtv3.F, F3_true),
-        "reference_nonparametric_gam_window_nb" => _score_summary(gw3.draws, ev3, td3, active3, gw3.F, F3_true),
+        "oracle" => _score_summary(
+            odraws3,
+            ev3,
+            td3,
+            active3,
+            F3_true,
+            F3_true,
+        ),
+        "reference_windowed_chain_ladder_21d" => _score_summary(
+            wcl3.draws,
+            ev3,
+            td3,
+            active3,
+            wcl3.F,
+            F3_true,
+        ),
+        "reference_windowed_chain_ladder_pooled_raw" => _score_summary(
+            wcl3_pool.draws,
+            ev3,
+            td3,
+            active3,
+            wcl3_pool.F,
+            F3_true,
+        ),
+        "reference_joint_time_varying_nb" => _score_summary(
+            jtv3.draws,
+            ev3,
+            td3,
+            active3,
+            jtv3.F,
+            F3_true,
+        ),
+        "reference_nonparametric_gam_window_nb" => _score_summary(
+            gw3.draws,
+            ev3,
+            td3,
+            active3,
+            gw3.F,
+            F3_true,
+        ),
     )
     n3_bugs = Dict{String, Any}(
-        "unadjusted_to_date" => _score_summary(un3, ev3, td3, active3, nothing, F3_true),
-        "global_stationary_chain_ladder" => _score_summary(gcl3.draws, ev3, td3, active3, gcl3.F, F3_true),
-        "global_stationary_joint_nb" => _score_summary(gnb3.draws, ev3, td3, active3, gnb3.F, F3_true),
+        "unadjusted_to_date" => _score_summary(
+            un3,
+            ev3,
+            td3,
+            active3,
+            nothing,
+            F3_true,
+        ),
+        "global_stationary_chain_ladder" => _score_summary(
+            gcl3.draws,
+            ev3,
+            td3,
+            active3,
+            gcl3.F,
+            F3_true,
+        ),
+        "global_stationary_joint_nb" => _score_summary(
+            gnb3.draws,
+            ev3,
+            td3,
+            active3,
+            gnb3.F,
+            F3_true,
+        ),
     )
 
     # Write CSVs (data/ contains observable triangles only).
-    push!(written, _write_triangle_csv(joinpath(data_dir, "N1_stationary_overdispersed.csv"), obs1))
-    push!(written, _write_triangle_csv(joinpath(data_dir, "N2_report_day_of_week.csv"), obs2))
-    push!(written, _write_triangle_csv(joinpath(data_dir, "N3_time_varying_delay.csv"), obs3))
+    push!(
+        written,
+        _write_triangle_csv(
+            joinpath(data_dir, "N1_stationary_overdispersed.csv"),
+            obs1,
+        ),
+    )
+    push!(
+        written,
+        _write_triangle_csv(
+            joinpath(data_dir, "N2_report_day_of_week.csv"),
+            obs2,
+        ),
+    )
+    push!(
+        written,
+        _write_triangle_csv(
+            joinpath(data_dir, "N3_time_varying_delay.csv"),
+            obs3,
+        ),
+    )
 
     manifest = Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "schema" => ["reference_date", "report_date", "delay", "count"],
         "conventions" => Dict{String, Any}(
-            "delay_indexing" => "0-indexed integer days: delay = report_date - reference_date in 0..max_delay_D (D+1 delay classes; max_delay_D=14 means 15 delay classes d=0..14).",
-            "triangle_completeness" => "All observed cells with reference_date + delay <= cutoff_date are explicitly present (including zero counts); unobserved cells with reference_date + delay > cutoff_date are omitted.",
-            "target_estimand" => "Completed count within max_delay_D: N_t = sum_{d=0}^{D} count_{t,d}. Generating delay PMFs are truncated and renormalised on [0, D] so zero mass leaks beyond D.",
-            "calendar_weekdays" => "ISO calendar dates starting Monday 2024-01-01 (weekday 1 = Monday through 7 = Sunday).",
+            "delay_indexing" =>
+                "0-indexed integer days: delay = report_date - " *
+                "reference_date in 0..max_delay_D (D+1 delay classes; " *
+                "max_delay_D=14 means 15 delay classes d=0..14).",
+            "triangle_completeness" =>
+                "All observed cells with reference_date + delay <= " *
+                "cutoff_date are explicitly present (including zero " *
+                "counts); unobserved cells with reference_date + delay > " *
+                "cutoff_date are omitted.",
+            "target_estimand" =>
+                "Completed count within max_delay_D: N_t = sum_{d=0}^{D} " *
+                "count_{t,d}. Generating delay PMFs are truncated and " *
+                "renormalised on [0, D] so zero mass leaks beyond D.",
+            "calendar_weekdays" =>
+                "ISO calendar dates starting Monday 2024-01-01 (weekday 1 " *
+                "= Monday through 7 = Sunday).",
         ),
         "fixtures" => Any[
             Dict{String, Any}(
@@ -1335,8 +1787,12 @@ function _generate_details(
                 "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T1 - 1)),
                 "n_reference_days" => T1,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active1],
-                "observable_regime" => "Growing epidemic with stationary daily reporting delay and overdispersed count observations.",
+                "active_evaluation_dates" => String[
+                    string(_EPOCH_DATE + Day(t - 1)) for t in active1
+                ],
+                "observable_regime" =>
+                    "Growing epidemic with stationary daily reporting " *
+                    "delay and overdispersed count observations.",
             ),
             Dict{String, Any}(
                 "id" => "N2_report_day_of_week",
@@ -1347,8 +1803,12 @@ function _generate_details(
                 "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T2 - 1)),
                 "n_reference_days" => T2,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active2],
-                "observable_regime" => "Smooth incidence with weekend reporting dip keyed on report_date; cutoff falls on Sunday.",
+                "active_evaluation_dates" => String[
+                    string(_EPOCH_DATE + Day(t - 1)) for t in active2
+                ],
+                "observable_regime" =>
+                    "Smooth incidence with weekend reporting dip keyed on " *
+                    "report_date; cutoff falls on Sunday.",
             ),
             Dict{String, Any}(
                 "id" => "N3_time_varying_delay",
@@ -1359,8 +1819,12 @@ function _generate_details(
                 "cutoff_weekday" => dayname(_EPOCH_DATE + Day(T3 - 1)),
                 "n_reference_days" => T3,
                 "max_delay_D" => D,
-                "active_evaluation_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active3],
-                "observable_regime" => "Smooth incidence with reporting slowdown (backlog) developing midway through the 9-week window.",
+                "active_evaluation_dates" => String[
+                    string(_EPOCH_DATE + Day(t - 1)) for t in active3
+                ],
+                "observable_regime" =>
+                    "Smooth incidence with reporting slowdown (backlog) " *
+                    "developing midway through the 9-week window.",
             ),
         ],
     )
@@ -1371,7 +1835,8 @@ function _generate_details(
     push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
 
     function write_t2(
-            fname, id, seed, T, active, ev, td, lam, F_true, base, refs, bugs, rules, meta
+            fname, id, seed, T, active, ev, td, lam, F_true, base, refs, bugs,
+            rules, meta
         )
         payload = Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
@@ -1379,7 +1844,9 @@ function _generate_details(
             "seed" => seed,
             "max_delay_D" => D,
             "cutoff_date" => string(_EPOCH_DATE + Day(T - 1)),
-            "active_dates" => String[string(_EPOCH_DATE + Day(t - 1)) for t in active],
+            "active_dates" => String[
+                string(_EPOCH_DATE + Day(t - 1)) for t in active
+            ],
             "held_out_completed_counts_active" => ev[active],
             "observed_to_date_active" => td[active],
             "expected_counts_active" => lam[active],
@@ -1397,26 +1864,37 @@ function _generate_details(
 
     write_t2(
         "N1_stationary_overdispersed.json", "N1_stationary_overdispersed",
-        seed1, T1, active1, ev1, td1, lam1, F1_true, n1_base, n1_refs, n1_bugs, rules1,
+        seed1, T1, active1, ev1, td1, lam1, F1_true, n1_base,
+        n1_refs, n1_bugs, rules1,
         Dict{String, Any}(
-            "delay" => "Doubly interval-censored Gamma(1.05, 4.0) truncated and renormalised on [0, 14]",
+            "delay" =>
+                "Doubly interval-censored Gamma(1.05, 4.0) truncated and " *
+                "renormalised on [0, 14]",
             "phi_cell" => phi1,
             "epidemic" => "Renewal Recurrence R=1.50->1.32",
         ),
     )
     write_t2(
         "N2_report_day_of_week.json", "N2_report_day_of_week",
-        seed2, T2, active2, ev2, td2, lam2, F2_true, n2_base, n2_refs, n2_bugs, rules2,
+        seed2, T2, active2, ev2, td2, lam2, F2_true, n2_base,
+        n2_refs, n2_bugs, rules2,
         Dict{String, Any}(
-            "delay" => "Logit-hazard baseline doubly interval-censored Gamma(1.05, 3.0) + report-date weekend shift eta=-1.4 on Sat/Sun",
+            "delay" =>
+                "Logit-hazard baseline doubly interval-censored " *
+                "Gamma(1.05, 3.0) + report-date weekend shift eta=-1.4 on " *
+                "Sat/Sun",
             "phi_cell" => phi2,
         ),
     )
     write_t2(
         "N3_time_varying_delay.json", "N3_time_varying_delay",
-        seed3, T3, active3, ev3, td3, lam3, F3_true, n3_base, n3_refs, n3_bugs, rules3,
+        seed3, T3, active3, ev3, td3, lam3, F3_true, n3_base,
+        n3_refs, n3_bugs, rules3,
         Dict{String, Any}(
-            "delay" => "Logit-hazard baseline doubly interval-censored Gamma(1.05, 1.0) + report-date logistic slowdown eta(s) = -2.0 / (1 + exp(-(s - 35)/3))",
+            "delay" =>
+                "Logit-hazard baseline doubly interval-censored " *
+                "Gamma(1.05, 1.0) + report-date logistic slowdown eta(s) = " *
+                "-2.0 / (1 + exp(-(s - 35)/3))",
             "phi_cell" => phi3,
         ),
     )
@@ -1425,15 +1903,30 @@ function _generate_details(
         push!(written, write_sha256sums(fixtures_dir))
     end
     return (
-        n1 = (refs = n1_refs, bugs = n1_bugs, rules = rules1, baseline = n1_base),
-        n2 = (refs = n2_refs, bugs = n2_bugs, rules = rules2, baseline = n2_base),
-        n3 = (refs = n3_refs, bugs = n3_bugs, rules = rules3, baseline = n3_base),
+        n1 = (
+            refs = n1_refs,
+            bugs = n1_bugs,
+            rules = rules1,
+            baseline = n1_base,
+        ),
+        n2 = (
+            refs = n2_refs,
+            bugs = n2_bugs,
+            rules = rules2,
+            baseline = n2_base,
+        ),
+        n3 = (
+            refs = n3_refs,
+            bugs = n3_bugs,
+            rules = rules3,
+            baseline = n3_base,
+        ),
         tier1 = t1,
         files = written,
     )
 end
 
-"""
+@doc raw"""
     generate(fixtures_dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `nowcasting` reporting-triangle fixtures

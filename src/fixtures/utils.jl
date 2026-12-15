@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     FixtureUtils
 
 Shared internal helpers composed from EpiAware and Julia ecosystem packages for
@@ -8,11 +8,13 @@ module FixtureUtils
 
 using ADTypes: AutoFiniteDiff, AutoForwardDiff
 using CensoredDistributions: double_interval_censored
-using ComposableRecurrences: Convolution, Recurrence, exponential_history, growth
+using ComposableRecurrences: Convolution, Recurrence, exponential_history,
+    growth
 using DelimitedFiles: writedlm
-using Distributions: NegativeBinomial, Normal, Uniform, UnivariateDistribution, pdf, quantile
-using FiniteDiff:
-    finite_difference_gradient, finite_difference_hessian, finite_difference_jacobian
+using Distributions: NegativeBinomial, Normal, Uniform,
+    UnivariateDistribution, pdf, quantile
+using FiniteDiff: finite_difference_gradient, finite_difference_hessian,
+    finite_difference_jacobian
 using ForwardDiff: ForwardDiff
 using JSON: JSON
 using LinearAlgebra: Symmetric, dot
@@ -21,7 +23,7 @@ using Random: AbstractRNG
 
 const _STD_NORMAL = Normal(0.0, 1.0)
 
-"""
+@doc raw"""
     censored_pmf(d, max_lag::Int; lag_start::Int = 0)
 
 Discretise continuous delay or generation-interval distribution `d` on integer
@@ -41,7 +43,7 @@ function censored_pmf(d, max_lag::Int; lag_start::Int = 0)
     return p ./ sum(p)
 end
 
-"""
+@doc raw"""
     nb2(mu::Real, phi::Real) -> NegativeBinomial
 
 Construct an NB2 `Distributions.NegativeBinomial` with mean `mu` and variance
@@ -56,7 +58,7 @@ function nb2(mu::Real, phi::Real)
     return NegativeBinomial(phi_safe, p)
 end
 
-"""
+@doc raw"""
     renewal_forward(R, history::AbstractVector{<:Real}, gi, w; completeness = nothing, dow = nothing)
     renewal_forward(R, I0::Real, gi, w; completeness = nothing, dow = nothing)
 
@@ -101,10 +103,15 @@ function renewal_forward(
     fwd = renewal_forward(
         R, seed_history, gi, w; completeness = completeness, dow = dow
     )
-    return (I_t = fwd.I_t, mu_t = fwd.mu_t, seed_history = seed_history, r0 = r0)
+    return (
+        I_t = fwd.I_t,
+        mu_t = fwd.mu_t,
+        seed_history = seed_history,
+        r0 = r0,
+    )
 end
 
-"""
+@doc raw"""
     optimize_checked(args...; kwargs...)
 
 Call `Optim.optimize(args...; kwargs...)` and throw an error if
@@ -117,7 +124,7 @@ function optimize_checked(args...; kwargs...)
     return res
 end
 
-"""
+@doc raw"""
     mle_cov(nll, θ̂::AbstractVector{<:Real}, ad = AutoForwardDiff()) -> Matrix{Float64}
 
 Compute the inverse-Hessian asymptotic covariance matrix at MLE `θ̂`.
@@ -151,7 +158,7 @@ function mle_cov(
     return Matrix{Float64}(inv(H_sym))
 end
 
-"""
+@doc raw"""
     delta_se(g, θ̂::AbstractVector{<:Real}, Σ::AbstractMatrix{<:Real}, ad = AutoForwardDiff()) -> Float64
 
 Compute the delta-method standard error of scalar summary `g(θ)` at `θ̂` with
@@ -208,7 +215,7 @@ function _normalize_json(val)
     end
 end
 
-"""
+@doc raw"""
     save_json(path::AbstractString, obj) -> String
 
 Write `obj` deterministically to `path` as 2-space pretty JSON with sorted
@@ -224,7 +231,7 @@ function save_json(path::AbstractString, obj)::String
     return String(path)
 end
 
-"""
+@doc raw"""
     write_csv(path::AbstractString, header::AbstractVector{<:AbstractString}, rows) -> String
 
 Write a comma-delimited CSV file with `header` and `rows` via
@@ -243,7 +250,7 @@ function write_csv(
     return String(path)
 end
 
-"""
+@doc raw"""
     inv_draw(rng::AbstractRNG, d::UnivariateDistribution)
 
 Draw from `d` using inverse-CDF sampling on a single `Float64` `rand(rng)`
@@ -254,14 +261,14 @@ uniform so outputs stay bit-identical across Julia versions.
     return quantile(d, u)
 end
 
-"""
+@doc raw"""
     inv_randn(rng::AbstractRNG) -> Float64
 
 Draw a standard normal variate via [`inv_draw`](@ref) using `rand(rng)` only.
 """
 @inline inv_randn(rng::AbstractRNG)::Float64 = inv_draw(rng, _STD_NORMAL)
 
-"""
+@doc raw"""
     inv_perm(rng::AbstractRNG, n::Integer) -> Vector{Int}
 
 Generate a deterministic permutation of `1:n` using `rand(rng)` keys so order

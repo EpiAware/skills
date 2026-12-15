@@ -7,7 +7,13 @@
 
     @testset "delay-distribution Tier 1 grad_loglik vectors" begin
         t1_dir = joinpath(
-            root, "skills", "delay-distribution", "assets", "fixtures", "reference", "tier1"
+            root,
+            "skills",
+            "delay-distribution",
+            "assets",
+            "fixtures",
+            "reference",
+            "tier1"
         )
         expected_names = Dict(
             "LogNormal" => ["meanlog", "sdlog"],
@@ -35,7 +41,13 @@
 
     @testset "rt-estimation Tier 1 grad_loglik vectors" begin
         t1_dir = joinpath(
-            root, "skills", "rt-estimation", "assets", "fixtures", "reference", "tier1"
+            root,
+            "skills",
+            "rt-estimation",
+            "assets",
+            "fixtures",
+            "reference",
+            "tier1"
         )
         for id in (
                 "R1_step_change_delayed",
@@ -71,7 +83,8 @@
             "tier1",
             "tier1_checks.json",
         )
-        t1b = JSON.parse(read(t1_path, String))["tier1b_observed_triangle_likelihood"]
+        t1_checks = JSON.parse(read(t1_path, String))
+        t1b = t1_checks["tier1b_observed_triangle_likelihood"]
         @test get(t1b, "grad_rtol", nothing) == 1.0e-4
         for pt in t1b["points"]
             @test haskey(pt, "grad_param_names")
@@ -108,7 +121,10 @@
         @test haskey(toy, "grad_param_names")
         @test haskey(toy, "grad_loglik")
         T = length(toy["R_t"])
-        @test String.(toy["grad_param_names"]) == vcat(["R_t[$t]" for t in 1:T], ["I0", "phi"])
+        @test String.(toy["grad_param_names"]) == vcat(
+            ["R_t[$t]" for t in 1:T],
+            ["I0", "phi"]
+        )
         grad = Float64.(toy["grad_loglik"])
         @test length(grad) == T + 2
         @test all(isfinite, grad)

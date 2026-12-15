@@ -1,11 +1,13 @@
 const _DEFAULT_MP_SCHEMA = "https://anthropic.com/claude-code/marketplace.schema.json"
 const _DEFAULT_MP_NAME = "epiaware-skills"
 const _DEFAULT_MP_DESC =
-    "Method- and tool-neutral agent skills for epidemiological modelling from EpiAware"
+    "Method- and tool-neutral agent skills for epidemiological " *
+    "modelling from EpiAware"
 const _DEFAULT_MP_OWNER_NAME = "EpiAware"
 const _DEFAULT_MP_OWNER_EMAIL = "contact@samabbott.co.uk"
 const _DEFAULT_BUNDLE_DESC =
-    "Full EpiAware skill bundle covering all shipped epidemiological modelling and workflow skills"
+    "Full EpiAware skill bundle covering all shipped epidemiological " *
+    "modelling and workflow skills"
 const _DEFAULT_AUTHOR_NAME = "EpiAware"
 const _DEFAULT_AUTHOR_URL = "https://epiaware.org"
 
@@ -35,7 +37,10 @@ function _first_sentence(text::AbstractString)::String
     return m === nothing ? s : _capture_string(m, 1)
 end
 
-function _skill_frontmatter_description(root::AbstractString, skill::AbstractString)::String
+function _skill_frontmatter_description(
+        root::AbstractString,
+        skill::AbstractString,
+    )::String
     path = joinpath(root, "skills", skill, "SKILL.md")
     isfile(path) || return "Agent skill for $skill."
     fm = _parse_frontmatter(read(path, String))
@@ -45,21 +50,25 @@ function _skill_frontmatter_description(root::AbstractString, skill::AbstractStr
 end
 
 function _default_skill_category(skill::AbstractString)::String
-    if skill in ("julia-workflow", "epiaware-packages") || occursin("contributing", skill)
+    if skill in ("julia-workflow", "epiaware-packages") ||
+            occursin("contributing", skill)
         return "development"
     end
     return "research"
 end
 
 function _author_object(existing_entry)::JSON.Object{String, Any}
-    author = existing_entry isa AbstractDict ? get(existing_entry, "author", nothing) : nothing
+    author = existing_entry isa AbstractDict ?
+        get(existing_entry, "author", nothing) : nothing
     return JSON.Object{String, Any}(
         "name" => _string_field(author, "name", _DEFAULT_AUTHOR_NAME),
         "url" => _string_field(author, "url", _DEFAULT_AUTHOR_URL),
     )
 end
 
-function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{String}}
+function _render_marketplace_json(
+        root::AbstractString,
+    )::Tuple{String, Vector{String}}
     skills = _discover_valid_skills(root)
     mp_path = joinpath(root, ".claude-plugin", "marketplace.json")
     existing = if isfile(mp_path)
@@ -78,7 +87,8 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
         raw_plugins = get(existing, "plugins", Any[])
         if raw_plugins isa AbstractVector
             for p in raw_plugins
-                if p isa AbstractDict && haskey(p, "name") && p["name"] isa AbstractString
+                if p isa AbstractDict && haskey(p, "name") &&
+                        p["name"] isa AbstractString
                     existing_plugins[String(p["name"])] = p
                 end
             end
@@ -87,8 +97,10 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
 
     proj_path = joinpath(root, "Project.toml")
     proj_ver = isfile(proj_path) ? _read_project_version(proj_path) : nothing
-    version = proj_ver !== nothing ? proj_ver : _string_field(existing, "version", "0.1.0")
-    owner_raw = existing isa AbstractDict ? get(existing, "owner", nothing) : nothing
+    version = proj_ver !== nothing ? proj_ver :
+        _string_field(existing, "version", "0.1.0")
+    owner_raw = existing isa AbstractDict ?
+        get(existing, "owner", nothing) : nothing
     owner = JSON.Object{String, Any}(
         "name" => _string_field(owner_raw, "name", _DEFAULT_MP_OWNER_NAME),
         "email" => _string_field(owner_raw, "email", _DEFAULT_MP_OWNER_EMAIL),
@@ -109,14 +121,18 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
             "source" => "./",
             "strict" => false,
             "skills" => bundle_skills,
-            "category" => _string_field(bundle_existing, "category", "research"),
+            "category" => _string_field(
+                bundle_existing, "category", "research"
+            ),
         ),
     )
 
     for skill in skills
         entry_existing = get(existing_plugins, skill, nothing)
         desc = _string_field(
-            entry_existing, "description", _skill_frontmatter_description(root, skill)
+            entry_existing,
+            "description",
+            _skill_frontmatter_description(root, skill),
         )
         cat = _string_field(
             entry_existing, "category", _default_skill_category(skill)
@@ -140,14 +156,16 @@ function _render_marketplace_json(root::AbstractString)::Tuple{String, Vector{St
         "\$schema" => _string_field(existing, "\$schema", _DEFAULT_MP_SCHEMA),
         "name" => _string_field(existing, "name", _DEFAULT_MP_NAME),
         "version" => version,
-        "description" => _string_field(existing, "description", _DEFAULT_MP_DESC),
+        "description" => _string_field(
+            existing, "description", _DEFAULT_MP_DESC
+        ),
         "owner" => owner,
         "plugins" => plugins_out,
     )
     return JSON.json(root_obj; pretty = 2) * "\n", skills
 end
 
-"""
+@doc """
     sync_skill_manifests(root::AbstractString = pkgdir(EpiAwareSkills); check::Bool = false)
 
 Mechanically regenerate `.claude-plugin/marketplace.json` from `Project.toml`
@@ -185,7 +203,8 @@ function sync_skill_manifests(
     )
     rendered, skills = _render_marketplace_json(root)
     mp_path = joinpath(root, ".claude-plugin", "marketplace.json")
-    current = isfile(mp_path) ? replace(read(mp_path, String), "\r\n" => "\n") : nothing
+    current = isfile(mp_path) ?
+        replace(read(mp_path, String), "\r\n" => "\n") : nothing
     in_sync = current == rendered
     if check
         return (
@@ -222,7 +241,8 @@ function _check_marketplace_sync(
     if !chk.ok
         push!(
             errors,
-            "Stale or non-canonical .claude-plugin/marketplace.json; run EpiAwareSkills.sync_skill_manifests() to regenerate",
+            "Stale or non-canonical .claude-plugin/marketplace.json; " *
+                "run EpiAwareSkills.sync_skill_manifests() to regenerate",
         )
     end
     return nothing
@@ -246,8 +266,14 @@ function _render_domain_skill_md(
     tmpl_path = isfile(tmpl_local) ? tmpl_local : tmpl_pkg
     domain_phrase = lowercase(title)
     default_desc =
-        "Guides method- and tool-neutral $domain_phrase modelling from data audit through canonical verification, diagnostics, and checklist reporting. Use when the user wants to estimate, validate, or report $domain_phrase quantities in any language or inference method. Do not use for unrelated epidemiological modelling domains."
-    desc_text = description === nothing ? default_desc : strip(String(description))
+        "Guides method- and tool-neutral $domain_phrase modelling from " *
+        "data audit through canonical verification, diagnostics, and " *
+        "checklist reporting. Use when the user wants to estimate, " *
+        "validate, or report $domain_phrase quantities in any language " *
+        "or inference method. Do not use for unrelated epidemiological " *
+        "modelling domains."
+    desc_text = description === nothing ? default_desc :
+        strip(String(description))
     if isfile(tmpl_path)
         raw = read(tmpl_path, String)
         out = replace(
@@ -299,7 +325,10 @@ function _render_domain_skill_md(
     """
 end
 
-function _domain_reference_files(name::String, title::String)::Vector{Pair{String, String}}
+function _domain_reference_files(
+        name::String,
+        title::String,
+    )::Vector{Pair{String, String}}
     return Pair{String, String}[
         "01-scope-and-audit.md" => """
             # Stage 1: Scope and Data Audit
@@ -360,8 +389,12 @@ function _render_tooling_skill_md(
     )::String
     domain_phrase = lowercase(title)
     default_desc =
-        "Guides $domain_phrase workflows and signposting for EpiAware users and contributors. Use only when the user explicitly requests $domain_phrase guidance. Do not use for standalone epidemiological modelling."
-    desc_text = description === nothing ? default_desc : strip(String(description))
+        "Guides $domain_phrase workflows and signposting for EpiAware " *
+        "users and contributors. Use only when the user explicitly " *
+        "requests $domain_phrase guidance. Do not use for standalone " *
+        "epidemiological modelling."
+    desc_text = description === nothing ? default_desc :
+        strip(String(description))
     return """
     ---
     name: $name
@@ -395,7 +428,7 @@ function _render_skill_test_stub(name::String, slug::String)::String
     """
 end
 
-"""
+@doc raw"""
     scaffold_skill(name::AbstractString; kind::Symbol = :domain, root::AbstractString = pkgdir(EpiAwareSkills), description::Union{Nothing, AbstractString} = nothing, force::Bool = false)
 
 Create a new skill skeleton under `skills/<name>/` (with `SKILL.md` and
@@ -435,10 +468,12 @@ function scaffold_skill(
         force::Bool = false,
     )
     skill = String(name)
-    if isempty(skill) || length(skill) > 64 || !occursin(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", skill)
+    if isempty(skill) || length(skill) > 64 ||
+            !occursin(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", skill)
         throw(
             ArgumentError(
-                "Invalid skill name '$skill': must be lowercase kebab-case up to 64 characters",
+                "Invalid skill name '$skill': must be lowercase " *
+                    "kebab-case up to 64 characters",
             ),
         )
     end
@@ -455,7 +490,8 @@ function scaffold_skill(
     if isfile(skill_md) && !force
         throw(
             ArgumentError(
-                "Skill '$skill' already exists at $skill_md (pass force = true to overwrite)",
+                "Skill '$skill' already exists at $skill_md " *
+                    "(pass force = true to overwrite)",
             ),
         )
     end
@@ -467,7 +503,10 @@ function scaffold_skill(
     refs_dir = joinpath(skill_dir, "references")
     mkpath(refs_dir)
     if kind === :domain
-        write(skill_md, _render_domain_skill_md(root, skill, title, description))
+        write(
+            skill_md,
+            _render_domain_skill_md(root, skill, title, description),
+        )
         push!(created, skill_md)
         for (fname, content) in _domain_reference_files(skill, title)
             p = joinpath(refs_dir, fname)

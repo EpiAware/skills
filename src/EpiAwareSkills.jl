@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     EpiAwareSkills
 
 Maintainer and CI tooling for the `EpiAware/skills` repository, providing
@@ -22,10 +22,10 @@ using SHA: sha256
 
 include("docstrings.jl")
 
-export FIXTURE_SCHEMA_VERSION, lint_skills_repo, render_skill_docs, scaffold_skill,
-    sync_skill_manifests, verify_sha256sums, write_sha256sums
+export FIXTURE_SCHEMA_VERSION, lint_skills_repo, render_skill_docs,
+    scaffold_skill, sync_skill_manifests, verify_sha256sums, write_sha256sums
 
-"""
+@doc raw"""
     FIXTURE_SCHEMA_VERSION
 
 Current fixture JSON schema version stamped on every skill fixture
@@ -147,10 +147,12 @@ function _check_skill_reference_links(
             raw = strip(_capture_string(m, 1))
             isempty(raw) && continue
             target = first(split(raw, '#'))
-            if occursin('\\', target) && startswith(replace(target, '\\' => '/'), "references/")
+            if occursin('\\', target) &&
+                    startswith(replace(target, '\\' => '/'), "references/")
                 push!(
                     errors,
-                    "Use POSIX '/' separator (no backslash) in skills/$entry/SKILL.md:$lineno -> $raw",
+                    "Use POSIX '/' separator (no backslash) in " *
+                        "skills/$entry/SKILL.md:$lineno -> $raw",
                 )
                 continue
             end
@@ -158,7 +160,8 @@ function _check_skill_reference_links(
                 if count(==('/'), target) != 1
                     push!(
                         errors,
-                        "Reference link must be one level deep in skills/$entry/SKILL.md:$lineno -> $raw",
+                        "Reference link must be one level deep in " *
+                            "skills/$entry/SKILL.md:$lineno -> $raw",
                     )
                 else
                     push!(linked_refs, target)
@@ -176,12 +179,14 @@ function _check_skill_reference_links(
             if count(==('/'), rel) != 1
                 push!(
                     errors,
-                    "Reference markdown must be one level deep under references/: skills/$entry/$rel",
+                    "Reference markdown must be one level deep under " *
+                        "references/: skills/$entry/$rel",
                 )
             elseif !(rel in linked_refs)
                 push!(
                     errors,
-                    "Reference file not linked from skills/$entry/SKILL.md: skills/$entry/$rel",
+                    "Reference file not linked from " *
+                        "skills/$entry/SKILL.md: skills/$entry/$rel",
                 )
             end
         end
@@ -203,11 +208,14 @@ function _scrub_markup(line::AbstractString)::String
     return String(text)
 end
 
+const _ABBREVIATION_RE = Regex(
+    raw"\b(?:e\.g|i\.e|et\s+al|Fig|Figs|Eq|Eqs|Sec|Secs|" *
+        raw"Table|Tables|vs|cf|No|Dr|Mr|Ms|Prof)\.",
+    "i",
+)
+
 function _mask_abbreviations(text::AbstractString)::String
-    masked = replace(
-        text,
-        r"\b(?:e\.g|i\.e|et\s+al|Fig|Figs|Eq|Eqs|Sec|Secs|Table|Tables|vs|cf|No|Dr|Mr|Ms|Prof)\."i => "ABBR",
-    )
+    masked = replace(text, _ABBREVIATION_RE => "ABBR")
     return String(masked)
 end
 
@@ -223,7 +231,9 @@ function _walk_files(root::AbstractString)::Vector{String}
     return files
 end
 
-function _parse_frontmatter(text::AbstractString)::Union{Nothing, Dict{String, String}}
+function _parse_frontmatter(
+        text::AbstractString,
+    )::Union{Nothing, Dict{String, String}}
     lines = split(text, '\n')
     isempty(lines) && return nothing
     strip(lines[1]) == "---" || return nothing
@@ -318,10 +328,14 @@ function _check_markdown_links(
                     "Broken relative link in $file:$lineno -> $raw",
                 )
             elseif norm_skill !== nothing &&
-                    !(resolved_posix == norm_skill || startswith(resolved_posix, norm_skill * "/"))
+                    !(
+                    resolved_posix == norm_skill ||
+                        startswith(resolved_posix, norm_skill * "/")
+                )
                 push!(
                     errors,
-                    "Relative link leaves skill directory in $file:$lineno -> $raw",
+                    "Relative link leaves skill directory in " *
+                        "$file:$lineno -> $raw",
                 )
             end
         end
@@ -365,7 +379,8 @@ function _check_prose(file::AbstractString, errors::Vector{String})
             continue
         end
         blank_run = 0
-        # Skip markdown tables, headings, HTML comments, and blockquotes markers.
+        # Skip markdown tables, headings, HTML comments, and blockquotes
+        # markers.
         startswith(stripped, "|") && continue
         startswith(stripped, "#") && continue
         startswith(stripped, "<!--") && continue
@@ -392,14 +407,17 @@ function _check_prose(file::AbstractString, errors::Vector{String})
         if length(parts) > 1
             push!(
                 errors,
-                "Multiple sentences on one line in $file:$lineno (use one sentence per line)",
+                "Multiple sentences on one line in $file:$lineno " *
+                    "(use one sentence per line)",
             )
         end
     end
     return nothing
 end
 
-function _read_project_version(proj_path::AbstractString)::Union{Nothing, String}
+function _read_project_version(
+        proj_path::AbstractString,
+    )::Union{Nothing, String}
     for raw_line in eachline(proj_path)
         line = strip(raw_line)
         isempty(line) && continue
@@ -426,7 +444,8 @@ function _check_manifest_version_value(
     if !(actual isa AbstractString) || String(actual) != expected
         push!(
             errors,
-            "Version mismatch in $label: got '$actual', expected '$expected' from Project.toml",
+            "Version mismatch in $label: got '$actual', " *
+                "expected '$expected' from Project.toml",
         )
     end
     return nothing
@@ -455,7 +474,8 @@ function _check_manifest_versions(
         else
             push!(
                 errors,
-                "Missing version in $plugin_key (expected '$proj_version' from Project.toml)",
+                "Missing version in $plugin_key " *
+                    "(expected '$proj_version' from Project.toml)",
             )
         end
     end
@@ -471,7 +491,8 @@ function _check_manifest_versions(
         else
             push!(
                 errors,
-                "Missing top-level version in $mp_label (expected '$proj_version' from Project.toml)",
+                "Missing top-level version in $mp_label " *
+                    "(expected '$proj_version' from Project.toml)",
             )
         end
         plugins = mp isa AbstractDict ? get(mp, "plugins", nothing) : nothing
@@ -479,7 +500,8 @@ function _check_manifest_versions(
             for (idx, entry) in enumerate(plugins)
                 entry isa AbstractDict || continue
                 haskey(entry, "version") || continue
-                entry_name = haskey(entry, "name") ? string(entry["name"]) : "#$idx"
+                entry_name = haskey(entry, "name") ?
+                    string(entry["name"]) : "#$idx"
                 _check_manifest_version_value(
                     entry["version"],
                     proj_version,
@@ -493,7 +515,7 @@ function _check_manifest_versions(
     return nothing
 end
 
-"""
+@doc """
     write_sha256sums(fixtures_dir::AbstractString) -> String
 
 Compute SHA-256 checksums for every file under `fixtures_dir` (excluding
@@ -532,7 +554,7 @@ function write_sha256sums(fixtures_dir::AbstractString)::String
     return out
 end
 
-"""
+@doc """
     verify_sha256sums(sums_file::AbstractString) -> Vector{String}
 
 Verify every entry in `sums_file` against files relative to `dirname(sums_file)`.
@@ -581,14 +603,15 @@ function verify_sha256sums(sums_file::AbstractString)::Vector{String}
         if actual != expected
             push!(
                 errors,
-                "SHA-256 mismatch for $target (expected $expected, got $actual)",
+                "SHA-256 mismatch for $target " *
+                    "(expected $expected, got $actual)",
             )
         end
     end
     return errors
 end
 
-"""
+@doc raw"""
     lint_skills_repo(root::AbstractString = pkgdir(EpiAwareSkills))
 
 Run repository-wide validation checks for `EpiAware/skills`, including zero
@@ -619,7 +642,10 @@ function lint_skills_repo(
     )
     errors = String[]
     checked_skills = String[]
-    l1_per_skill = Dict{String, NamedTuple{(:chars, :approx_tokens, :lines), Tuple{Int, Int, Int}}}()
+    l1_per_skill = Dict{
+        String,
+        NamedTuple{(:chars, :approx_tokens, :lines), Tuple{Int, Int, Int}},
+    }()
     all_files = _walk_files(root)
 
     # 1. Zero Python files and zero auto-started MCP configs in the repository.
@@ -632,7 +658,8 @@ function lint_skills_repo(
         if fname == "mcp_config.json" || fname == ".mcp.json"
             push!(
                 errors,
-                "Auto-started MCP config forbidden (breaks consent gate): $path",
+                "Auto-started MCP config forbidden (breaks consent gate): " *
+                    "$path",
             )
         end
     end
@@ -657,12 +684,14 @@ function lint_skills_repo(
         end
     end
     # Root `.claude-plugin/plugin.json` conflicts with `strict: false` per-skill
-    # entries in `.claude-plugin/marketplace.json` when Claude Code loads plugins.
+    # entries in `.claude-plugin/marketplace.json` when Claude Code loads
+    # plugins.
     conflicting_plugin_json = joinpath(root, ".claude-plugin", "plugin.json")
     if isfile(conflicting_plugin_json)
         push!(
             errors,
-            "Root .claude-plugin/plugin.json conflicts with strict: false per-skill marketplace entries",
+            "Root .claude-plugin/plugin.json conflicts with strict: false " *
+                "per-skill marketplace entries",
         )
     end
     _check_manifest_versions(root, parsed_manifests, errors)
@@ -696,14 +725,22 @@ function lint_skills_repo(
             if n_lines > _MAX_ROUTER_LINES
                 push!(
                     errors,
-                    "Router skills/$entry/SKILL.md exceeds $(_MAX_ROUTER_LINES) lines ($n_lines)",
+                    "Router skills/$entry/SKILL.md exceeds " *
+                        "$(_MAX_ROUTER_LINES) lines ($n_lines)",
                 )
             end
 
             fm = _parse_frontmatter(text)
             if fm === nothing
-                push!(errors, "Missing YAML frontmatter in skills/$entry/SKILL.md")
-                l1_per_skill[entry] = (chars = 0, approx_tokens = 0, lines = n_lines)
+                push!(
+                    errors,
+                    "Missing YAML frontmatter in skills/$entry/SKILL.md",
+                )
+                l1_per_skill[entry] = (
+                    chars = 0,
+                    approx_tokens = 0,
+                    lines = n_lines,
+                )
             else
                 name = get(fm, "name", "")
                 desc = get(fm, "description", "")
@@ -716,11 +753,16 @@ function lint_skills_repo(
                 if name != entry
                     push!(
                         errors,
-                        "Frontmatter name '$name' does not match directory '$entry'",
+                        "Frontmatter name '$name' does not match " *
+                            "directory '$entry'",
                     )
                 end
                 if length(name) > 64 || !occursin(r"^[a-z0-9-]+$", name)
-                    push!(errors, "Invalid skill name '$name' in skills/$entry/SKILL.md")
+                    push!(
+                        errors,
+                        "Invalid skill name '$name' in " *
+                            "skills/$entry/SKILL.md",
+                    )
                 end
                 if isempty(desc)
                     push!(
@@ -730,14 +772,18 @@ function lint_skills_repo(
                 elseif l1_chars > _MAX_L1_CHARS
                     push!(
                         errors,
-                        "Level 1 frontmatter (name + description) exceeds $(_MAX_L1_CHARS) chars ($l1_chars) in skills/$entry/SKILL.md",
+                        "Level 1 frontmatter (name + description) " *
+                            "exceeds $(_MAX_L1_CHARS) chars ($l1_chars) " *
+                            "in skills/$entry/SKILL.md",
                     )
                 end
                 for key in sort!(collect(keys(fm)))
-                    if !(key in _PORTABLE_FRONTMATTER_KEYS) || key in _FORBIDDEN_FRONTMATTER_KEYS
+                    if !(key in _PORTABLE_FRONTMATTER_KEYS) ||
+                            key in _FORBIDDEN_FRONTMATTER_KEYS
                         push!(
                             errors,
-                            "Non-portable frontmatter key '$key' in skills/$entry/SKILL.md",
+                            "Non-portable frontmatter key '$key' in " *
+                                "skills/$entry/SKILL.md",
                         )
                     end
                 end
@@ -747,7 +793,10 @@ function lint_skills_repo(
             for path in _walk_files(sdir)
                 rel = relpath(path, sdir)
                 if basename(path) == "SKILL.md" && rel != "SKILL.md"
-                    push!(errors, "Nested SKILL.md forbidden: skills/$entry/$rel")
+                    push!(
+                        errors,
+                        "Nested SKILL.md forbidden: skills/$entry/$rel",
+                    )
                 end
                 if endswith(path, ".md")
                     _check_markdown_links(path, errors; skill_root = sdir)
@@ -759,7 +808,9 @@ function lint_skills_repo(
                                 if haskey(ref_fm, k)
                                     push!(
                                         errors,
-                                        "Reference file must not carry '$k:' frontmatter: skills/$entry/$rel",
+                                        "Reference file must not carry " *
+                                            "'$k:' frontmatter: " *
+                                            "skills/$entry/$rel",
                                     )
                                 end
                             end
@@ -769,26 +820,40 @@ function lint_skills_repo(
                     parsed = try
                         JSON.parse(read(path, String))
                     catch err
-                        push!(errors, "Invalid JSON in skills/$entry/$rel: $err")
+                        push!(
+                            errors,
+                            "Invalid JSON in skills/$entry/$rel: $err",
+                        )
                         nothing
                     end
                     rel_posix = replace(rel, '\\' => '/')
                     if parsed !== nothing && _is_fixture_schema_json(rel_posix)
                         ver = parsed isa AbstractDict ?
-                            get(parsed, "fixture_schema_version", nothing) : nothing
+                            get(parsed, "fixture_schema_version", nothing) :
+                            nothing
                         if !(ver isa AbstractString) ||
-                                !(String(ver) in _SUPPORTED_FIXTURE_SCHEMA_VERSIONS)
+                                !(
+                                String(ver) in
+                                    _SUPPORTED_FIXTURE_SCHEMA_VERSIONS
+                            )
                             push!(
                                 errors,
-                                "Invalid or missing fixture_schema_version (expected $(FIXTURE_SCHEMA_VERSION)) in skills/$entry/$rel_posix",
+                                "Invalid or missing fixture_schema_version " *
+                                    "(expected $(FIXTURE_SCHEMA_VERSION)) " *
+                                    "in skills/$entry/$rel_posix",
                             )
                         end
                     end
                     if parsed !== nothing && occursin("/data/", "/" * rel_posix)
-                        for leaked in _contains_forbidden_keys(parsed, _FORBIDDEN_DATA_KEYS)
+                        leaked_keys = _contains_forbidden_keys(
+                            parsed,
+                            _FORBIDDEN_DATA_KEYS,
+                        )
+                        for leaked in leaked_keys
                             push!(
                                 errors,
-                                "Ground-truth key '$leaked' leaked into data JSON: skills/$entry/$rel_posix",
+                                "Ground-truth key '$leaked' leaked into " *
+                                    "data JSON: skills/$entry/$rel_posix",
                             )
                         end
                     end
@@ -798,7 +863,8 @@ function lint_skills_repo(
                     if !occursin(sums_digest, text)
                         push!(
                             errors,
-                            "Pinned SHA256SUMS digest ($sums_digest) missing from skills/$entry/SKILL.md",
+                            "Pinned SHA256SUMS digest ($sums_digest) " *
+                                "missing from skills/$entry/SKILL.md",
                         )
                     end
                 end
@@ -824,34 +890,41 @@ function lint_skills_repo(
             if !haskey(by_name, skill_name)
                 push!(
                     errors,
-                    "Missing per-skill plugin '$skill_name' in .claude-plugin/marketplace.json",
+                    "Missing per-skill plugin '$skill_name' in " *
+                        ".claude-plugin/marketplace.json",
                 )
             else
                 entry = by_name[skill_name]
                 skills_val = get(entry, "skills", Any[])
-                if !(skills_val isa AbstractVector) || collect(string.(skills_val)) != [expected_path]
+                if !(skills_val isa AbstractVector) ||
+                        collect(string.(skills_val)) != [expected_path]
                     push!(
                         errors,
-                        "Per-skill plugin '$skill_name' must declare skills = [\"$expected_path\"]",
+                        "Per-skill plugin '$skill_name' must declare " *
+                            "skills = [\"$expected_path\"]",
                     )
                 end
                 if get(entry, "strict", true) !== false
                     push!(
                         errors,
-                        "Per-skill plugin '$skill_name' must set strict = false",
+                        "Per-skill plugin '$skill_name' must set " *
+                            "strict = false",
                     )
                 end
             end
         end
         if haskey(by_name, "epiaware-skills")
             bundle_skills = get(by_name["epiaware-skills"], "skills", Any[])
-            bundle_set = bundle_skills isa AbstractVector ? Set(string.(bundle_skills)) : Set{String}()
+            bundle_set = bundle_skills isa AbstractVector ?
+                Set(string.(bundle_skills)) : Set{String}()
             for skill_name in checked_skills
                 expected_path = "./skills/$skill_name"
                 if !(expected_path in bundle_set)
                     push!(
                         errors,
-                        "Bundle plugin 'epiaware-skills' missing '$expected_path' in .claude-plugin/marketplace.json",
+                        "Bundle plugin 'epiaware-skills' missing " *
+                            "'$expected_path' in " *
+                            ".claude-plugin/marketplace.json",
                     )
                 end
             end
@@ -885,7 +958,7 @@ include("fixtures/epidemic_forecasting.jl")
 include("fixtures/transmission_pairs.jl")
 include("fixtures/severity_estimation.jl")
 
-"""
+@doc raw"""
     FIXTURE_SUITES
 
 Authoritative registry mapping each fixture-bearing skill slug to its

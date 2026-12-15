@@ -27,7 +27,8 @@
     )
     @test expected_skills ⊆ installed_skills
 
-    # Root .claude-plugin/plugin.json must stay absent so strict:false entries load.
+    # Root .claude-plugin/plugin.json must stay absent so strict:false entries
+    # load.
     @test !isfile(joinpath(root, ".claude-plugin", "plugin.json"))
 
     mp = EpiAwareSkills.JSON.parse(
@@ -41,7 +42,9 @@
     @test bundle["source"] == "./"
     @test haskey(bundle, "version")
     @test haskey(bundle, "author")
-    @test Set(string.(bundle["skills"])) == Set("./skills/" .* collect(installed_skills))
+    @test Set(string.(bundle["skills"])) == Set(
+        "./skills/" .* collect(installed_skills)
+    )
 
     for skill in expected_skills
         @test haskey(plugins, skill)
@@ -68,7 +71,13 @@
 
     # README documents pick-and-choose installation across all three clients.
     readme = read(joinpath(root, "README.md"), String)
-    @test occursin("claude plugin install delay-distribution@epiaware-skills", readme)
-    @test occursin("npx skills add EpiAware/skills --skill delay-distribution", readme)
+    @test occursin(
+        "claude plugin install delay-distribution@epiaware-skills",
+        readme
+    )
+    @test occursin(
+        "npx skills add EpiAware/skills --skill delay-distribution",
+        readme
+    )
     @test occursin("include_only", readme)
 end
