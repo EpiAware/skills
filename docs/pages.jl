@@ -31,10 +31,12 @@ pages = [
     "Home" => "index.md",
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
-        "Worked walkthroughs" => [
-            "Delay to Rt handoff" => "tutorials/walkthroughs/delay-to-rt.md",
-            "Nowcasting to evaluation" => "tutorials/walkthroughs/nowcast-to-evaluation.md",
-        ],
+    ],
+    "How-to guides" => [
+        "Interactive session" => "how-to/interactive-session.md",
+        "Delegated agent" => "how-to/delegated-agent.md",
+        "Team and CI" => "how-to/team-and-ci.md",
+        "Chaining skills" => "how-to/chaining-skills.md",
     ],
     "Explanation" => [
         "Verification architecture" => "explanation/verification-architecture.md",
