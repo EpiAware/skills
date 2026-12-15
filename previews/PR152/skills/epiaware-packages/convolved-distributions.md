@@ -19,6 +19,8 @@ Use `ConvolvedDistributions.jl` for sums and convolutions of independent continu
 
 - **Breaking:** version `0.5` removes `convolve_series` and `delay_masses` (time-series convolution moves to `ComposableRecurrences.jl`) and needs Julia `1.12`.
 
+- In progress, not yet merged: `mixed(Family, law)` will return a generic `Mixed{F, D}`.
+
 ## Live Lookup
 
-Check the installed version with `Pkg.status("ConvolvedDistributions")`. Inspect live convolution constructors and numerical backends via `@doc` and `names(ConvolvedDistributions)`.
+Check the installed version with `Pkg.status("ConvolvedDistributions")` and inspect live constructors via `@doc` and `names(ConvolvedDistributions)`.

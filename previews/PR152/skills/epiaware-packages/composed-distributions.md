@@ -17,9 +17,9 @@ Use `ComposedDistributions.jl` to build compositional event graphs combining mul
 
 - Censored leaves (`primary_censored`, `interval_censored`, `double_interval_censored`) work inside a tree once `CensoredDistributions` is loaded; `censored` and `truncated` of a whole tree are still rejected.
 
-- **Breaking:** leaf parameter names follow the family fields, so Gamma and Weibull use `:alpha, :theta`, Exponential `:theta`, and Uniform `:a, :b`; old chains cannot be read back.
+- **Breaking:** Gamma and Weibull parameters become `:alpha, :theta`, Exponential `:theta`, and Uniform `:a, :b` (old chains cannot be read back); the Optimization extension, `convolve_series` methods, and underscore aliases go; Julia `1.12` is the minimum.
 
-- **Breaking:** Julia `1.12` is the minimum, and the Optimization extension, `convolve_series` methods, and underscore aliases are removed.
+- In progress, not yet merged: `uncertain` will take priors on modifier parameters.
 
 ## Live Lookup
 
