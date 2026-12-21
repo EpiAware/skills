@@ -23,10 +23,11 @@ Keep each package focused on one composable layer.
 For the canonical ten-package modelling inventory and package roles, load the `epiaware-packages` skill (or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 Shared contributor infrastructure lives in `EpiAwareADTools.jl` (AD testing hooks) and `EpiAwarePackageTools.jl` (`ADRegistry`, scaffolding, QA checks, and docs tooling).
 Place new censoring code in `CensoredDistributions.jl`, generic distribution modifiers in `ModifiedDistributions.jl`, renewal or convolution operators in `ComposableRecurrences.jl`, and Turing model blocks in `ComposableTuringIDModels.jl`.
+Never add a PPL or `ComposableTuringIDModels.jl` dependency to a distribution-level package.
 
 ## Reference Modules
 
 Read only the reference file that matches your task.
 
-- Read [package-tooling-and-qa.md](references/package-tooling-and-qa.md) when adopting or syncing `EpiAwarePackageTools`, running `Taskfile.yml`, Runic, JET, or quality checks, or configuring `DocumenterVitepress`.
+- Read [package-tooling-and-qa.md](references/package-tooling-and-qa.md) when adopting or syncing `EpiAwarePackageTools`, running `Taskfile.yml`, Runic, JET, or quality checks, configuring `DocumenterVitepress`, or checking design principles.
 - Read [ad-and-workflows.md](references/ad-and-workflows.md) when implementing AD-safe hooks with `EpiAwareADTools.jl`, testing `test/ad/` `ADRegistry` backends, or following `ColPrac` worktree, PR, and `julia-workflow` rules.
