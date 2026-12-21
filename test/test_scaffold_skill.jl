@@ -38,10 +38,16 @@
             sc = scaffold_skill("serology-analysis"; root = dir)
             @test sc.skill == "serology-analysis"
             @test sc.kind == :domain
-            @test isfile(joinpath(dir, "skills", "serology-analysis", "SKILL.md"))
+            @test isfile(
+                joinpath(dir, "skills", "serology-analysis", "SKILL.md")
+            )
             @test isfile(
                 joinpath(
-                    dir, "skills", "serology-analysis", "references", "01-scope-and-audit.md"
+                    dir,
+                    "skills",
+                    "serology-analysis",
+                    "references",
+                    "01-scope-and-audit.md"
                 ),
             )
             @test isfile(
@@ -62,11 +68,18 @@
                     "serology-analysis-checklist.md",
                 ),
             )
-            @test isfile(joinpath(dir, "test", "skills", "test_serology_analysis.jl"))
-            @test !isfile(joinpath(dir, "docs", "src", "skills", "serology-analysis.md"))
+            @test isfile(
+                joinpath(dir, "test", "skills", "test_serology_analysis.jl")
+            )
+            @test !isfile(
+                joinpath(dir, "docs", "src", "skills", "serology-analysis.md")
+            )
 
             # Refuses overwrite without force = true.
-            @test_throws ArgumentError scaffold_skill("serology-analysis"; root = dir)
+            @test_throws ArgumentError scaffold_skill(
+                "serology-analysis";
+                root = dir
+            )
 
             # Mechanical manifest sync generates deterministic marketplace.json.
             res1 = sync_skill_manifests(dir)
@@ -89,7 +102,10 @@
             @test !sync_skill_manifests(dir; check = true).ok
             stale_lint = lint_skills_repo(dir)
             @test !stale_lint.ok
-            @test any(e -> occursin("sync_skill_manifests", e), stale_lint.errors)
+            @test any(
+                e -> occursin("sync_skill_manifests", e),
+                stale_lint.errors
+            )
 
             # Re-syncing sorts skills deterministically and restores green lint.
             res3 = sync_skill_manifests(dir)
@@ -97,7 +113,10 @@
             @test res3.changed
             @test res3.skills == ["alpha-helper", "serology-analysis"]
             mp = EpiAwareSkills.JSON.parse(
-                read(joinpath(dir, ".claude-plugin", "marketplace.json"), String),
+                read(
+                    joinpath(dir, ".claude-plugin", "marketplace.json"),
+                    String
+                ),
             )
             @test mp["version"] == "0.2.0"
             @test [string(p["name"]) for p in mp["plugins"]] ==

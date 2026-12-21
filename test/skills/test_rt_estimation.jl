@@ -53,7 +53,9 @@
     end
 
     @testset "Manifest conventions, CSV schema, and Tier 1 invariants" begin
-        manifest = JSON.parse(read(joinpath(fixtures_dir, "data", "manifest.json"), String))
+        manifest = JSON.parse(
+            read(joinpath(fixtures_dir, "data", "manifest.json"), String)
+        )
         @test manifest["conventions"]["rt_index"] == "infection_day"
         @test length(manifest["fixtures"]) == 4
 
@@ -69,7 +71,8 @@
             id = entry["id"]
             csv_path = joinpath(fixtures_dir, entry["csv"])
             csv_lines = readlines(csv_path)
-            # Observable CSVs have 3 columns only (no precomputed completeness column)
+            # Observable CSVs have 3 columns only (no precomputed completeness
+            # column)
             @test first(csv_lines) == "day,dow,observed_cases"
             @test length(csv_lines) == entry["T"] + 1
 
@@ -87,7 +90,10 @@
             end
 
             t1 = JSON.parse(
-                read(joinpath(fixtures_dir, "reference", "tier1", "$id.json"), String)
+                read(
+                    joinpath(fixtures_dir, "reference", "tier1", "$id.json"),
+                    String
+                )
             )
             @test t1["deterministic_mean_recursion"] === true
             @test t1["binding_check"] == "delta_loglik"
@@ -97,11 +103,22 @@
             ll_a = Float64(t1["trajectories"]["a"]["loglik"])
             ll_b = Float64(t1["trajectories"]["b"]["loglik"])
             ll_c = Float64(t1["trajectories"]["c"]["loglik"])
-            @test isapprox(t1["delta_loglik"]["a_minus_b"], ll_a - ll_b; atol = 1.0e-4)
-            @test isapprox(t1["delta_loglik"]["a_minus_c"], ll_a - ll_c; atol = 1.0e-4)
+            @test isapprox(
+                t1["delta_loglik"]["a_minus_b"],
+                ll_a - ll_b;
+                atol = 1.0e-4
+            )
+            @test isapprox(
+                t1["delta_loglik"]["a_minus_c"],
+                ll_a - ll_c;
+                atol = 1.0e-4
+            )
 
             t2 = JSON.parse(
-                read(joinpath(fixtures_dir, "reference", "tier2", "$id.json"), String)
+                read(
+                    joinpath(fixtures_dir, "reference", "tier2", "$id.json"),
+                    String
+                )
             )
             @test length(t2["truth"]["R_true"]) == entry["T"]
             @test haskey(t2["calibration"], "negative_controls")
@@ -111,7 +128,11 @@
             @test haskey(cb, "overdispersed_betaprime")
             @test haskey(cb, "quasi_poisson")
             @test haskey(cb, "collective_relative_score_gate")
-            for key in ("conjugate_gamma_poisson", "overdispersed_betaprime", "quasi_poisson")
+            for key in (
+                    "conjugate_gamma_poisson",
+                    "overdispersed_betaprime",
+                    "quasi_poisson",
+                )
                 base_entry = cb[key]
                 for metric in (
                         "nat_crps",
@@ -129,7 +150,11 @@
             end
             gate = cb["collective_relative_score_gate"]
             @test occursin("2612.07524", String(gate["rule"]))
-            if id in ("R1_step_change_delayed", "R2_realtime_truncated", "R3_overdispersed_wave")
+            if id in (
+                    "R1_step_change_delayed",
+                    "R2_realtime_truncated",
+                    "R3_overdispersed_wave",
+                )
                 @test Float64(gate["reference_rel_log1p_crps"]) < 1.0
                 @test Float64(gate["reference_rel_log1p_wis"]) < 1.0
             end
@@ -143,7 +168,15 @@
             s = scenarios[idx]
             sim = mod._simulate_scenario(s, mod._COMMITTED_SEED)
             t1 = JSON.parse(
-                read(joinpath(fixtures_dir, "reference", "tier1", "$(s.id).json"), String)
+                read(
+                    joinpath(
+                        fixtures_dir,
+                        "reference",
+                        "tier1",
+                        "$(s.id).json"
+                    ),
+                    String
+                )
             )
             seed_hist = Float64.(t1["seed_history_oldest_first"])
             ra = Float64.(t1["trajectories"]["a"]["R"])
@@ -153,26 +186,59 @@
 
             eval_dll = (gi_k, w_k, comp_k; inv_nb = false) -> begin
                 FU = EpiAwareSkills.FixtureUtils
-                fa = FU.renewal_forward(ra, seed_hist, gi_k, w_k; completeness = comp_k)
-                fb = FU.renewal_forward(rb, seed_hist, gi_k, w_k; completeness = comp_k)
+                fa = FU.renewal_forward(
+                    ra,
+                    seed_hist,
+                    gi_k,
+                    w_k;
+                    completeness = comp_k
+                )
+                fb = FU.renewal_forward(
+                    rb,
+                    seed_hist,
+                    gi_k,
+                    w_k;
+                    completeness = comp_k
+                )
                 phi_use = inv_nb ? (1.0 / phi_a) : phi_a
-                la = sum(mod.logpdf(FU.nb2(fa.mu_t[t], phi_use), sim.y[t]) for t in 1:s.T)
-                lb = sum(mod.logpdf(FU.nb2(fb.mu_t[t], phi_use), sim.y[t]) for t in 1:s.T)
+                la = sum(
+                    mod.logpdf(FU.nb2(fa.mu_t[t], phi_use), sim.y[t])
+                        for t in 1:s.T
+                )
+                lb = sum(
+                    mod.logpdf(FU.nb2(fb.mu_t[t], phi_use), sim.y[t])
+                        for t in 1:s.T
+                )
                 return la - lb
             end
 
             # Exact implementation matches to < 1e-6
-            @test isapprox(eval_dll(sim.gi, sim.w, sim.comp), dll_ref; rtol = 1.0e-5)
+            @test isapprox(
+                eval_dll(sim.gi, sim.w, sim.comp),
+                dll_ref;
+                rtol = 1.0e-5
+            )
 
-            # Lag-0 GI mass, lag-1 obs delay, reversed GI, inverted NB all fail >> 1e-4
+            # Lag-0 GI mass, lag-1 obs delay, reversed GI, inverted NB all fail
+            # >> 1e-4
             gi_lag0 = vcat(0.05, 0.95 .* sim.gi[1:(end - 1)])
             w_lag1 = vcat(0.0, sim.w[1:(end - 1)]) ./ sum(sim.w[1:(end - 1)])
-            @test abs(eval_dll(gi_lag0, sim.w, sim.comp) - dll_ref) / abs(dll_ref) > 0.05
-            @test abs(eval_dll(sim.gi, w_lag1, sim.comp) - dll_ref) / abs(dll_ref) > 0.05
-            @test abs(eval_dll(reverse(sim.gi), sim.w, sim.comp) - dll_ref) / abs(dll_ref) > 0.2
-            @test abs(eval_dll(sim.gi, sim.w, sim.comp; inv_nb = true) - dll_ref) / abs(dll_ref) > 0.5
+            @test abs(
+                eval_dll(gi_lag0, sim.w, sim.comp) - dll_ref
+            ) / abs(dll_ref) > 0.05
+            @test abs(
+                eval_dll(sim.gi, w_lag1, sim.comp) - dll_ref
+            ) / abs(dll_ref) > 0.05
+            @test abs(
+                eval_dll(reverse(sim.gi), sim.w, sim.comp) - dll_ref
+            ) / abs(dll_ref) > 0.2
+            @test abs(
+                eval_dll(sim.gi, sim.w, sim.comp; inv_nb = true) - dll_ref
+            ) / abs(dll_ref) > 0.5
             if sim.comp !== nothing
-                @test abs(eval_dll(sim.gi, sim.w, nothing) - dll_ref) / abs(dll_ref) > 0.5
+                @test abs(
+                    eval_dll(sim.gi, sim.w, nothing) - dll_ref
+                ) / abs(dll_ref) > 0.5
             end
         end
     end

@@ -5,7 +5,7 @@
 # reference estimators and negative controls, 1-indexed GI PMF handoff, and
 # SHA256SUMS.
 
-"""
+@doc raw"""
     TransmissionPairsFixtures
 
 Internal generator for the `transmission-pairs` skill static CSV and JSON
@@ -21,7 +21,8 @@ using Random: AbstractRNG, MersenneTwister
 using Statistics: mean, std
 
 using ..EpiAwareSkills: FIXTURE_SCHEMA_VERSION, write_sha256sums
-using ..FixtureUtils: censored_pmf, delta_se, mle_cov, optimize_checked, save_json
+using ..FixtureUtils:
+    censored_pmf, delta_se, mle_cov, optimize_checked, save_json
 
 const FIXTURE_IDS = (
     "P1_signed_dic_pairs",
@@ -61,9 +62,18 @@ function _si_deconv_cf_integrand(
         theta_i::Real,
     )
     if w == 0
-        return one(promote_type(typeof(w), typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i)))
+        return one(
+            promote_type(
+                typeof(w),
+                typeof(alpha_g),
+                typeof(theta_g),
+                typeof(alpha_i),
+                typeof(theta_i)
+            )
+        )
     end
-    # Characteristic function of GI ~ Gamma(alpha_g, theta_g): (1 - i*theta_g*w)^(-alpha_g)
+    # Characteristic function of GI ~ Gamma(alpha_g, theta_g): (1 -
+    # i*theta_g*w)^(-alpha_g)
     r_g = 1.0 + (theta_g * w)^2
     amp_g = r_g^(-0.5 * alpha_g)
     phase_g = alpha_g * atan(theta_g * w)
@@ -75,7 +85,7 @@ function _si_deconv_cf_integrand(
     return amp_g * amp_i * sinc_sq * cos(phase_g - w * k)
 end
 
-"""
+@doc raw"""
 Exact daily double-interval-censored integer probability `P(s_lower - p_lower == k)`
 for `SI = GI + IP_2 - IP_1` with `GI ~ Gamma(alpha_g, theta_g)` and independent
 `IP_1, IP_2 ~ Gamma(alpha_i, theta_i)`, evaluated via 1D characteristic-function
@@ -94,8 +104,16 @@ function _si_deconv_dic_prob(
         alpha_i::Real,
         theta_i::Real,
     )
-    T = promote_type(typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i), Float64)
-    (alpha_g > 0 && theta_g > 0 && alpha_i > 0 && theta_i > 0) || return T(1.0e-300)
+    T = promote_type(
+        typeof(alpha_g),
+        typeof(theta_g),
+        typeof(alpha_i),
+        typeof(theta_i),
+        Float64
+    )
+    (
+        alpha_g > 0 && theta_g > 0 && alpha_i > 0 && theta_i > 0
+    ) || return T(1.0e-300)
     wmax = 12.0
     npts = 200
     h = wmax / npts
@@ -103,7 +121,14 @@ function _si_deconv_dic_prob(
     acc = zero(T)
     for j in 1:npts
         w = (j - 0.5) * h
-        acc += _si_deconv_cf_integrand(w, kf, alpha_g, theta_g, alpha_i, theta_i)
+        acc += _si_deconv_cf_integrand(
+            w,
+            kf,
+            alpha_g,
+            theta_g,
+            alpha_i,
+            theta_i
+        )
     end
     return max((h / pi) * acc, T(1.0e-300))
 end
@@ -134,12 +159,19 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
     open(csv_path, "w") do io
         write(
             io,
-            "pair_id,p_lower,p_upper,s_lower,s_upper,direction_confidence,obs_cutoff\n",
+            "pair_id,p_lower,p_upper,s_lower,s_upper," *
+                "direction_confidence,obs_cutoff\n",
         )
         for i in 1:n_pairs
             s_l = round(Int, rand(rng, dic_true))
             push!(ks, s_l)
-            @printf(io, "%d,0.0,1.0,%.1f,%.1f,high,100.0\n", i, Float64(s_l), Float64(s_l + 1))
+            @printf(
+                io,
+                "%d,0.0,1.0,%.1f,%.1f,high,100.0\n",
+                i,
+                Float64(s_l),
+                Float64(s_l + 1)
+            )
         end
     end
 
@@ -151,7 +183,11 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
         nll,
         [mean(ks), log(std(ks))],
         NelderMead(),
-        Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+        Optim.Options(;
+            x_abstol = 1.0e-10,
+            f_abstol = 1.0e-12,
+            iterations = 4000
+        ),
     )
     xhat = Optim.minimizer(res)
     mu_hat = xhat[1]
@@ -178,7 +214,11 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
             nll_pos,
             [mean(pos_ks), log(std(pos_ks))],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
 
@@ -190,11 +230,16 @@ function _build_p1(data_dir::AbstractString; rng::AbstractRNG)
             nll_rev,
             [mean(rev_ks), log(std(rev_ks))],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
 
-    # Midpoint naive ignores double interval censoring and treats integer lag k as exact Normal draw
+    # Midpoint naive ignores double interval censoring and treats integer lag k
+    # as exact Normal draw
     d_mid = fit_mle(Normal, Float64.(ks))
     mid_mu = mean(d_mid)
     mid_sd = std(d_mid)
@@ -299,7 +344,8 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     open(csv_path, "w") do io
         write(
             io,
-            "infectee_id,cluster_id,candidate_id,p_lower,p_upper,s_lower,s_upper,prior_weight,is_high_confidence\n",
+            "infectee_id,cluster_id,candidate_id,p_lower,p_upper," *
+                "s_lower,s_upper,prior_weight,is_high_confidence\n",
         )
         for i in 1:n_total
             is_hc = i <= n_high
@@ -316,7 +362,10 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
             w = 1.0 / k_cand
             delays = Int[s_l - p_l for p_l in cand_onsets]
             weights = fill(w, k_cand)
-            push!(infectees, (delays = delays, weights = weights, is_high_conf = is_hc))
+            push!(
+                infectees,
+                (delays = delays, weights = weights, is_high_conf = is_hc)
+            )
             cluster_id = is_hc ? i : (n_high + cld(i - n_high, 2))
             for (c_idx, p_l) in enumerate(cand_onsets)
                 row_count += 1
@@ -368,7 +417,11 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
         nll_mix,
         [log(3.5), log(1.3)],
         NelderMead(),
-        Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+        Optim.Options(;
+            x_abstol = 1.0e-10,
+            f_abstol = 1.0e-12,
+            iterations = 4000
+        ),
     )
     x_mix = Optim.minimizer(res_mix)
     a_mix = exp(x_mix[1])
@@ -387,7 +440,11 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
             nll_hc,
             [log(3.5), log(1.3)],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
     a_hc = exp(x_hc[1])
@@ -406,15 +463,29 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
         nonneg = filter(>=(0), it.delays)
         d_near = isempty(nonneg) ? 0 : minimum(nonneg)
         d_early = maximum(it.delays)
-        push!(nearest_items, (delays = [d_near], weights = [1.0], is_high_conf = it.is_high_conf))
-        push!(earliest_items, (delays = [d_early], weights = [1.0], is_high_conf = it.is_high_conf))
+        push!(
+            nearest_items,
+            (delays = [d_near], weights = [1.0], is_high_conf = it.is_high_conf)
+        )
+        push!(
+            earliest_items,
+            (
+                delays = [d_early],
+                weights = [1.0],
+                is_high_conf = it.is_high_conf,
+            )
+        )
     end
     x_near = Optim.minimizer(
         optimize_checked(
             x -> -_ll_mixture(nearest_items, exp(x[1]), exp(x[2])),
             [log(3.0), log(1.2)],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
     mean_near = exp(x_near[1]) * exp(x_near[2])
@@ -425,7 +496,11 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
             x -> -_ll_mixture(earliest_items, exp(x[1]), exp(x[2])),
             [log(4.0), log(1.5)],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
     mean_early = exp(x_early[1]) * exp(x_early[2])
@@ -435,8 +510,16 @@ function _build_p2(data_dir::AbstractString; rng::AbstractRNG)
     band_sd = (sd_mix - 0.55, sd_mix + 0.55)
 
     tier1 = Dict{String, Any}(
-        "off_truth_a" => Dict("shape" => pt_a.shape, "scale" => pt_a.scale, "ll" => ll_a),
-        "off_truth_b" => Dict("shape" => pt_b.shape, "scale" => pt_b.scale, "ll" => ll_b),
+        "off_truth_a" => Dict(
+            "shape" => pt_a.shape,
+            "scale" => pt_a.scale,
+            "ll" => ll_a
+        ),
+        "off_truth_b" => Dict(
+            "shape" => pt_b.shape,
+            "scale" => pt_b.scale,
+            "ll" => ll_b
+        ),
         "delta_ll" => abs(ll_a - ll_b),
         "abs_tol" => 1.0e-6,
     )
@@ -523,7 +606,13 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
         for i in 1:n_ip
             s_l = round(Int, rand(rng, dic_ip))
             push!(ip_ks, s_l)
-            @printf(io, "%d,0.0,1.0,%.1f,%.1f\n", i, Float64(s_l), Float64(s_l + 1))
+            @printf(
+                io,
+                "%d,0.0,1.0,%.1f,%.1f\n",
+                i,
+                Float64(s_l),
+                Float64(s_l + 1)
+            )
         end
     end
 
@@ -539,7 +628,13 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
             si = gi + ip2 - ip1
             s_l = floor(Int, t_onset1 + si)
             push!(si_ks, s_l)
-            @printf(io, "%d,0.0,1.0,%.1f,%.1f\n", i, Float64(s_l), Float64(s_l + 1))
+            @printf(
+                io,
+                "%d,0.0,1.0,%.1f,%.1f\n",
+                i,
+                Float64(s_l),
+                Float64(s_l + 1)
+            )
         end
     end
 
@@ -567,10 +662,18 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
             alpha_i::Real,
             theta_i::Real,
         )
-        T = promote_type(typeof(alpha_g), typeof(theta_g), typeof(alpha_i), typeof(theta_i), Float64)
+        T = promote_type(
+            typeof(alpha_g),
+            typeof(theta_g),
+            typeof(alpha_i),
+            typeof(theta_i),
+            Float64
+        )
         total = zero(T)
         for (k, cnt) in agg_si
-            total += cnt * log(_si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i))
+            total += cnt * log(
+                _si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i)
+            )
         end
         return total
     end
@@ -582,10 +685,16 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
         nll_joint,
         [log(5.5), log(0.9), log(3.8), log(1.3)],
         NelderMead(),
-        Optim.Options(; x_abstol = 1.0e-9, f_abstol = 1.0e-11, iterations = 6000),
+        Optim.Options(;
+            x_abstol = 1.0e-9,
+            f_abstol = 1.0e-11,
+            iterations = 6000
+        ),
     )
     xj = Optim.minimizer(res_j)
-    ag_hat, tg_hat, ai_hat, ti_hat = exp(xj[1]), exp(xj[2]), exp(xj[3]), exp(xj[4])
+    ag_hat, tg_hat, ai_hat, ti_hat = exp(
+            xj[1]
+        ), exp(xj[2]), exp(xj[3]), exp(xj[4])
     gi_mean_hat = ag_hat * tg_hat
     gi_sd_hat = sqrt(ag_hat) * tg_hat
     ip_mean_hat = ai_hat * ti_hat
@@ -597,14 +706,19 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
     ll_a = ll_joint(pt_a.gi_shape, pt_a.gi_scale, pt_a.ip_shape, pt_a.ip_scale)
     ll_b = ll_joint(pt_b.gi_shape, pt_b.gi_scale, pt_b.ip_shape, pt_b.ip_scale)
 
-    # Negative control: naive SI substitution (fits double-interval-censored Normal to SI directly as GI)
+    # Negative control: naive SI substitution (fits double-interval-censored
+    # Normal to SI directly as GI)
     nll_si_naive(x) = -_normal_dic_ll(agg_si, x[1], exp(x[2]))
     x_naive = Optim.minimizer(
         optimize_checked(
             nll_si_naive,
             [mean(si_ks), log(std(si_ks))],
             NelderMead(),
-            Optim.Options(; x_abstol = 1.0e-10, f_abstol = 1.0e-12, iterations = 4000),
+            Optim.Options(;
+                x_abstol = 1.0e-10,
+                f_abstol = 1.0e-12,
+                iterations = 4000
+            ),
         ),
     )
     naive_mean = x_naive[1]
@@ -650,7 +764,9 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
             "ip_scale" => true_ti,
             "ip_mean" => true_ai * true_ti,
             "ip_sd" => sqrt(true_ai) * true_ti,
-            "theoretical_si_sd" => sqrt(true_ag * true_tg^2 + 2.0 * true_ai * true_ti^2),
+            "theoretical_si_sd" => sqrt(
+                true_ag * true_tg^2 + 2.0 * true_ai * true_ti^2
+            ),
         ),
         "reference_estimators" => Dict(
             "joint_mle" => Dict(
@@ -696,7 +812,7 @@ function _build_p3(data_dir::AbstractString; rng::AbstractRNG)
     return tier1, tier2, manifest_entry
 end
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic CSV and JSON canonical fixture suite (`P1`–`P3`) and
@@ -731,9 +847,18 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     mkpath(tier2_dir)
 
     salt = Int(seed_salt)
-    t1_p1, t2_p1, m_p1 = _build_p1(data_dir; rng = MersenneTwister(20260511 + salt))
-    t1_p2, t2_p2, m_p2 = _build_p2(data_dir; rng = MersenneTwister(20260512 + salt))
-    t1_p3, t2_p3, m_p3 = _build_p3(data_dir; rng = MersenneTwister(20260513 + salt))
+    t1_p1, t2_p1, m_p1 = _build_p1(
+        data_dir;
+        rng = MersenneTwister(20260511 + salt)
+    )
+    t1_p2, t2_p2, m_p2 = _build_p2(
+        data_dir;
+        rng = MersenneTwister(20260512 + salt)
+    )
+    t1_p3, t2_p3, m_p3 = _build_p3(
+        data_dir;
+        rng = MersenneTwister(20260513 + salt)
+    )
 
     save_json(
         joinpath(data_dir, "manifest.json"),

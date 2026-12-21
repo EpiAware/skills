@@ -173,7 +173,9 @@
             retry_delay = 0.0,
             sleep_fn = noop_sleep,
         )
-        n_docs = length(Set(r.url for r in A.extract_epiaware_docs_urls(skill_dir)))
+        n_docs = length(
+            Set(r.url for r in A.extract_epiaware_docs_urls(skill_dir))
+        )
         @test length(report_ok.docs_results) == n_docs
         @test length(report_ok.llms_results) == 10
         @test A.exit_code(report_ok) == 0
@@ -187,7 +189,10 @@
         report_broken = A.audit_epiaware_urls(
             skill_dir;
             fetcher = (u; timeout) -> begin
-                if occursin("ScoringRules.jl/stable/", u) && !endswith(u, "/llms.txt")
+                if occursin(
+                        "ScoringRules.jl/stable/",
+                        u
+                    ) && !endswith(u, "/llms.txt")
                     return (status = 404, error = nothing)
                 end
                 return (status = 200, error = nothing)
@@ -203,7 +208,10 @@
         report_trans = A.audit_epiaware_urls(
             skill_dir;
             fetcher = (u; timeout) -> begin
-                if occursin("ScoringRules.jl/stable/", u) && !endswith(u, "/llms.txt")
+                if occursin(
+                        "ScoringRules.jl/stable/",
+                        u
+                    ) && !endswith(u, "/llms.txt")
                     return (status = nothing, error = "connection reset")
                 end
                 return (status = 200, error = nothing)
@@ -259,7 +267,12 @@
     end
 
     @testset "scheduled workflow and developer docs" begin
-        wf_path = joinpath(root, ".github", "workflows", "epiaware-packages-url-audit.yml")
+        wf_path = joinpath(
+            root,
+            ".github",
+            "workflows",
+            "epiaware-packages-url-audit.yml"
+        )
         @test isfile(wf_path)
         wf_text = read(wf_path, String)
         @test !occursin("MANAGED by EpiAwarePackageTools.scaffold", wf_text)

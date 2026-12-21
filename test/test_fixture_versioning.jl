@@ -26,7 +26,11 @@
                 for fname in sort(readdir(tdir))
                     endswith(fname, ".json") || continue
                     parsed = JSON.parse(read(joinpath(tdir, fname), String))
-                    @test get(parsed, "fixture_schema_version", nothing) == "1.0"
+                    @test get(
+                        parsed,
+                        "fixture_schema_version",
+                        nothing
+                    ) == "1.0"
                     checked += 1
                 end
             end
@@ -52,28 +56,46 @@
             # Missing version across manifest, tier1, and tier2 must fail.
             write(joinpath(data_dir, "manifest.json"), "{\"fixtures\": []}\n")
             write(joinpath(t1_dir, "T1.json"), "{\"id\": \"T1\"}\n")
-            write(joinpath(t2_dir, "T2.json"), "{\"fixture_schema_version\": \"9.9\"}\n")
+            write(
+                joinpath(t2_dir, "T2.json"),
+                "{\"fixture_schema_version\": \"9.9\"}\n"
+            )
 
             bad = lint_skills_repo(dir)
             @test !bad.ok
             @test any(
-                e -> occursin("manifest.json", e) && occursin("fixture_schema_version", e),
+                e -> occursin("manifest.json", e) && occursin(
+                    "fixture_schema_version",
+                    e
+                ),
                 bad.errors,
             )
             @test any(
-                e -> occursin("T1.json", e) && occursin("fixture_schema_version", e),
+                e -> occursin("T1.json", e) && occursin(
+                    "fixture_schema_version",
+                    e
+                ),
                 bad.errors,
             )
             @test any(
-                e -> occursin("T2.json", e) && occursin("fixture_schema_version", e),
+                e -> occursin("T2.json", e) && occursin(
+                    "fixture_schema_version",
+                    e
+                ),
                 bad.errors,
             )
 
             # Non-string version must also fail.
-            write(joinpath(t2_dir, "T2.json"), "{\"fixture_schema_version\": 1.0}\n")
+            write(
+                joinpath(t2_dir, "T2.json"),
+                "{\"fixture_schema_version\": 1.0}\n"
+            )
             bad_type = lint_skills_repo(dir)
             @test any(
-                e -> occursin("T2.json", e) && occursin("fixture_schema_version", e),
+                e -> occursin("T2.json", e) && occursin(
+                    "fixture_schema_version",
+                    e
+                ),
                 bad_type.errors,
             )
 
@@ -149,7 +171,14 @@
         end
 
         orig_sums = read(
-            joinpath(root, "skills", "forecast-evaluation", "assets", "fixtures", "SHA256SUMS"),
+            joinpath(
+                root,
+                "skills",
+                "forecast-evaluation",
+                "assets",
+                "fixtures",
+                "SHA256SUMS"
+            ),
             String,
         )
         orig_digest = bytes2hex(sha256(Vector{UInt8}(codeunits(orig_sums))))
@@ -171,7 +200,14 @@
 
         # Dry-run must leave the working tree untouched.
         after_sums = read(
-            joinpath(root, "skills", "forecast-evaluation", "assets", "fixtures", "SHA256SUMS"),
+            joinpath(
+                root,
+                "skills",
+                "forecast-evaluation",
+                "assets",
+                "fixtures",
+                "SHA256SUMS"
+            ),
             String,
         )
         @test after_sums == orig_sums

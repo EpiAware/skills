@@ -58,12 +58,19 @@
         @test !prose_bad.ok
         @test !any(e -> occursin("guide.md", e), prose_bad.errors)
         @test any(e -> occursin("US spelling", e), prose_bad.errors)
-        @test any(e -> occursin("Multiple sentences on one line", e), prose_bad.errors)
+        @test any(
+            e -> occursin("Multiple sentences on one line", e),
+            prose_bad.errors,
+        )
         @test any(e -> occursin("leaves skill directory", e), prose_bad.errors)
     end
 
     mktempdir() do dir
-        SkillTestHelpers.make_minimal_repo(dir; skill_name = "demo", sync_manifests = true)
+        SkillTestHelpers.make_minimal_repo(
+            dir;
+            skill_name = "demo",
+            sync_manifests = true,
+        )
         sdir = joinpath(dir, "skills", "demo")
         fdir = joinpath(sdir, "assets", "fixtures")
         mkpath(joinpath(fdir, "data"))
@@ -117,7 +124,8 @@ end
                 endswith(f, ".md") || continue
                 rel = replace(relpath(joinpath(dir, f), docs_src), '\\' => '/')
                 rel in generated && continue
-                startswith(rel, "skills/") && rel != "skills/index.md" && continue
+                startswith(rel, "skills/") && rel != "skills/index.md" &&
+                    continue
                 checked += 1
                 EpiAwarePackageTools.test_readme_prose(joinpath(dir, f))
             end
@@ -125,7 +133,10 @@ end
         @test checked > 0
     end
 
-    for extra_rel in (joinpath("evals", "README.md"), joinpath("dev", "cross_language", "README.md"))
+    for extra_rel in (
+            joinpath("evals", "README.md"),
+            joinpath("dev", "cross_language", "README.md"),
+        )
         p = joinpath(root, extra_rel)
         @testset "$extra_rel" begin
             @test isfile(p)
@@ -150,7 +161,10 @@ end
     root = pkgdir(EpiAwareSkills)
     root_project = read(joinpath(root, "Project.toml"), String)
     @test !occursin("Integrals =", root_project)
-    cal_project = read(joinpath(root, "dev", "calibration", "Project.toml"), String)
+    cal_project = read(
+        joinpath(root, "dev", "calibration", "Project.toml"),
+        String,
+    )
     @test occursin("CensoredDistributions =", cal_project)
     @test !occursin("FastGaussQuadrature =", cal_project)
 end
@@ -161,8 +175,10 @@ end
 
     function _write_versioned_repo(
             dir::AbstractString;
-            project_toml::AbstractString = "name = \"Demo\"\nversion = \"0.2.0\"\n",
-            plugin_json::AbstractString = "{\"name\":\"demo\",\"version\":\"0.2.0\"}\n",
+            project_toml::AbstractString =
+                "name = \"Demo\"\nversion = \"0.2.0\"\n",
+            plugin_json::AbstractString =
+                "{\"name\":\"demo\",\"version\":\"0.2.0\"}\n",
             marketplace_json::AbstractString = """
             {
               "name": "demo",
@@ -194,7 +210,8 @@ end
         @test isempty(res.errors)
     end
 
-    # Optional per-entry version omitted in marketplace.json passes when top-level aligns.
+    # Optional per-entry version omitted in marketplace.json passes when
+    # top-level aligns.
     mktempdir() do dir
         _write_versioned_repo(
             dir;
@@ -244,7 +261,10 @@ end
         res = lint_skills_repo(dir)
         @test !res.ok
         @test any(
-            e -> occursin("Version mismatch in .claude-plugin/marketplace.json:", e),
+            e -> occursin(
+                "Version mismatch in .claude-plugin/marketplace.json:",
+                e,
+            ),
             res.errors,
         )
         @test any(
@@ -262,9 +282,16 @@ end
         )
         res = lint_skills_repo(dir)
         @test !res.ok
-        @test any(e -> occursin("Missing version in plugin.json", e), res.errors)
         @test any(
-            e -> occursin("Missing top-level version in .claude-plugin/marketplace.json", e),
+            e -> occursin("Missing version in plugin.json", e),
+            res.errors,
+        )
+        @test any(
+            e -> occursin(
+                "Missing top-level version in " *
+                    ".claude-plugin/marketplace.json",
+                e,
+            ),
             res.errors,
         )
     end
@@ -277,7 +304,10 @@ end
         )
         res = lint_skills_repo(dir)
         @test !res.ok
-        @test any(e -> occursin("Missing top-level version in Project.toml", e), res.errors)
+        @test any(
+            e -> occursin("Missing top-level version in Project.toml", e),
+            res.errors,
+        )
     end
 end
 
@@ -294,9 +324,18 @@ end
             )
             sdir = joinpath(dir, "skills", "demo")
             mkpath(joinpath(sdir, "references", "sub"))
-            write(joinpath(sdir, "references", "guide.md"), "# Guide\n\nShort guide.\n")
-            write(joinpath(sdir, "references", "orphan.md"), "# Orphan\n\nUnlinked file.\n")
-            write(joinpath(sdir, "references", "sub", "deep.md"), "# Deep\n\nNested ref.\n")
+            write(
+                joinpath(sdir, "references", "guide.md"),
+                "# Guide\n\nShort guide.\n",
+            )
+            write(
+                joinpath(sdir, "references", "orphan.md"),
+                "# Orphan\n\nUnlinked file.\n",
+            )
+            write(
+                joinpath(sdir, "references", "sub", "deep.md"),
+                "# Deep\n\nNested ref.\n",
+            )
             write(
                 joinpath(sdir, "SKILL.md"),
                 """
@@ -317,7 +356,10 @@ end
             @test any(e -> occursin("custom-key", e), res.errors)
             @test any(e -> occursin("orphan.md", e), res.errors)
             @test any(e -> occursin("deep.md", e), res.errors)
-            @test any(e -> occursin("POSIX", e) || occursin("backslash", e), res.errors)
+            @test any(
+                e -> occursin("POSIX", e) || occursin("backslash", e),
+                res.errors,
+            )
         end
     end
 
@@ -326,8 +368,16 @@ end
         mktempdir() do dir
             p1 = joinpath(dir, "a.json")
             p2 = joinpath(dir, "b.json")
-            d1 = Dict("z" => 1, "a" => [1, 2, 3], "m" => (b = true, c = nothing))
-            d2 = Dict("m" => (b = true, c = nothing), "z" => 1, "a" => [1, 2, 3])
+            d1 = Dict(
+                "z" => 1,
+                "a" => [1, 2, 3],
+                "m" => (b = true, c = nothing),
+            )
+            d2 = Dict(
+                "m" => (b = true, c = nothing),
+                "z" => 1,
+                "a" => [1, 2, 3],
+            )
             EpiAwareSkills.FixtureUtils.save_json(p1, d1)
             EpiAwareSkills.FixtureUtils.save_json(p2, d2)
             @test read(p1, String) == read(p2, String)
@@ -457,7 +507,12 @@ end
             docs_dst = joinpath(tmp, "docs")
             mkpath(docs_dst)
             for name in readdir(joinpath(root, "docs"))
-                name in ("build", "node_modules", "package-lock.json", "Manifest.toml") && continue
+                name in (
+                    "build",
+                    "node_modules",
+                    "package-lock.json",
+                    "Manifest.toml",
+                ) && continue
                 src_p = joinpath(root, "docs", name)
                 dst_p = joinpath(docs_dst, name)
                 if name == "src"
@@ -467,7 +522,10 @@ end
                         sub_dst = joinpath(dst_p, sub)
                         if sub == "skills"
                             mkpath(sub_dst)
-                            cp(joinpath(sub_src, "index.md"), joinpath(sub_dst, "index.md"))
+                            cp(
+                                joinpath(sub_src, "index.md"),
+                                joinpath(sub_dst, "index.md"),
+                            )
                         else
                             cp(sub_src, sub_dst)
                         end
@@ -489,7 +547,10 @@ end
                     !startswith(d, ".") && isdir(joinpath(root, "skills", d))
             ],
         )
-        catalogue = read(joinpath(root, "docs", "src", "skills", "index.md"), String)
+        catalogue = read(
+            joinpath(root, "docs", "src", "skills", "index.md"),
+            String,
+        )
         for skill in installed
             @test occursin("($skill/index.md)", catalogue)
         end

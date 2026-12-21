@@ -24,7 +24,10 @@
         alpha_g, theta_g = 6.25, 0.8
         alpha_i, theta_i = 4.0, 1.25
         ks = collect(-25:40)
-        ps = Float64[TPF._si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i) for k in ks]
+        ps = Float64[
+            TPF._si_deconv_dic_prob(k, alpha_g, theta_g, alpha_i, theta_i)
+                for k in ks
+        ]
         @test isapprox(sum(ps), 1.0; atol = 1.0e-6)
         mean_k = sum(k * p for (k, p) in zip(ks, ps))
         var_k = sum((k - mean_k)^2 * p for (k, p) in zip(ks, ps))
@@ -50,7 +53,15 @@
 
         # Tier 1 deterministic off-truth checks exist for all 3 fixtures.
         t1 = EpiAwareSkills.JSON.parse(
-            read(joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"), String),
+            read(
+                joinpath(
+                    fixtures_dir,
+                    "reference",
+                    "tier1",
+                    "tier1_checks.json"
+                ),
+                String
+            ),
         )
         for fid in (
                 "P1_signed_dic_pairs",
@@ -64,12 +75,22 @@
         # P1 catches negative-drop, pair-reversal, and midpoint bugs.
         p1 = EpiAwareSkills.JSON.parse(
             read(
-                joinpath(fixtures_dir, "reference", "tier2", "P1_signed_dic_pairs.json"),
+                joinpath(
+                    fixtures_dir,
+                    "reference",
+                    "tier2",
+                    "P1_signed_dic_pairs.json"
+                ),
                 String,
             ),
         )
-        @test p1["reference_estimators"]["mle"]["presymptomatic_fraction"] > 0.08
-        for bad in ("drop_negative_pairs", "reverse_negative_pairs", "midpoint_naive")
+        p1_mle = p1["reference_estimators"]["mle"]
+        @test p1_mle["presymptomatic_fraction"] > 0.08
+        for bad in (
+                "drop_negative_pairs",
+                "reverse_negative_pairs",
+                "midpoint_naive",
+            )
             @test haskey(p1["negative_controls"], bad)
             @test p1["negative_controls"][bad]["fails_tier2"] === true
         end
@@ -78,7 +99,10 @@
         p2 = EpiAwareSkills.JSON.parse(
             read(
                 joinpath(
-                    fixtures_dir, "reference", "tier2", "P2_ambiguous_multi_infector.json"
+                    fixtures_dir,
+                    "reference",
+                    "tier2",
+                    "P2_ambiguous_multi_infector.json"
                 ),
                 String,
             ),
@@ -90,11 +114,15 @@
             @test p2["negative_controls"][bad]["fails_tier2"] === true
         end
 
-        # P3 recovers GI mean/SD, exports 1-indexed GI PMF, and catches naive SI substitution.
+        # P3 recovers GI mean/SD, exports 1-indexed GI PMF, and catches naive SI
+        # substitution.
         p3 = EpiAwareSkills.JSON.parse(
             read(
                 joinpath(
-                    fixtures_dir, "reference", "tier2", "P3_joint_gi_from_si_and_ip.json"
+                    fixtures_dir,
+                    "reference",
+                    "tier2",
+                    "P3_joint_gi_from_si_and_ip.json"
                 ),
                 String,
             ),
@@ -104,7 +132,8 @@
         @test all(x -> x >= 0.0, gi_pmf)
         @test isapprox(sum(gi_pmf), 1.0; atol = 1.0e-10)
         @test p3["gi_handoff"]["g0"] == 0.0
-        @test p3["negative_controls"]["naive_si_substitution"]["fails_tier2"] === true
+        p3_naive_si = p3["negative_controls"]["naive_si_substitution"]
+        @test p3_naive_si["fails_tier2"] === true
         @test p3["negative_controls"]["naive_si_substitution"]["sd"] >
             1.6 * p3["reference_estimators"]["joint_mle"]["gi_sd"]
     end

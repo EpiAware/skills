@@ -39,16 +39,23 @@
         @test length(readlines(stage_path)) <= 80
     end
 
-    # Opt-in EpiAware routing points to standalone epiaware-packages skill in Stage 2.
+    # Opt-in EpiAware routing points to standalone epiaware-packages skill in
+    # Stage 2.
     @test !isfile(joinpath(refs_dir, "epiaware-tools.md"))
-    spec_text = read(joinpath(refs_dir, "02-specification-and-scaling.md"), String)
+    spec_text = read(
+        joinpath(refs_dir, "02-specification-and-scaling.md"),
+        String,
+    )
     verify_text = read(joinpath(refs_dir, "03-verify-canonical.md"), String)
     @test occursin("epiaware-packages", spec_text)
 
     # Conjugate Gamma-Poisson baseline and discrete-hazard references.
     for f in readdir(refs_dir)
         endswith(f, ".md") || continue
-        @test !occursin(r"baselinenowcast"i, read(joinpath(refs_dir, f), String))
+        @test !occursin(
+            r"baselinenowcast"i,
+            read(joinpath(refs_dir, f), String),
+        )
     end
     @test occursin("stationary_conjugate_baseline", verify_text)
 end
@@ -62,7 +69,8 @@ end
     fixtures_dir = joinpath(skill_dir, "assets", "fixtures")
     @test isfile(joinpath(fixtures_dir, "README.md"))
 
-    # Assert zero fixture truth parameter or seed leaks outside reference/tier2/.
+    # Assert zero fixture truth parameter or seed leaks outside
+    # reference/tier2/.
     non_tier2_files = String[
         joinpath(skill_dir, "SKILL.md"),
         joinpath(fixtures_dir, "README.md"),
@@ -108,7 +116,12 @@ end
         return all(keys(a)) do k
             ks = string(k)
             if ks in stochastic_keys
-                SkillTestHelpers.json_approx_equal(a[k], b[ks]; rtol = 2.0e-2, atol = 5.0e-3)
+                SkillTestHelpers.json_approx_equal(
+                    a[k],
+                    b[ks];
+                    rtol = 2.0e-2,
+                    atol = 5.0e-3,
+                )
             elseif ks == "stationary_conjugate_baseline"
                 ba, bb = a[k], b[ks]
                 (
@@ -145,10 +158,12 @@ end
             "exact_active_median" => [150.0, 210.0],
             "mean_wis" => 35.0,
         ),
-        "reference_estimators" =>
-            Dict{String, Any}("oracle" => Dict{String, Any}("mean_wis" => 25.0)),
-        "negative_controls" =>
-            Dict{String, Any}("naive" => Dict{String, Any}("mean_wis" => 100.0)),
+        "reference_estimators" => Dict{String, Any}(
+            "oracle" => Dict{String, Any}("mean_wis" => 25.0),
+        ),
+        "negative_controls" => Dict{String, Any}(
+            "naive" => Dict{String, Any}("mean_wis" => 100.0),
+        ),
     )
     @test _tier2_json_approx_equal(sample_t2, deepcopy(sample_t2))
     let drift_criteria = deepcopy(sample_t2)
@@ -164,7 +179,9 @@ end
         @test !_tier2_json_approx_equal(sample_t2, drift_held_out)
     end
     let drift_base_exact = deepcopy(sample_t2)
-        drift_base_exact["stationary_conjugate_baseline"]["exact_active_median"][1] = 151.0
+        drift_base_exact["stationary_conjugate_baseline"][
+            "exact_active_median",
+        ][1] = 151.0
         @test !_tier2_json_approx_equal(sample_t2, drift_base_exact)
     end
     let stochastic_ok = deepcopy(sample_t2)
@@ -188,16 +205,28 @@ end
         fixtures_dir;
         json_comparator = (rel, a, b) -> startswith(rel, "reference/tier2/") ?
             _tier2_json_approx_equal(a, b) :
-            SkillTestHelpers.json_approx_equal(a, b; rtol = 1.0e-5, atol = 1.0e-6),
+            SkillTestHelpers.json_approx_equal(
+                a,
+                b;
+                rtol = 1.0e-5,
+                atol = 1.0e-6,
+            ),
     )
 
     # Verify Tier 1a completeness consistency and toy chain-ladder separation.
     t1 = EpiAwareSkills.JSON.parse(
-        read(joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"), String)
+        read(
+            joinpath(fixtures_dir, "reference", "tier1", "tier1_checks.json"),
+            String,
+        )
     )
-    stat_w = Float64.(t1["tier1a_completeness"]["stationary_off_truth"]["pmf_d0_to_D"])
+    stat_w = Float64.(
+        t1["tier1a_completeness"]["stationary_off_truth"]["pmf_d0_to_D"],
+    )
     stat_F = Float64.(
-        t1["tier1a_completeness"]["stationary_off_truth"]["completeness_by_horizon_0_to_D"]
+        t1["tier1a_completeness"]["stationary_off_truth"][
+            "completeness_by_horizon_0_to_D",
+        ]
     )
     @test isapprox(sum(stat_w), 1.0; atol = 1.0e-10)
     @test maximum(abs.(cumsum(stat_w) .- stat_F)) < 1.0e-10
@@ -227,7 +256,8 @@ end
 
     # Verify pre-computed stationary conjugate baseline, ScoringRules.jl
     # metrics on natural and log1p scales, collective relative score gates,
-    # and Tier 2 pass/fail separation across all reference and negative controls.
+    # and Tier 2 pass/fail separation across all reference and negative
+    # controls.
     score_keys = (
         "mean_wis",
         "mean_log1p_wis",
@@ -260,7 +290,12 @@ end
         @test haskey(rules, "max_rel_mean_wis")
         @test haskey(rules, "max_rel_mean_crps")
 
-        @test !NF.passes_tier2(base, rules; check_explicit_F = true, baseline = base)
+        @test !NF.passes_tier2(
+            base,
+            rules;
+            check_explicit_F = true,
+            baseline = base,
+        )
         for (_, summary) in t2["reference_estimators"]
             for k in score_keys
                 @test haskey(summary, k)
@@ -268,12 +303,32 @@ end
             end
             @test Float64(summary["mean_wis"]) < Float64(base["mean_wis"])
             @test Float64(summary["mean_crps"]) < Float64(base["mean_crps"])
-            @test NF.passes_tier2(summary, rules; check_explicit_F = true, baseline = base)
-            @test NF.passes_tier2(summary, rules; check_explicit_F = false, baseline = base)
+            @test NF.passes_tier2(
+                summary,
+                rules;
+                check_explicit_F = true,
+                baseline = base,
+            )
+            @test NF.passes_tier2(
+                summary,
+                rules;
+                check_explicit_F = false,
+                baseline = base,
+            )
         end
         for (_, summary) in t2["negative_controls"]
-            @test !NF.passes_tier2(summary, rules; check_explicit_F = true, baseline = base)
-            @test !NF.passes_tier2(summary, rules; check_explicit_F = false, baseline = base)
+            @test !NF.passes_tier2(
+                summary,
+                rules;
+                check_explicit_F = true,
+                baseline = base,
+            )
+            @test !NF.passes_tier2(
+                summary,
+                rules;
+                check_explicit_F = false,
+                baseline = base,
+            )
         end
     end
 end
