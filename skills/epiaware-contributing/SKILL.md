@@ -9,6 +9,14 @@ license: MIT
 This skill signposts existing `EpiAware` tooling and standards instead of duplicating package documentation.
 Read the [ecosystem design](https://epiaware.org/approaches/) and [package standards](https://epiawarepackagetools.epiaware.org/stable/reference/standards) when planning cross-package changes.
 
+## Before Opening an Issue or Pull Request
+
+Read and follow the EpiAware [use of AI tools](https://github.com/EpiAware/.github/blob/main/CONTRIBUTING.md#use-of-ai-tools) policy and the [governance](https://github.com/EpiAware/.github/blob/main/GOVERNANCE.md) document before you post anything.
+Agree every change with a maintainer on an issue before opening a pull request, and link that issue.
+Start each issue or pull request with a short summary a person has read, put other AI-written text in an `AI-supported detail` dropdown, and name the tools and models used.
+Say that you are an agent and name the person responsible.
+Maintainers close pull requests that do not link an agreed issue.
+
 ## Package Boundaries
 
 Keep each package focused on one composable layer.
