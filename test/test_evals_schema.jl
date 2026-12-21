@@ -12,7 +12,9 @@
     expected_skills = sort(
         [
             d for d in readdir(skills_dir) if
-                !startswith(d, ".") && isfile(joinpath(skills_dir, d, "SKILL.md"))
+                !startswith(d, ".") && isfile(
+                    joinpath(skills_dir, d, "SKILL.md")
+                )
         ]
     )
     expected_skill_set = Set(expected_skills)
@@ -199,7 +201,12 @@
 
         metrics = tasks_doc["reporting_metrics"]
         @test metrics isa AbstractDict
-        for mkey in ("pass_at_k", "pass_pow_k", "paired_uplift", "recommended_k")
+        for mkey in (
+                "pass_at_k",
+                "pass_pow_k",
+                "paired_uplift",
+                "recommended_k",
+            )
             @test haskey(metrics, mkey)
         end
         @test Int(metrics["recommended_k"]) >= 3
@@ -227,7 +234,13 @@
         canonical_files = Set{String}()
         skills_dir = joinpath(root, "skills")
         for skill_name in readdir(skills_dir)
-            data_dir = joinpath(skills_dir, skill_name, "assets", "fixtures", "data")
+            data_dir = joinpath(
+                skills_dir,
+                skill_name,
+                "assets",
+                "fixtures",
+                "data"
+            )
             isdir(data_dir) || continue
             for f in readdir(data_dir)
                 push!(canonical_files, lowercase(f))
@@ -236,7 +249,17 @@
         @test !isempty(canonical_files)
 
         excluded_ids = Set(string.(tasks_doc["excluded_canonical_fixture_ids"]))
-        for must_exclude in ("C1", "C4", "R1", "R2", "N1", "N3", "E0", "E3", "E4")
+        for must_exclude in (
+                "C1",
+                "C4",
+                "R1",
+                "R2",
+                "N1",
+                "N3",
+                "E0",
+                "E3",
+                "E4",
+            )
             @test must_exclude in excluded_ids
         end
 

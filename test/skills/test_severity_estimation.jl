@@ -25,7 +25,9 @@
             ]
         )
         refs_dir = joinpath(skill_dir, "references")
-        actual_refs = Set("references/$f" for f in readdir(refs_dir) if endswith(f, ".md"))
+        actual_refs = Set(
+            "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
+        )
         @test actual_refs == expected_refs
 
         for stage_file in (
@@ -71,7 +73,12 @@
             json_comparator = (rel, a, b) -> rel ==
                 "reference/tier2/S2_competing_risks_linelist.json" ?
                 _s2_t2_approx_equal(a, b) :
-                SkillTestHelpers.json_approx_equal(a, b; rtol = 1.0e-12, atol = 1.0e-12),
+                SkillTestHelpers.json_approx_equal(
+                    a,
+                    b;
+                    rtol = 1.0e-12,
+                    atol = 1.0e-12
+                ),
         )
 
         # Guard against loose Optim tolerance leaking outside S2 LBFGS blocks.
@@ -107,7 +114,8 @@
             ]
         )
 
-        # Tier 2 negative controls genuinely separate buggy methods from valid estimators.
+        # Tier 2 negative controls genuinely separate buggy methods from valid
+        # estimators.
         s1_t2 = EpiAwareSkills.JSON.parse(
             read(
                 joinpath(
@@ -117,7 +125,10 @@
                 String,
             )
         )
-        @test Float64(s1_t2["negative_controls"]["naive_cumulative_D_over_C"]["z_vs_ref_mle"]) < -5.0
+        s1_negs = s1_t2["negative_controls"]
+        @test Float64(
+            s1_negs["naive_cumulative_D_over_C"]["z_vs_ref_mle"]
+        ) < -5.0
 
         s2_t2 = EpiAwareSkills.JSON.parse(
             read(
@@ -128,8 +139,13 @@
                 String,
             )
         )
-        @test Float64(s2_t2["negative_controls"]["naive_resolved_D_over_D_plus_R"]["z_vs_ref_mle"]) > 4.0
-        @test Float64(s2_t2["negative_controls"]["naive_cumulative_D_over_N"]["z_vs_ref_mle"]) < -3.0
+        s2_negs = s2_t2["negative_controls"]
+        @test Float64(
+            s2_negs["naive_resolved_D_over_D_plus_R"]["z_vs_ref_mle"]
+        ) > 4.0
+        @test Float64(
+            s2_negs["naive_cumulative_D_over_N"]["z_vs_ref_mle"]
+        ) < -3.0
 
         s3_t2 = EpiAwareSkills.JSON.parse(
             read(
@@ -140,7 +156,12 @@
                 String,
             )
         )
-        @test Float64(s3_t2["negative_controls"]["pooled_ignores_age"]["max_abs_err_vs_true"]) > 0.1
-        @test Float64(s3_t2["negative_controls"]["naive_unadjusted_70_plus"]["z_vs_ref_mle"]) < -3.0
+        s3_negs = s3_t2["negative_controls"]
+        @test Float64(
+            s3_negs["pooled_ignores_age"]["max_abs_err_vs_true"]
+        ) > 0.1
+        @test Float64(
+            s3_negs["naive_unadjusted_70_plus"]["z_vs_ref_mle"]
+        ) < -3.0
     end
 end

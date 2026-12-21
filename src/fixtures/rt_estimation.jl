@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     RtEstimationFixtures
 
 Deterministic generator for the static `rt-estimation` canonical verification
@@ -52,7 +52,8 @@ function _build_scenarios()::Vector{_RtScenario}
     r1_path = Float64[t <= 35 ? 1.55 : 0.72 for t in 1:75]
     s1 = _RtScenario(
         "R1_step_change_delayed",
-        "Sharp step change in Rt observed by report date through a dispersed infection-to-report delay.",
+        "Sharp step change in Rt observed by report date through a " *
+            "dispersed infection-to-report delay.",
         "mandatory_baseline",
         75,
         r1_path,
@@ -70,7 +71,8 @@ function _build_scenarios()::Vector{_RtScenario}
     r2_path = Float64[0.95 + 0.3 / (1.0 + exp(-(t - 18.0) / 3.0)) for t in 1:56]
     s2 = _RtScenario(
         "R2_realtime_truncated",
-        "Ongoing growing epidemic observed by symptom-onset date at a real-time cutoff with incomplete reporting.",
+        "Ongoing growing epidemic observed by symptom-onset date at a " *
+            "real-time cutoff with incomplete reporting.",
         "realtime_right_truncated",
         56,
         r2_path,
@@ -88,7 +90,8 @@ function _build_scenarios()::Vector{_RtScenario}
     r3_path = Float64[1.05 + 0.35 * sin(2 * pi * (t - 1) / 60.0) for t in 1:75]
     s3 = _RtScenario(
         "R3_overdispersed_wave",
-        "Smooth epidemic wave with strong Negative Binomial overdispersion and an infection-to-report delay.",
+        "Smooth epidemic wave with strong Negative Binomial " *
+            "overdispersion and an infection-to-report delay.",
         "mandatory_overdispersed_counts",
         75,
         r3_path,
@@ -107,7 +110,8 @@ function _build_scenarios()::Vector{_RtScenario}
     dow = Float64[1.45, 1.3, 1.15, 1.1, 1.05, 0.5, 0.45]
     s4 = _RtScenario(
         "R4_dayofweek_reporting",
-        "Smooth Rt transition observed with a strong 7-day cyclical reporting pattern and an infection-to-report delay.",
+        "Smooth Rt transition observed with a strong 7-day cyclical " *
+            "reporting pattern and an infection-to-report delay.",
         "optional_dayofweek_reporting",
         70,
         r4_path,
@@ -136,7 +140,8 @@ function _simulate_scenario(rng::AbstractRNG, s::_RtScenario)
         cdf_rep = cumsum(w_rep)
         cdf_rep[end] = 1.0
         comp = Float64[
-            (s.T - t) < length(cdf_rep) ? cdf_rep[s.T - t + 1] : 1.0 for t in 1:s.T
+            (s.T - t) < length(cdf_rep) ? cdf_rep[s.T - t + 1] : 1.0
+                for t in 1:s.T
         ]
     end
     fwd = renewal_forward(
@@ -148,7 +153,15 @@ function _simulate_scenario(rng::AbstractRNG, s::_RtScenario)
         dow = s.dow_true,
     )
     y = Int[rand(rng, nb2(fwd.mu_t[t], s.phi_true)) for t in 1:s.T]
-    return (y = y, gi = gi, w = w, w_rep = w_rep, cdf_rep = cdf_rep, comp = comp, fwd = fwd)
+    return (
+        y = y,
+        gi = gi,
+        w = w,
+        w_rep = w_rep,
+        cdf_rep = cdf_rep,
+        comp = comp,
+        fwd = fwd,
+    )
 end
 
 _simulate_scenario(s::_RtScenario, seed::Integer) =
@@ -157,7 +170,14 @@ _simulate_scenario(s::_RtScenario, seed::Integer) =
 function _tier2_calibration_spec(id::String)::Dict{String, Any}
     if id == "R1_step_change_delayed"
         return Dict{String, Any}(
-            "methodology_note" => "Trajectory bands calibrated across 50 seeds in dev/calibration/rt_estimation.jl using RW1, AR1, RW2, Matern-3/2 GP, non-centred HMC, and centred two-step RL+Cori rather than single MLE +/- k*SE. RW2 passes pre/post/crossing/RMSE 50/50 but clips plateau coverage on 7/50 seeds because second-order curvature penalties blur sharp step discontinuities.",
+            "methodology_note" =>
+                "Trajectory bands calibrated across 50 seeds in " *
+                "dev/calibration/rt_estimation.jl using RW1, AR1, RW2, " *
+                "Matern-3/2 GP, non-centred HMC, and centred two-step " *
+                "RL+Cori rather than single MLE +/- k*SE. RW2 passes " *
+                "pre/post/crossing/RMSE 50/50 but clips plateau coverage " *
+                "on 7/50 seeds because second-order curvature penalties " *
+                "blur sharp step discontinuities.",
             "hard_criteria_generative" => Dict{String, Any}(
                 "track_name" => "generative_full_horizon",
                 "requires_stage2_and_blind_commit_declaration" => true,
@@ -171,7 +191,8 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                 "right_edge_mean_rt_band" => [0.48, 1.15],
                 "interior_days" => [10, 60],
                 "interior_rmse_max" => 0.21,
-                "plateau_coverage_days_excluding_step_pm5" => [[10, 30], [42, 60]],
+                "plateau_coverage_days_excluding_step_pm5" =>
+                    [[10, 30], [42, 60]],
                 "plateau_cov95_min" => 0.8,
                 "max_interval_width_ratio_vs_ref_hmc" => 3.0,
             ),
@@ -190,7 +211,11 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                 "pre_step_near_mean_rt_min" => 1.35,
                 "interior_days" => [10, 58],
                 "interior_rmse_max" => 0.25,
-                "note" => "Pre-step sharpness >= 1.35 separates true deconvolution (RL+Cori) from naive mean-date shifting (6% pass) while allowing right-edge masking up to ceil(mean delay).",
+                "note" =>
+                    "Pre-step sharpness >= 1.35 separates true " *
+                    "deconvolution (RL+Cori) from naive mean-date shifting " *
+                    "(6% pass) while allowing right-edge masking up to " *
+                    "ceil(mean delay).",
             ),
             "advisory_criteria" => Dict{String, Any}(
                 "pre_step_near_days" => [29, 34],
@@ -257,34 +282,53 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "pass_rate_50seed_two_step" => 0.0,
                     "seed_2026_crossing_time" => 44.76,
                     "seed_2026_rmse" => 0.246,
-                    "diagnosis" => "Fitting directly to report dates lags Rt by ~9 days.",
+                    "diagnosis" =>
+                        "Fitting directly to report dates lags Rt by ~9 " *
+                        "days.",
                 ),
                 "naive_mean_shift" => Dict(
                     "pass_rate_50seed_generative" => 0.0,
                     "pass_rate_50seed_two_step" => 0.06,
                     "seed_2026_pre_near" => 1.214,
-                    "diagnosis" => "Shifting cases backward by mean delay drops the final 9 days, fails generative full-horizon, fails two-step pre-step sharpness (1.214 < 1.35), and fails Tier 1.",
+                    "diagnosis" =>
+                        "Shifting cases backward by mean delay drops the " *
+                        "final 9 days, fails generative full-horizon, " *
+                        "fails two-step pre-step sharpness (1.214 < 1.35), " *
+                        "and fails Tier 1.",
                 ),
                 "naive_backward_subtraction" => Dict(
                     "pass_rate_50seed_generative" => 0.0,
                     "seed_2026_edge" => 0.333,
-                    "diagnosis" => "Backward delay subtraction without right-edge completeness correction creates an artificial Rt crash.",
+                    "diagnosis" =>
+                        "Backward delay subtraction without right-edge " *
+                        "completeness correction creates an artificial Rt " *
+                        "crash.",
                 ),
                 "lag0_gi_plus1d" => Dict(
                     "pass_rate_50seed_generative" => 0.06,
                     "seed_2026_pre" => 1.69,
-                    "diagnosis" => "Including lag-0 mass inside a lag-1 renewal kernel shifts mean GI by +1d and biases plateau Rt by ~exp(+r).",
+                    "diagnosis" =>
+                        "Including lag-0 mass inside a lag-1 renewal " *
+                        "kernel shifts mean GI by +1d and biases plateau " *
+                        "Rt by ~exp(+r).",
                 ),
                 "lag0_gi_minus1d" => Dict(
                     "pass_rate_50seed_generative" => 0.2,
                     "seed_2026_pre" => 1.414,
-                    "diagnosis" => "Shifting GI left by 1d biases plateau Rt downward by ~exp(-r) and fails Tier 1.",
+                    "diagnosis" =>
+                        "Shifting GI left by 1d biases plateau Rt downward " *
+                        "by ~exp(-r) and fails Tier 1.",
                 ),
             ),
         )
     elseif id == "R2_realtime_truncated"
         return Dict{String, Any}(
-            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Includes both lower and upper right-edge 95% width bounds plus NB dispersion bound to catch plug-in y_t / F(T - t) under both NB and fixed-variance/Poisson models.",
+            "methodology_note" =>
+                "Calibrated across 50 seeds in " *
+                "dev/calibration/rt_estimation.jl. Includes both lower and " *
+                "upper right-edge 95% width bounds plus NB dispersion " *
+                "bound to catch plug-in y_t / F(T - t) under both NB and " *
+                "fixed-variance/Poisson models.",
             "hard_criteria" => Dict{String, Any}(
                 "interior_days" => [30, 46],
                 "interior_mean_rt_band" => [1.14, 1.36],
@@ -351,30 +395,43 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "seed_2026_edge" => 0.167,
                     "seed_2026_edge_cov95" => 0.0,
                     "seed_2026_phi" => 8.7,
-                    "diagnosis" => "Omitting F_rep(T - t) hallucinates an epidemic crash at the right edge.",
+                    "diagnosis" =>
+                        "Omitting F_rep(T - t) hallucinates an epidemic " *
+                        "crash at the right edge.",
                 ),
                 "reversed_truncation_cdf" => Dict(
                     "pass_rate_50seed" => 0.0,
                     "seed_2026_edge" => 0.475,
                     "seed_2026_phi" => 0.8,
-                    "diagnosis" => "Applying F_rep(t) instead of F_rep(T - t) inverts right-truncation adjustment.",
+                    "diagnosis" =>
+                        "Applying F_rep(t) instead of F_rep(T - t) inverts " *
+                        "right-truncation adjustment.",
                 ),
                 "plugin_nowcast_y_over_F_nb" => Dict(
                     "pass_rate_50seed" => 0.04,
                     "seed_2026_edge" => 1.12,
                     "seed_2026_phi" => 6.0,
-                    "diagnosis" => "Dividing y_t by F_rep(T - t) and treating as complete NB data collapses dispersion (phi 31 -> 6) and fails Tier 1.",
+                    "diagnosis" =>
+                        "Dividing y_t by F_rep(T - t) and treating as " *
+                        "complete NB data collapses dispersion (phi 31 -> " *
+                        "6) and fails Tier 1.",
                 ),
                 "plugin_nowcast_y_over_F_poisson" => Dict(
                     "pass_rate_50seed" => 0.0,
                     "mean_50seed_edge_cov95" => 0.26,
-                    "diagnosis" => "Plug-in y_t / F_rep(T - t) under fixed-variance or Poisson likelihood collapses right-edge coverage to 26%.",
+                    "diagnosis" =>
+                        "Plug-in y_t / F_rep(T - t) under fixed-variance " *
+                        "or Poisson likelihood collapses right-edge " *
+                        "coverage to 26%.",
                 ),
             ),
         )
     elseif id == "R3_overdispersed_wave"
         return Dict{String, Any}(
-            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily log-Rt roughness is advisory so smoothers are not over-constrained.",
+            "methodology_note" =>
+                "Calibrated across 50 seeds in " *
+                "dev/calibration/rt_estimation.jl. Daily log-Rt roughness " *
+                "is advisory so smoothers are not over-constrained.",
             "hard_criteria" => Dict{String, Any}(
                 "interior_days" => [10, 65],
                 "interior_rmse_max" => 0.14,
@@ -429,23 +486,37 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "pass_rate_50seed" => 0.0,
                     "seed_2026_rmse" => 0.438,
                     "seed_2026_cov95" => 0.59,
-                    "diagnosis" => "Poisson likelihood understates uncertainty and overfits overdispersed counts.",
+                    "diagnosis" =>
+                        "Poisson likelihood understates uncertainty and " *
+                        "overfits overdispersed counts.",
                 ),
                 "unsmoothed_daily_rt" => Dict(
                     "pass_rate_50seed" => 0.0,
                     "seed_2026_rmse" => 0.201,
                     "seed_2026_width" => 6.837,
-                    "diagnosis" => "Unregularised daily Rt fails RMSE and the 3x interval width cap.",
+                    "diagnosis" =>
+                        "Unregularised daily Rt fails RMSE and the 3x " *
+                        "interval width cap.",
                 ),
                 "no_delay" => Dict(
                     "seed_2026_rmse" => 0.155,
-                    "diagnosis" => "Ignoring the 6-day delay shifts the epidemic wave out of phase.",
+                    "diagnosis" =>
+                        "Ignoring the 6-day delay shifts the epidemic wave " *
+                        "out of phase.",
                 ),
             ),
         )
     else
         return Dict{String, Any}(
-            "methodology_note" => "Calibrated across 50 seeds in dev/calibration/rt_estimation.jl. Daily unaggregated models must declare daily_parametric_dow; weekly_or_7day_aggregated is valid only when counts are aggregated or 7-day pre-smoothed before fitting (50-seed 7-day smooth breakdown at 0.17/0.80: 6/50 RMSE, 5/50 coverage due to rolling-window blur; relaxed to 0.20/0.75).",
+            "methodology_note" =>
+                "Calibrated across 50 seeds in " *
+                "dev/calibration/rt_estimation.jl. Daily unaggregated " *
+                "models must declare daily_parametric_dow; " *
+                "weekly_or_7day_aggregated is valid only when counts are " *
+                "aggregated or 7-day pre-smoothed before fitting (50-seed " *
+                "7-day smooth breakdown at 0.17/0.80: 6/50 RMSE, 5/50 " *
+                "coverage due to rolling-window blur; relaxed to " *
+                "0.20/0.75).",
             "hard_criteria_parametric_daily_dow" => Dict{String, Any}(
                 "track_name" => "daily_parametric_dow",
                 "requires_stage2_and_blind_commit_declaration" => true,
@@ -460,7 +531,10 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
             "hard_criteria_weekly_or_7day_smoothed" => Dict{String, Any}(
                 "track_name" => "weekly_or_7day_aggregated",
                 "requires_stage2_and_blind_commit_declaration" => true,
-                "eligibility_rule" => "Only valid when counts are aggregated weekly or pre-smoothed over a 7-day window prior to fitting; unaggregated daily fits must use daily_parametric_dow.",
+                "eligibility_rule" =>
+                    "Only valid when counts are aggregated weekly or " *
+                    "pre-smoothed over a 7-day window prior to fitting; " *
+                    "unaggregated daily fits must use daily_parametric_dow.",
                 "interior_days" => [10, 58],
                 "interior_rmse_max" => 0.2,
                 "interior_cov95_min" => 0.75,
@@ -508,7 +582,10 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "pass_rate_50seed_daily_track" => 0.0,
                     "seed_2026_phi" => 5.5,
                     "seed_2026_acf7" => 0.673,
-                    "note" => "Unaggregated daily NB absorbs DoW into dispersion (phi 25 -> 5.5) and leaves lag-7 residual ACF +0.67; ineligible for weekly_or_7day_aggregated.",
+                    "note" =>
+                        "Unaggregated daily NB absorbs DoW into dispersion " *
+                        "(phi 25 -> 5.5) and leaves lag-7 residual ACF " *
+                        "+0.67; ineligible for weekly_or_7day_aggregated.",
                 ),
                 "no_dow_poisson" => Dict(
                     "pass_rate_50seed_daily_track" => 0.0,
@@ -516,7 +593,9 @@ function _tier2_calibration_spec(id::String)::Dict{String, Any}
                     "seed_2026_rmse" => 0.714,
                     "seed_2026_cov95" => 0.24,
                     "seed_2026_acf7" => 0.652,
-                    "diagnosis" => "Omitting day-of-week under Poisson drives severe 7-day oscillations in estimated Rt.",
+                    "diagnosis" =>
+                        "Omitting day-of-week under Poisson drives severe " *
+                        "7-day oscillations in estimated Rt.",
                 ),
             ),
         )
@@ -525,7 +604,11 @@ end
 
 function _wis5(q_vals::AbstractVector{<:Real}, y_true::Real)::Float64
     q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
-    return Float64(quantile_score(q_levels, Float64.(q_vals), Float64(y_true); reduce = sum) / 2.5)
+    return Float64(
+        quantile_score(
+            q_levels, Float64.(q_vals), Float64(y_true); reduce = sum
+        ) / 2.5,
+    )
 end
 
 function _score_rt_ensemble(
@@ -542,10 +625,12 @@ function _score_rt_ensemble(
     nat_crps = mean(crps(vec(Xf[t, :]), yf[t]) for t in 1:D)
     log1p_crps = mean(crps(vec(Xl[t, :]), yl[t]) for t in 1:D)
     nat_wis = mean(
-        _wis5(Float64[quantile(vec(Xf[t, :]), q) for q in q_levels], yf[t]) for t in 1:D
+        _wis5(Float64[quantile(vec(Xf[t, :]), q) for q in q_levels], yf[t])
+            for t in 1:D
     )
     log1p_wis = mean(
-        _wis5(Float64[quantile(vec(Xl[t, :]), q) for q in q_levels], yl[t]) for t in 1:D
+        _wis5(Float64[quantile(vec(Xl[t, :]), q) for q in q_levels], yl[t])
+            for t in 1:D
     )
     return Dict{String, Any}(
         "log1p_crps" => round(log1p_crps; digits = 4),
@@ -585,7 +670,8 @@ function _rt_conjugate_baselines(
     n_draws = 200
     probs = Float64[(m - 0.5) / n_draws for m in 1:n_draws]
 
-    # 1. Exact conjugate Gamma-Poisson (Cori et al. 2013) via pressure + window_sums.
+    # 1. Exact conjugate Gamma-Poisson (Cori et al. 2013) via pressure +
+    # window_sums.
     X_gamma = Matrix{Float64}(undef, D, n_draws)
     for k in 1:D
         d_post = Gamma(a0 + cases_w[k], 1.0 / (b0 + press_w[k]))
@@ -595,7 +681,8 @@ function _rt_conjugate_baselines(
     end
 
     # 2. Overdispersed known-dispersion BetaPrime posterior (kappa = 0.5).
-    # Prior beta0 = 1 + kappa * b0 matches the Gamma(a0, 1/b0) prior mean a0 / b0.
+    # Prior beta0 = 1 + kappa * b0 matches the Gamma(a0, 1/b0) prior mean
+    # a0 / b0.
     kappa = 0.5
     b0_bp = 1.0 + kappa * b0
     X_bp = Matrix{Float64}(undef, D, n_draws)
@@ -608,9 +695,14 @@ function _rt_conjugate_baselines(
 
     # 3. Empirical quasi-Poisson interval (Nemcova et al. 2026) via window_sums.
     r_hat = cases_w ./ press_w
-    ratio_w = Float64.(window_sums(ifelse.(lam .> 0.0, y .^ 2 ./ lam, 0.0), starts, stops))
+    ratio_w = Float64.(
+        window_sums(ifelse.(lam .> 0.0, y .^ 2 ./ lam, 0.0), starts, stops),
+    )
     n_w = Float64.(stops .- starts .+ 1)
-    phi_w = max.(1.0, (ratio_w ./ max.(r_hat, 1.0e-6) .- cases_w) ./ max.(n_w .- 1.0, 1.0))
+    phi_w = max.(
+        1.0,
+        (ratio_w ./ max.(r_hat, 1.0e-6) .- cases_w) ./ max.(n_w .- 1.0, 1.0),
+    )
     se_w = r_hat .* sqrt.(phi_w ./ max.(cases_w, 1.0))
     X_qp = Matrix{Float64}(undef, D, n_draws)
     for k in 1:D
@@ -641,12 +733,16 @@ function _rt_conjugate_baselines(
             "baseline_reference" => "conjugate_gamma_poisson",
             "eval_days" => Int[first(eval_days), last(eval_days)],
             "reference_rel_log1p_crps" => round(
-                s_ref["log1p_crps"] / max(s_gamma["log1p_crps"], 1.0e-9); digits = 4
+                s_ref["log1p_crps"] / max(s_gamma["log1p_crps"], 1.0e-9);
+                digits = 4,
             ),
             "reference_rel_log1p_wis" => round(
-                s_ref["log1p_wis"] / max(s_gamma["log1p_wis"], 1.0e-9); digits = 4
+                s_ref["log1p_wis"] / max(s_gamma["log1p_wis"], 1.0e-9);
+                digits = 4,
             ),
-            "rule" => "bar(S)_user / bar(S)_baseline < 1.0 on matched interior days (Pohle et al. 2026, arXiv:2612.07524)",
+            "rule" =>
+                "bar(S)_user / bar(S)_baseline < 1.0 on matched interior " *
+                "days (Pohle et al. 2026, arXiv:2612.07524)",
         ),
         "conjugate_gamma_poisson" => s_gamma,
         "overdispersed_betaprime" => s_bp,
@@ -654,7 +750,7 @@ function _rt_conjugate_baselines(
     )
 end
 
-"""
+@doc raw"""
     generate(fixtures_dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `rt-estimation` fixtures (`R1`–`R4`) using
@@ -720,22 +816,30 @@ function generate(
             "csv" => csv_rel,
             "T" => T,
             "rt_index" => "infection_day",
-            "csv_day_meaning" => s.rep_dist === nothing ? "report_day" : "symptom_onset_day",
+            "csv_day_meaning" =>
+                s.rep_dist === nothing ? "report_day" : "symptom_onset_day",
             "shared_time_axis" => true,
             "right_truncated" => s.rep_dist !== nothing,
             "has_dayofweek_pattern" => s.dow_true !== nothing,
             "gi_pmf_lag1" => round.(sim.gi; digits = 8),
             "gi_mean" => round(sum((1:length(sim.gi)) .* sim.gi); digits = 4),
             "obs_delay_pmf_lag0" => round.(sim.w; digits = 8),
-            "obs_delay_mean" => round(sum((0:(length(sim.w) - 1)) .* sim.w); digits = 4),
-            "required_pre_day1_history_length" => max(length(sim.gi), length(sim.w) - 1),
+            "obs_delay_mean" => round(
+                sum((0:(length(sim.w) - 1)) .* sim.w);
+                digits = 4,
+            ),
+            "required_pre_day1_history_length" => max(
+                length(sim.gi),
+                length(sim.w) - 1,
+            ),
         )
         if sim.w_rep !== nothing && sim.cdf_rep !== nothing
             entry["truncation_pmf_lag0"] = round.(sim.w_rep; digits = 8)
             entry["truncation_cdf_lag0"] = round.(sim.cdf_rep; digits = 8)
             entry["truncation_max_lag"] = s.rep_max_lag
             entry["truncation_cdf_renormalised_at_D"] = true
-            entry["completeness_formula"] = "F_rep(T - t) with F_rep(0) at day T and 1.0 for T - t >= D"
+            entry["completeness_formula"] =
+                "F_rep(T - t) with F_rep(0) at day T and 1.0 for T - t >= D"
         end
         push!(manifest_fixtures, entry)
 
@@ -749,7 +853,8 @@ function generate(
         dow_test = s.dow_true === nothing ? nothing :
             Float64[1.2, 1.1, 1.05, 1.0, 0.95, 0.85, 0.85]
 
-        # Explicit shared pre-day-1 seed_history (decouples Tier 1 from seeding conventions)
+        # Explicit shared pre-day-1 seed_history (decouples Tier 1 from
+        # seeding conventions)
         fa = renewal_forward(
             ra,
             exp(log_i0_test),
@@ -796,7 +901,10 @@ function generate(
         ll_a = _traj_ll(theta_a)
         ll_b = _traj_ll(theta_b)
         ll_c = _traj_ll(theta_c)
-        _sample_grad(g) = vcat(Float64[g[d] for d in sample_days], Float64[g[T + 1]])
+        _sample_grad(g) = vcat(
+            Float64[g[d] for d in sample_days],
+            Float64[g[T + 1]],
+        )
         grad_a = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_a))
         grad_b = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_b))
         grad_c = _sample_grad(ForwardDiff.gradient(_traj_ll, theta_c))
@@ -804,7 +912,9 @@ function generate(
         t1_obj = Dict{String, Any}(
             "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
             "id" => s.id,
-            "note" => "Off-truth test trajectories only; safe to run before blind Tier 2 fitting.",
+            "note" =>
+                "Off-truth test trajectories only; safe to run before " *
+                "blind Tier 2 fitting.",
             "deterministic_mean_recursion" => true,
             "nb_parameterisation" => "NB2: Var(Y) = mu + mu^2 / phi",
             "loglik_includes_normalising_constants" => true,
@@ -816,8 +926,14 @@ function generate(
                 "a" => Dict{String, Any}(
                     "R" => round.(ra; digits = 6),
                     "phi" => phi_a,
-                    "I_t_sample" => round.(Float64[fa.I_t[d] for d in sample_days]; digits = 6),
-                    "mu_t_sample" => round.(Float64[fa.mu_t[d] for d in sample_days]; digits = 6),
+                    "I_t_sample" => round.(
+                        Float64[fa.I_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
+                    "mu_t_sample" => round.(
+                        Float64[fa.mu_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
                     "loglik" => round(ll_a; digits = 6),
                     "grad_param_names" => grad_param_names,
                     "grad_loglik" => round.(grad_a; digits = 6),
@@ -825,8 +941,14 @@ function generate(
                 "b" => Dict{String, Any}(
                     "R" => round.(rb; digits = 6),
                     "phi" => phi_a,
-                    "I_t_sample" => round.(Float64[fb.I_t[d] for d in sample_days]; digits = 6),
-                    "mu_t_sample" => round.(Float64[fb.mu_t[d] for d in sample_days]; digits = 6),
+                    "I_t_sample" => round.(
+                        Float64[fb.I_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
+                    "mu_t_sample" => round.(
+                        Float64[fb.mu_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
                     "loglik" => round(ll_b; digits = 6),
                     "grad_param_names" => grad_param_names,
                     "grad_loglik" => round.(grad_b; digits = 6),
@@ -834,8 +956,14 @@ function generate(
                 "c" => Dict{String, Any}(
                     "R" => round.(rc; digits = 6),
                     "phi" => phi_b,
-                    "I_t_sample" => round.(Float64[fc.I_t[d] for d in sample_days]; digits = 6),
-                    "mu_t_sample" => round.(Float64[fc.mu_t[d] for d in sample_days]; digits = 6),
+                    "I_t_sample" => round.(
+                        Float64[fc.I_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
+                    "mu_t_sample" => round.(
+                        Float64[fc.mu_t[d] for d in sample_days];
+                        digits = 6,
+                    ),
                     "loglik" => round(ll_c; digits = 6),
                     "grad_param_names" => grad_param_names,
                     "grad_loglik" => round.(grad_c; digits = 6),
@@ -877,11 +1005,21 @@ function generate(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "conventions" => Dict{String, Any}(
             "rt_index" => "infection_day",
-            "shared_time_axis" => "Infection day t and observation day t share the integer axis 1..T.",
-            "gi_pmf_lag1" => "Pre-discretised lag-1-first PMF on lags 1..L with g_0 = 0 and sum = 1.",
-            "obs_delay_pmf_lag0" => "Pre-discretised lag-0-first PMF on lags 0..L_w-1 with sum = 1.",
-            "tier1_model" => "Deterministic mean recursion from explicit seed_history_oldest_first.",
-            "two_step_window_convention" => "Re-index trailing-window estimates to the window midpoint before Tier 2 scoring.",
+            "shared_time_axis" =>
+                "Infection day t and observation day t share the integer " *
+                "axis 1..T.",
+            "gi_pmf_lag1" =>
+                "Pre-discretised lag-1-first PMF on lags 1..L with g_0 = 0 " *
+                "and sum = 1.",
+            "obs_delay_pmf_lag0" =>
+                "Pre-discretised lag-0-first PMF on lags 0..L_w-1 with sum " *
+                "= 1.",
+            "tier1_model" =>
+                "Deterministic mean recursion from explicit " *
+                "seed_history_oldest_first.",
+            "two_step_window_convention" =>
+                "Re-index trailing-window estimates to the window midpoint " *
+                "before Tier 2 scoring.",
         ),
         "fixtures" => manifest_fixtures,
     )

@@ -1,8 +1,9 @@
-# Deterministic generator and verifier for `skills/delay-distribution/assets/fixtures/`.
+# Deterministic generator and verifier for
+# `skills/delay-distribution/assets/fixtures/`.
 # Uses registered CensoredDistributions.jl v0.2.22 with pre-aggregated
 # unique-interval likelihood evaluation for fast CI verification.
 
-"""
+@doc raw"""
     DelayDistributionFixtures
 
 Internal generator and verification helpers for the `delay-distribution` skill
@@ -83,25 +84,31 @@ end
 # Distribution family helpers
 # ---------------------------------------------------------------------------
 
-_make_dist(::Type{LogNormal}, θ::AbstractVector{<:Real}) = LogNormal(θ[1], exp(θ[2]))
+_make_dist(::Type{LogNormal}, θ::AbstractVector{<:Real}) =
+    LogNormal(θ[1], exp(θ[2]))
 _to_unconstrained(d::LogNormal) = Float64[d.μ, log(d.σ)]
 _family_name(::Type{<:LogNormal}) = "LogNormal"
-_param_pairs(d::LogNormal) = ("meanlog" => Float64(d.μ), "sdlog" => Float64(d.σ))
+_param_pairs(d::LogNormal) =
+    ("meanlog" => Float64(d.μ), "sdlog" => Float64(d.σ))
 _param_dict(d::LogNormal) = Dict{String, Float64}(_param_pairs(d))
 
-_make_dist(::Type{Gamma}, θ::AbstractVector{<:Real}) = Gamma(exp(θ[1]), exp(θ[2]))
+_make_dist(::Type{Gamma}, θ::AbstractVector{<:Real}) =
+    Gamma(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Gamma) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Gamma}) = "Gamma"
-_param_pairs(d::Gamma) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
+_param_pairs(d::Gamma) =
+    ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
 _param_dict(d::Gamma) = Dict{String, Float64}(
     _param_pairs(d)...,
     "rate" => 1.0 / Float64(scale(d)),
 )
 
-_make_dist(::Type{Weibull}, θ::AbstractVector{<:Real}) = Weibull(exp(θ[1]), exp(θ[2]))
+_make_dist(::Type{Weibull}, θ::AbstractVector{<:Real}) =
+    Weibull(exp(θ[1]), exp(θ[2]))
 _to_unconstrained(d::Weibull) = Float64[log(shape(d)), log(scale(d))]
 _family_name(::Type{<:Weibull}) = "Weibull"
-_param_pairs(d::Weibull) = ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
+_param_pairs(d::Weibull) =
+    ("shape" => Float64(shape(d)), "scale" => Float64(scale(d)))
 _param_dict(d::Weibull) = Dict{String, Float64}(_param_pairs(d))
 
 _make_dist(::Type{Normal}, θ::AbstractVector{<:Real}) = Normal(θ[1], exp(θ[2]))
@@ -169,14 +176,18 @@ function _fit_reference_mle(
 end
 
 # ---------------------------------------------------------------------------
-# Pre-aggregated exact double-interval-censored likelihood (orders of magnitude faster in CI)
+# Pre-aggregated exact double-interval-censored likelihood (orders of
+# magnitude faster in CI)
 # ---------------------------------------------------------------------------
 
 function _aggregate_rows(
         rows::AbstractVector{DelayRow};
         signed_support::Bool = false,
     )::Vector{AggCell}
-    counts = Dict{Tuple{Float64, Float64, Float64, Float64, Float64, Int}, Int}()
+    counts = Dict{
+        Tuple{Float64, Float64, Float64, Float64, Float64, Int},
+        Int,
+    }()
     for row in rows
         wp = round(row.p_u - row.p_l; digits = 8)
         if row.is_rc == 1
@@ -187,7 +198,8 @@ function _aggregate_rows(
                 round(max(0.0, row.s_l - row.p_l); digits = 8)
             raw_hi = signed_support ? round(row.s_u - row.p_l; digits = 8) :
                 round(max(0.0, row.s_u - row.p_l); digits = 8)
-            d_val = isnan(row.cutoff) ? NaN : round(row.cutoff - row.p_l; digits = 8)
+            d_val = isnan(row.cutoff) ? NaN :
+                round(row.cutoff - row.p_l; digits = 8)
             hi_edge = if isnan(row.cutoff)
                 NaN
             else
@@ -236,7 +248,8 @@ function _cells_loglik(
         dist
     else
         get!(pc_cache, wp) do
-            pe = abs(r_tilt) < 1.0e-12 ? Uniform(0.0, wp) : ExponentiallyTilted(0.0, wp, r_tilt)
+            pe = abs(r_tilt) < 1.0e-12 ? Uniform(0.0, wp) :
+                ExponentiallyTilted(0.0, wp, r_tilt)
             primary_censored(dist, pe; method = method)
         end
     end
@@ -294,8 +307,9 @@ function _dataset_loglik(
     )
 end
 
-# Negative-control likelihood: erroneously applies an exp(-r * k) backward weight
-# on top of a right-truncated primary-censored discrete PMF (double-adjusting).
+# Negative-control likelihood: erroneously applies an exp(-r * k) backward
+# weight on top of a right-truncated primary-censored discrete PMF
+# (double-adjusting).
 function _negctrl_double_adjusted_nll(
         ::Type{D},
         θ::AbstractVector{<:Real},
@@ -305,7 +319,11 @@ function _negctrl_double_adjusted_nll(
     pc = primary_censored(_make_dist(D, θ), Uniform(0.0, 1.0))
     groups = Dict{Tuple{Float64, Float64}, Dict{Tuple{Float64, Float64}, Int}}()
     for row in rows
-        g = get!(groups, (row.p_l, row.cutoff), Dict{Tuple{Float64, Float64}, Int}())
+        g = get!(
+            groups,
+            (row.p_l, row.cutoff),
+            Dict{Tuple{Float64, Float64}, Int}(),
+        )
         key = (row.s_l, row.s_u)
         g[key] = get(g, key, 0) + 1
     end
@@ -316,7 +334,13 @@ function _negctrl_double_adjusted_nll(
         k_max >= 0 || return Inf
         weights = Float64[
             exp(-r * (k + 0.5)) *
-                max(0.0, Float64(cdf(pc, min(Float64(k + 1), d_val)) - cdf(pc, Float64(k))))
+                max(
+                0.0,
+                Float64(
+                    cdf(pc, min(Float64(k + 1), d_val)) -
+                        cdf(pc, Float64(k))
+                ),
+            )
                 for k in 0:k_max
         ]
         tot = sum(weights)
@@ -336,7 +360,10 @@ function _negctrl_double_adjusted_nll(
     return nll
 end
 
-function _write_delay_csv(path::AbstractString, rows::AbstractVector{DelayRow})::String
+function _write_delay_csv(
+        path::AbstractString,
+        rows::AbstractVector{DelayRow},
+    )::String
     formatted = [
         (
             i,
@@ -350,7 +377,15 @@ function _write_delay_csv(path::AbstractString, rows::AbstractVector{DelayRow}):
     ]
     return write_csv(
         path,
-        ["id", "p_lower", "p_upper", "s_lower", "s_upper", "is_right_censored", "obs_cutoff"],
+        [
+            "id",
+            "p_lower",
+            "p_upper",
+            "s_lower",
+            "s_upper",
+            "is_right_censored",
+            "obs_cutoff",
+        ],
         formatted,
     )
 end
@@ -363,7 +398,11 @@ function _sim_c1(seed::Int)
     rng = MersenneTwister(seed)
     d = LogNormal(-0.1, 0.8)
     n = 800
-    d_obs = double_interval_censored(d; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+    d_obs = double_interval_censored(
+        d;
+        primary_event = Uniform(0.0, 1.0),
+        interval = 1.0,
+    )
     s_vals = Float64.(rand(rng, d_obs, n))
     rows = DelayRow[
         (p_l = 0.0, p_u = 1.0, s_l = s, s_u = s + 1.0, is_rc = 0, cutoff = NaN)
@@ -386,7 +425,14 @@ function _sim_c2(seed::Int)
         s_phase = round(rand(rng) * ws; digits = 3)
         t2 = pl + rand(rng, primary_censored(d, Uniform(0.0, wp)))
         sl = s_phase + floor((t2 - s_phase) / ws) * ws
-        rows[i] = (p_l = pl, p_u = pl + wp, s_l = sl, s_u = sl + ws, is_rc = 0, cutoff = NaN)
+        rows[i] = (
+            p_l = pl,
+            p_u = pl + wp,
+            s_l = sl,
+            s_u = sl + ws,
+            is_rc = 0,
+            cutoff = NaN,
+        )
     end
     return d, rows
 end
@@ -402,10 +448,24 @@ function _sim_c3(seed::Int)
         pl = float(rand(rng, 0:11))
         t2 = pl + rand(rng, pc)
         if t2 > t_cut
-            rows[i] = (p_l = pl, p_u = pl + 1.0, s_l = NaN, s_u = NaN, is_rc = 1, cutoff = t_cut)
+            rows[i] = (
+                p_l = pl,
+                p_u = pl + 1.0,
+                s_l = NaN,
+                s_u = NaN,
+                is_rc = 1,
+                cutoff = t_cut,
+            )
         else
             sl = floor(t2)
-            rows[i] = (p_l = pl, p_u = pl + 1.0, s_l = sl, s_u = sl + 1.0, is_rc = 0, cutoff = t_cut)
+            rows[i] = (
+                p_l = pl,
+                p_u = pl + 1.0,
+                s_l = sl,
+                s_u = sl + 1.0,
+                is_rc = 0,
+                cutoff = t_cut,
+            )
         end
     end
     return d, rows
@@ -429,7 +489,14 @@ function _sim_c4(seed::Int)
             sl = floor(t2 / w_s) * w_s
             push!(
                 rows,
-                (p_l = pl, p_u = pl + 1.0, s_l = sl, s_u = sl + w_s, is_rc = 0, cutoff = t_cut),
+                (
+                    p_l = pl,
+                    p_u = pl + 1.0,
+                    s_l = sl,
+                    s_u = sl + w_s,
+                    is_rc = 0,
+                    cutoff = t_cut,
+                ),
             )
         end
     end
@@ -455,7 +522,11 @@ function _sim_f5(seed::Int)
     rng = MersenneTwister(seed)
     d = Normal(2.5, 2.8)
     n = 800
-    d_obs = double_interval_censored(d; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+    d_obs = double_interval_censored(
+        d;
+        primary_event = Uniform(0.0, 1.0),
+        interval = 1.0,
+    )
     s_vals = Float64.(rand(rng, d_obs, n))
     rows = DelayRow[
         (p_l = 0.0, p_u = 1.0, s_l = s, s_u = s + 1.0, is_rc = 0, cutoff = NaN)
@@ -506,16 +577,30 @@ function _build_tier1(
         convention_note::String,
         canonical_at_a::AbstractDict,
     )::Dict{String, Any}
-    ll_a = Float64(_cells_loglik(d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated))
-    ll_b = Float64(_cells_loglik(d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated))
-    ll_c = Float64(_cells_loglik(d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated))
+    ll_a = Float64(
+        _cells_loglik(d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated),
+    )
+    ll_b = Float64(
+        _cells_loglik(d_b, cells; r_tilt = r_tilt, is_truncated = is_truncated),
+    )
+    ll_c = Float64(
+        _cells_loglik(d_c, cells; r_tilt = r_tilt, is_truncated = is_truncated),
+    )
     return Dict{String, Any}(
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "fixture_id" => id,
         "tier" => 1,
         "contains_truth" => false,
         "likelihood_convention" => convention_note,
-        "binding_check" => "delta_ll_a_minus_b and delta_ll_a_minus_c within rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= 1e-4 when normalising constants are retained; canonical PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for coarse numerical quadrature). Optional grad_loglik vectors at theta_a/theta_b/theta_c (ordered by grad_param_names) match within rtol <= 1e-4 when gradients are exposed. Latent-variable MCMC and discretised approximations declare themselves and skip Tier 1.",
+        "binding_check" => "delta_ll_a_minus_b and delta_ll_a_minus_c within " *
+            "rtol <= 1e-4 (or atol <= 1e-3); absolute loglik within atol <= " *
+            "1e-4 when normalising constants are retained; canonical " *
+            "PMF/CDF/survival at theta_a within atol <= 1e-6 (1e-4 for " *
+            "coarse numerical quadrature). Optional grad_loglik vectors at " *
+            "theta_a/theta_b/theta_c (ordered by grad_param_names) match " *
+            "within rtol <= 1e-4 when gradients are exposed. " *
+            "Latent-variable MCMC and discretised approximations declare " *
+            "themselves and skip Tier 1.",
         "eval_points" => Dict{String, Any}(
             "theta_a" => _tier1_eval_point(
                 d_a, cells; r_tilt = r_tilt, is_truncated = is_truncated
@@ -580,7 +665,8 @@ function _assert_seed_within_bands(
     for k in ("mean", "sd", "q50", "q95")
         rel = abs(mle_ref[k] - tr[k]) / abs(tr[k])
         rel <= 0.65 * bands[k] || error(
-            "Seed for $id has reference MLE too close to band edge on $k: rel=$(round(rel, digits = 4)) vs band=$(bands[k])",
+            "Seed for $id has reference MLE too close to band edge on $k: " *
+                "rel=$(round(rel, digits = 4)) vs band=$(bands[k])",
         )
         z = abs(mle_ref[k] - tr[k]) / mle_ref["se"][k]
         max_z = max(max_z, z)
@@ -599,8 +685,11 @@ function _neg_ctrl_entry(
         "sd" => Float64(std(d_bug)),
         "q50" => Float64(quantile(d_bug, 0.5)),
         "q95" => Float64(quantile(d_bug, 0.95)),
-        "z_mean_vs_ref_mle" => (Float64(mean(d_bug)) - ref_mle["mean"]) / ref_mle["se"]["mean"],
-        "z_sd_vs_ref_mle" => (Float64(std(d_bug)) - ref_mle["sd"]) / ref_mle["se"]["sd"],
+        "z_mean_vs_ref_mle" =>
+            (Float64(mean(d_bug)) - ref_mle["mean"]) /
+            ref_mle["se"]["mean"],
+        "z_sd_vs_ref_mle" =>
+            (Float64(std(d_bug)) - ref_mle["sd"]) / ref_mle["se"]["sd"],
     )
 end
 
@@ -620,7 +709,7 @@ const _PRIMARY_CHECK_SPEC = Dict{String, Any}(
 # Main generator and determinism verifier
 # ---------------------------------------------------------------------------
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `delay-distribution` fixtures (`C1`–`C4`,
@@ -681,15 +770,22 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "tier2_reference" => "reference/tier2/$id.json",
             ),
         )
-        d_a, d_b, d_c = LogNormal(0.3, 0.65), LogNormal(-0.4, 0.95), LogNormal(0.7, 0.5)
-        da_obs = double_interval_censored(d_a; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+        d_a, d_b, d_c =
+            LogNormal(0.3, 0.65), LogNormal(-0.4, 0.95), LogNormal(0.7, 0.5)
+        da_obs = double_interval_censored(
+            d_a;
+            primary_event = Uniform(0.0, 1.0),
+            interval = 1.0,
+        )
         t1 = _build_tier1(
             id,
             cells,
             d_a,
             d_b,
             d_c;
-            convention_note = "Exact continuous-time double interval censoring P(S_L - P_L <= U + X < S_U - P_L) with U ~ Uniform(0, P_U - P_L).",
+            convention_note = "Exact continuous-time double interval " *
+                "censoring P(S_L - P_L <= U + X < S_U - P_L) with U ~ " *
+                "Uniform(0, P_U - P_L).",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => collect(0.0:1.0:8.0),
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:8.0],
@@ -698,14 +794,23 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; start_mean = 1.3, start_sd = 1.2)
-        bands = Dict{String, Float64}("mean" => 0.12, "sd" => 0.2, "q50" => 0.12, "q95" => 0.18)
+        bands = Dict{String, Float64}(
+            "mean" => 0.12,
+            "sd" => 0.2,
+            "q50" => 0.12,
+            "q95" => 0.18,
+        )
         max_z = _assert_seed_within_bands(id, fams["LogNormal"], d_true, bands)
 
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             LogNormal,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; single_censored = true),
+                θ -> -_cells_loglik(
+                    _make_dist(LogNormal, θ),
+                    cells;
+                    single_censored = true,
+                ),
                 θ0,
             )[1],
         )
@@ -729,10 +834,26 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "primary_check" => _PRIMARY_CHECK_SPEC,
                 "secondary_truth_bands_rel" => bands,
                 "negative_controls" => [
-                    _neg_ctrl_entry("single_censored_ignores_primary", d_sc, fams["LogNormal"]),
-                    _neg_ctrl_entry("midpoint_plus_0.5_continuous", d_m05, fams["LogNormal"]),
-                    _neg_ctrl_entry("naive_clamp_zero_to_0.5", d_cl, fams["LogNormal"]),
-                    _neg_ctrl_entry("naive_drop_zeros", d_dr, fams["LogNormal"]),
+                    _neg_ctrl_entry(
+                        "single_censored_ignores_primary",
+                        d_sc,
+                        fams["LogNormal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "midpoint_plus_0.5_continuous",
+                        d_m05,
+                        fams["LogNormal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "naive_clamp_zero_to_0.5",
+                        d_cl,
+                        fams["LogNormal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "naive_drop_zeros",
+                        d_dr,
+                        fams["LogNormal"],
+                    ),
                 ],
             ),
         )
@@ -763,7 +884,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "tier2_reference" => "reference/tier2/$id.json",
             ),
         )
-        d_a, d_b, d_c = LogNormal(1.1, 0.65), LogNormal(1.7, 0.4), LogNormal(1.2, 0.85)
+        d_a, d_b, d_c =
+            LogNormal(1.1, 0.65), LogNormal(1.7, 0.4), LogNormal(1.2, 0.85)
         canon_recs = [
             Dict{String, Float64}(
                 "p_lower" => 0.0,
@@ -773,7 +895,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "prob" => exp(
                     _dataset_loglik(
                         d_a,
-                        DelayRow[(p_l = 0.0, p_u = 7.0, s_l = 3.0, s_u = 4.0, is_rc = 0, cutoff = NaN)],
+                        DelayRow[
+                            (
+                                p_l = 0.0,
+                                p_u = 7.0,
+                                s_l = 3.0,
+                                s_u = 4.0,
+                                is_rc = 0,
+                                cutoff = NaN,
+                            ),
+                        ],
                     ),
                 ),
             ),
@@ -785,7 +916,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "prob" => exp(
                     _dataset_loglik(
                         d_a,
-                        DelayRow[(p_l = 0.0, p_u = 1.0, s_l = 0.0, s_u = 7.0, is_rc = 0, cutoff = NaN)],
+                        DelayRow[
+                            (
+                                p_l = 0.0,
+                                p_u = 1.0,
+                                s_l = 0.0,
+                                s_u = 7.0,
+                                is_rc = 0,
+                                cutoff = NaN,
+                            ),
+                        ],
                     ),
                 ),
             ),
@@ -797,7 +937,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "prob" => exp(
                     _dataset_loglik(
                         d_a,
-                        DelayRow[(p_l = 1.0, p_u = 5.0, s_l = 1.5, s_u = 4.5, is_rc = 0, cutoff = NaN)],
+                        DelayRow[
+                            (
+                                p_l = 1.0,
+                                p_u = 5.0,
+                                s_l = 1.5,
+                                s_u = 4.5,
+                                is_rc = 0,
+                                cutoff = NaN,
+                            ),
+                        ],
                     ),
                 ),
             ),
@@ -808,24 +957,39 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Exact continuous-time double interval censoring F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) with U ~ Uniform(0, P_U - P_L); handles overlapping windows S_L < P_U automatically.",
+            convention_note = "Exact continuous-time double interval " *
+                "censoring F_S(max(0, S_U - P_L)) - F_S(max(0, S_L - P_L)) " *
+                "with U ~ Uniform(0, P_U - P_L); handles overlapping " *
+                "windows S_L < P_U automatically.",
             canonical_at_a = Dict{String, Any}("records" => canon_recs),
         )
         save_json(joinpath(t1_dir, "$id.json"), t1)
 
         fams = _fit_positive_families(cells; start_mean = 4.6, start_sd = 2.5)
-        bands = Dict{String, Float64}("mean" => 0.09, "sd" => 0.16, "q50" => 0.1, "q95" => 0.14)
+        bands = Dict{String, Float64}(
+            "mean" => 0.09,
+            "sd" => 0.16,
+            "q50" => 0.1,
+            "q95" => 0.14,
+        )
         max_z = _assert_seed_within_bands(id, fams["LogNormal"], d_true, bands)
 
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             LogNormal,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; single_censored = true),
+                θ -> -_cells_loglik(
+                    _make_dist(LogNormal, θ),
+                    cells;
+                    single_censored = true,
+                ),
                 θ0,
             )[1],
         )
-        x_mid = Float64[max(0.25, 0.5 * (r.s_l + r.s_u) - 0.5 * (r.p_l + r.p_u)) for r in rows]
+        x_mid = Float64[
+            max(0.25, 0.5 * (r.s_l + r.s_u) - 0.5 * (r.p_l + r.p_u))
+                for r in rows
+        ]
         d_mid = fit_mle(LogNormal, x_mid)
         save_json(
             joinpath(t2_dir, "$id.json"),
@@ -843,8 +1007,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "primary_check" => _PRIMARY_CHECK_SPEC,
                 "secondary_truth_bands_rel" => bands,
                 "negative_controls" => [
-                    _neg_ctrl_entry("single_censored_ignores_primary", d_sc, fams["LogNormal"]),
-                    _neg_ctrl_entry("midpoint_clamped_at_0.25", d_mid, fams["LogNormal"]),
+                    _neg_ctrl_entry(
+                        "single_censored_ignores_primary",
+                        d_sc,
+                        fams["LogNormal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "midpoint_clamped_at_0.25",
+                        d_mid,
+                        fams["LogNormal"],
+                    ),
                 ],
             ),
         )
@@ -885,7 +1057,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Primary-ascertained cohort: observed records contribute F_S(S_U - P_L) - F_S(S_L - P_L) (no truncation division); right-censored records contribute survival probability ccdf(primary_censored(dist, Uniform(0, w_P)), obs_cutoff - P_L).",
+            convention_note = "Primary-ascertained cohort: observed records " *
+                "contribute F_S(S_U - P_L) - F_S(S_L - P_L) (no truncation " *
+                "division); right-censored records contribute survival " *
+                "probability ccdf(primary_censored(dist, Uniform(0, w_P)), " *
+                "obs_cutoff - P_L).",
             canonical_at_a = Dict{String, Any}(
                 "follow_up_T_minus_PL" => fups,
                 "survival_ccdf" => Float64[ccdf(pc_a, f) for f in fups],
@@ -901,21 +1077,34 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             start_mean = 6.0,
             start_sd = 3.8,
         )
-        bands = Dict{String, Float64}("mean" => 0.09, "sd" => 0.16, "q50" => 0.1, "q95" => 0.13)
+        bands = Dict{String, Float64}(
+            "mean" => 0.09,
+            "sd" => 0.16,
+            "q50" => 0.1,
+            "q95" => 0.13,
+        )
         max_z = _assert_seed_within_bands(id, fams["Gamma"], d_true, bands)
 
         θ0 = _to_unconstrained(d_true)
         d_drop = _make_dist(
             Gamma,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; drop_censored = true),
+                θ -> -_cells_loglik(
+                    _make_dist(Gamma, θ),
+                    cells;
+                    drop_censored = true,
+                ),
                 θ0,
             )[1],
         )
         d_sc = _make_dist(
             Gamma,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; single_censored = true),
+                θ -> -_cells_loglik(
+                    _make_dist(Gamma, θ),
+                    cells;
+                    single_censored = true,
+                ),
                 θ0,
             )[1],
         )
@@ -935,15 +1124,26 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "alternative_valid_formulations" => Dict{String, Any}(
                     "drop_censored_then_right_truncate" => Dict{String, Any}(
                         "status" => "valid_but_inefficient",
-                        "note" => "Conditioning observed records on t_2 <= T recovers the right distribution without bias, but discards censored follow-up and inflates SE by ~3-4x.",
+                        "note" => "Conditioning observed records on t_2 <= T " *
+                            "recovers the right distribution without bias, " *
+                            "but discards censored follow-up and inflates " *
+                            "SE by ~3-4x.",
                         "reference_mle_by_family" => fams_drop_trunc,
                     ),
                 ),
                 "primary_check" => _PRIMARY_CHECK_SPEC,
                 "secondary_truth_bands_rel" => bands,
                 "negative_controls" => [
-                    _neg_ctrl_entry("drop_right_censored_no_truncation", d_drop, fams["Gamma"]),
-                    _neg_ctrl_entry("single_censored_with_rc", d_sc, fams["Gamma"]),
+                    _neg_ctrl_entry(
+                        "drop_right_censored_no_truncation",
+                        d_drop,
+                        fams["Gamma"],
+                    ),
+                    _neg_ctrl_entry(
+                        "single_censored_with_rc",
+                        d_sc,
+                        fams["Gamma"],
+                    ),
                 ],
             ),
         )
@@ -972,13 +1172,15 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "primary_window" => "regular_1.0",
                 "secondary_window" => "calendar_3.0",
                 "s_upper_convention" => "raw_unclipped_must_clip_to_obs_cutoff",
-                "primary_event_distribution" => "exponentially_tilted_r_0.22_or_uniform_approx",
+                "primary_event_distribution" =>
+                    "exponentially_tilted_r_0.22_or_uniform_approx",
                 "tested_path" => "forward_conditioning_with_right_truncation",
                 "tier1_reference" => "reference/tier1/$id.json",
                 "tier2_reference" => "reference/tier2/$id.json",
             ),
         )
-        d_a, d_b, d_c = LogNormal(1.0, 0.65), LogNormal(1.6, 0.4), LogNormal(1.1, 0.8)
+        d_a, d_b, d_c =
+            LogNormal(1.0, 0.65), LogNormal(1.6, 0.4), LogNormal(1.1, 0.8)
         da_p = double_interval_censored(
             d_a;
             primary_event = Uniform(0.0, 1.0),
@@ -993,18 +1195,42 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_c;
             r_tilt = 0.0,
             is_truncated = true,
-            convention_note = "Forward double interval censoring + right truncation with Uniform(0, 1) primary event (within 0.06 LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede secondary censoring: numerator = F_S(min(s_upper, obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), denominator = F_S(obs_cutoff - p_lower). Raw s_upper in CSV exceeds obs_cutoff on partial final bins and must be clipped.",
+            convention_note = "Forward double interval censoring + right " *
+                "truncation with Uniform(0, 1) primary event (within 0.06 " *
+                "LL of exact ExpTilted(0,1,0.22)). Truncation MUST precede " *
+                "secondary censoring: numerator = F_S(min(s_upper, " *
+                "obs_cutoff) - p_lower) - F_S(max(0, s_lower - p_lower)), " *
+                "denominator = F_S(obs_cutoff - p_lower). Raw s_upper in " *
+                "CSV exceeds obs_cutoff on partial final bins and must be " *
+                "clipped.",
             canonical_at_a = Dict{String, Any}(
                 "partial_bin_D10_wS3" => Dict{String, Any}(
                     "s_grid" => [0.0, 3.0, 6.0, 9.0],
-                    "pmf" => Float64[pdf(da_p, s) for s in (0.0, 3.0, 6.0, 9.0)],
+                    "pmf" => Float64[
+                        pdf(da_p, s) for s in (0.0, 3.0, 6.0, 9.0)
+                    ],
                 ),
             ),
         )
         t1["dataset_loglik_tilted_r_0.22"] = Dict{String, Float64}(
-            "ll_a" => _cells_loglik(d_a, cells; r_tilt = 0.22, is_truncated = true),
-            "ll_b" => _cells_loglik(d_b, cells; r_tilt = 0.22, is_truncated = true),
-            "ll_c" => _cells_loglik(d_c, cells; r_tilt = 0.22, is_truncated = true),
+            "ll_a" => _cells_loglik(
+                d_a,
+                cells;
+                r_tilt = 0.22,
+                is_truncated = true,
+            ),
+            "ll_b" => _cells_loglik(
+                d_b,
+                cells;
+                r_tilt = 0.22,
+                is_truncated = true,
+            ),
+            "ll_c" => _cells_loglik(
+                d_c,
+                cells;
+                r_tilt = 0.22,
+                is_truncated = true,
+            ),
         )
         save_json(joinpath(t1_dir, "$id.json"), t1)
 
@@ -1022,8 +1248,18 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             start_mean = 4.2,
             start_sd = 2.2,
         )
-        bands = Dict{String, Float64}("mean" => 0.12, "sd" => 0.24, "q50" => 0.12, "q95" => 0.22)
-        max_z = _assert_seed_within_bands(id, fams_unif["LogNormal"], d_true, bands)
+        bands = Dict{String, Float64}(
+            "mean" => 0.12,
+            "sd" => 0.24,
+            "q50" => 0.12,
+            "q95" => 0.22,
+        )
+        max_z = _assert_seed_within_bands(
+            id,
+            fams_unif["LogNormal"],
+            d_true,
+            bands,
+        )
 
         θ0 = _to_unconstrained(d_true)
         d_wr = _make_dist(
@@ -1041,7 +1277,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         d_notr = _make_dist(
             LogNormal,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(LogNormal, θ), cells; is_truncated = false),
+                θ -> -_cells_loglik(
+                    _make_dist(LogNormal, θ),
+                    cells;
+                    is_truncated = false,
+                ),
                 θ0,
             )[1],
         )
@@ -1059,7 +1299,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         )
         d_dbl = _make_dist(
             LogNormal,
-            _fit_nm(θ -> _negctrl_double_adjusted_nll(LogNormal, θ, rows, 0.22), θ0)[1],
+            _fit_nm(
+                θ -> _negctrl_double_adjusted_nll(LogNormal, θ, rows, 0.22),
+                θ0,
+            )[1],
         )
         save_json(
             joinpath(t2_dir, "$id.json"),
@@ -1078,9 +1321,12 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 ),
                 "reference_mle_by_family" => fams_unif,
                 "alternative_valid_formulations" => Dict{String, Any}(
-                    "forward_dic_trunc_exponentially_tilted_daily" => Dict{String, Any}(
+                    "forward_dic_trunc_exponentially_tilted_daily" =>
+                        Dict{String, Any}(
                         "status" => "valid_exact",
-                        "note" => "Exact within-day exponential tilting r=0.22; differs by < 0.06 SE from Uniform(0,1) primary on daily windows.",
+                        "note" => "Exact within-day exponential " *
+                            "tilting r=0.22; differs by < 0.06 SE from " *
+                            "Uniform(0,1) primary on daily windows.",
                         "reference_mle_by_family" => fams_tilt,
                     ),
                 ),
@@ -1138,7 +1384,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         )
         d_a, d_b, d_c = Gamma(2.2, 1.8), Gamma(4.0, 1.4), Gamma(2.5, 2.2)
         pe_t = ExponentiallyTilted(0.0, 7.0, 0.25)
-        da_obs = double_interval_censored(d_a; primary_event = pe_t, interval = 1.0)
+        da_obs = double_interval_censored(
+            d_a;
+            primary_event = pe_t,
+            interval = 1.0,
+        )
         t1 = _build_tier1(
             id,
             cells,
@@ -1146,7 +1396,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_b,
             d_c;
             r_tilt = 0.25,
-            convention_note = "Exact continuous-time double interval censoring with ExponentiallyTilted(0, 7, r=0.25) primary event density f_P(u) proportional to exp(0.25 * u) on [0, 7].",
+            convention_note = "Exact continuous-time double interval " *
+                "censoring with ExponentiallyTilted(0, 7, r=0.25) primary " *
+                "event density f_P(u) proportional to exp(0.25 * u) on [0, " *
+                "7].",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => collect(0.0:1.0:12.0),
                 "pmf" => Float64[pdf(da_obs, s) for s in 0.0:1.0:12.0],
@@ -1154,14 +1407,27 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         )
         save_json(joinpath(t1_dir, "$id.json"), t1)
 
-        fams = _fit_positive_families(cells; r_tilt = 0.25, start_mean = 4.5, start_sd = 2.6)
-        bands = Dict{String, Float64}("mean" => 0.1, "sd" => 0.18, "q50" => 0.12, "q95" => 0.14)
+        fams = _fit_positive_families(
+            cells;
+            r_tilt = 0.25,
+            start_mean = 4.5,
+            start_sd = 2.6,
+        )
+        bands = Dict{String, Float64}(
+            "mean" => 0.1,
+            "sd" => 0.18,
+            "q50" => 0.12,
+            "q95" => 0.14,
+        )
         max_z = _assert_seed_within_bands(id, fams["Gamma"], d_true, bands)
 
         θ0 = _to_unconstrained(d_true)
         d_unif = _make_dist(
             Gamma,
-            _fit_nm(θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; r_tilt = 0.0), θ0)[1],
+            _fit_nm(
+                θ -> -_cells_loglik(_make_dist(Gamma, θ), cells; r_tilt = 0.0),
+                θ0,
+            )[1],
         )
         save_json(
             joinpath(t2_dir, "$id.json"),
@@ -1180,7 +1446,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "primary_check" => _PRIMARY_CHECK_SPEC,
                 "secondary_truth_bands_rel" => bands,
                 "negative_controls" => [
-                    _neg_ctrl_entry("uniform_primary_ignores_tilt", d_unif, fams["Gamma"]),
+                    _neg_ctrl_entry(
+                        "uniform_primary_ignores_tilt",
+                        d_unif,
+                        fams["Gamma"],
+                    ),
                 ],
             ),
         )
@@ -1212,7 +1482,11 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             ),
         )
         d_a, d_b, d_c = Normal(1.8, 3.2), Normal(3.3, 2.4), Normal(2.0, 2.0)
-        da_obs = double_interval_censored(d_a; primary_event = Uniform(0.0, 1.0), interval = 1.0)
+        da_obs = double_interval_censored(
+            d_a;
+            primary_event = Uniform(0.0, 1.0),
+            interval = 1.0,
+        )
         s_grid = collect(-6.0:1.0:10.0)
         t1 = _build_tier1(
             id,
@@ -1220,7 +1494,9 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             d_a,
             d_b,
             d_c;
-            convention_note = "Signed-support continuous-time double interval censoring F_S(S_U - P_L) - F_S(S_L - P_L) without clamping negative differences at 0; U ~ Uniform(0, 1).",
+            convention_note = "Signed-support continuous-time double " *
+                "interval censoring F_S(S_U - P_L) - F_S(S_L - P_L) without " *
+                "clamping negative differences at 0; U ~ Uniform(0, 1).",
             canonical_at_a = Dict{String, Any}(
                 "s_grid" => s_grid,
                 "pmf" => Float64[pdf(da_obs, s) for s in s_grid],
@@ -1229,15 +1505,30 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         save_json(joinpath(t1_dir, "$id.json"), t1)
 
         nll_n(θ) = -_cells_loglik(_make_dist(Normal, θ), cells)
-        fam_n = Dict{String, Any}("Normal" => _fit_reference_mle(Normal, nll_n, Float64[2.5, log(2.8)]))
-        bands = Dict{String, Float64}("mean" => 0.12, "sd" => 0.1, "q50" => 0.12, "q95" => 0.1)
+        fam_n = Dict{String, Any}(
+            "Normal" => _fit_reference_mle(
+                Normal,
+                nll_n,
+                Float64[2.5, log(2.8)],
+            ),
+        )
+        bands = Dict{String, Float64}(
+            "mean" => 0.12,
+            "sd" => 0.1,
+            "q50" => 0.12,
+            "q95" => 0.1,
+        )
         max_z = _assert_seed_within_bands(id, fam_n["Normal"], d_true, bands)
 
         θ0 = _to_unconstrained(d_true)
         d_sc = _make_dist(
             Normal,
             _fit_nm(
-                θ -> -_cells_loglik(_make_dist(Normal, θ), cells; single_censored = true),
+                θ -> -_cells_loglik(
+                    _make_dist(Normal, θ),
+                    cells;
+                    single_censored = true,
+                ),
                 θ0,
             )[1],
         )
@@ -1262,9 +1553,21 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "primary_check" => _PRIMARY_CHECK_SPEC,
                 "secondary_truth_bands_rel" => bands,
                 "negative_controls" => [
-                    _neg_ctrl_entry("single_censored_ignores_primary", d_sc, fam_n["Normal"]),
-                    _neg_ctrl_entry("drop_negative_serial_intervals", d_drop, fam_n["Normal"]),
-                    _neg_ctrl_entry("clamp_negative_to_zero", d_cl, fam_n["Normal"]),
+                    _neg_ctrl_entry(
+                        "single_censored_ignores_primary",
+                        d_sc,
+                        fam_n["Normal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "drop_negative_serial_intervals",
+                        d_drop,
+                        fam_n["Normal"],
+                    ),
+                    _neg_ctrl_entry(
+                        "clamp_negative_to_zero",
+                        d_cl,
+                        fam_n["Normal"],
+                    ),
                 ],
             ),
         )
@@ -1285,8 +1588,14 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 "is_right_censored",
                 "obs_cutoff",
             ],
-            "s_upper_rule" => "CSV files always store the raw unclipped reporting bin upper bound s_upper. For right-truncated fixtures (ascertainment == 'secondary'), users must clip the secondary interval upper bound to min(s_upper, obs_cutoff) before computing bin probability.",
-            "continuous_time_note" => "Users fitting exact continuous-time survival or right-truncated models with zero censoring width should treat interval widths w_P, w_S -> 0.",
+            "s_upper_rule" => "CSV files always store the raw unclipped " *
+                "reporting bin upper bound s_upper. For right-truncated " *
+                "fixtures (ascertainment == 'secondary'), users must clip " *
+                "the secondary interval upper bound to min(s_upper, " *
+                "obs_cutoff) before computing bin probability.",
+            "continuous_time_note" => "Users fitting exact continuous-time " *
+                "survival or right-truncated models with zero censoring " *
+                "width should treat interval widths w_P, w_S -> 0.",
             "fixtures" => manifest_entries,
         ),
     )
@@ -1307,16 +1616,33 @@ function audit_fixture_contracts(
         skill_dir::Union{Nothing, AbstractString} = nothing,
     )::Vector{String}
     errors = String[]
-    manifest = JSON.parse(read(joinpath(fixtures_root, "data", "manifest.json"), String))
-    length(manifest["fixtures"]) == 6 || push!(errors, "Expected 6 fixtures in manifest")
+    manifest = JSON.parse(
+        read(joinpath(fixtures_root, "data", "manifest.json"), String),
+    )
+    length(
+        manifest["fixtures"],
+    ) == 6 || push!(errors, "Expected 6 fixtures in manifest")
     occursin("raw unclipped", lowercase(String(manifest["s_upper_rule"]))) ||
         push!(errors, "Manifest missing raw unclipped s_upper rule")
 
     truth_tokens = String[]
     for id in FIXTURE_IDS
-        t1 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier1", "$id.json"), String))
-        t2 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier2", "$id.json"), String))
-        t1["contains_truth"] == false || push!(errors, "$id tier1 contains_truth must be false")
+        t1 = JSON.parse(
+            read(
+                joinpath(fixtures_root, "reference", "tier1", "$id.json"),
+                String,
+            ),
+        )
+        t2 = JSON.parse(
+            read(
+                joinpath(fixtures_root, "reference", "tier2", "$id.json"),
+                String,
+            ),
+        )
+        t1["contains_truth"] == false || push!(
+            errors,
+            "$id tier1 contains_truth must be false",
+        )
         !haskey(t1, "true_dgp") || push!(errors, "$id tier1 leaks true_dgp")
         abs(Float64(t1["dataset_loglik"]["delta_ll_a_minus_b"])) > 1.0 ||
             push!(errors, "$id tier1 delta_ll_a_minus_b too small")
@@ -1330,13 +1656,18 @@ function audit_fixture_contracts(
         end
 
         fams = t2["reference_mle_by_family"]
-        expected_fams = id == "F5_serial_interval_signed" ? ("Normal",) : ("LogNormal", "Gamma", "Weibull")
+        expected_fams = id == "F5_serial_interval_signed" ? ("Normal",) :
+            ("LogNormal", "Gamma", "Weibull")
         for fam in expected_fams
             if !haskey(fams, fam)
                 push!(errors, "$id missing reference MLE for family $fam")
             else
-                Float64(fams[fam]["se"]["mean"]) > 0.0 || push!(errors, "$id $fam mean SE <= 0")
-                Float64(fams[fam]["se"]["sd"]) > 0.0 || push!(errors, "$id $fam sd SE <= 0")
+                Float64(
+                    fams[fam]["se"]["mean"],
+                ) > 0.0 || push!(errors, "$id $fam mean SE <= 0")
+                Float64(
+                    fams[fam]["se"]["sd"],
+                ) > 0.0 || push!(errors, "$id $fam sd SE <= 0")
             end
         end
 
@@ -1350,10 +1681,14 @@ function audit_fixture_contracts(
             ref_v = Float64(ref[k])
             se_v = Float64(ref["se"][k])
             tr_v = Float64(tr[k])
-            worst = max(abs(ref_v + k_se * se_v - tr_v), abs(ref_v - k_se * se_v - tr_v)) / abs(tr_v)
+            worst = max(
+                abs(ref_v + k_se * se_v - tr_v),
+                abs(ref_v - k_se * se_v - tr_v),
+            ) / abs(tr_v)
             worst <= Float64(bands[k]) || push!(
                 errors,
-                "$id ref MLE ± $(k_se)*SE exceeds secondary truth band on $k ($worst > $(bands[k]))",
+                "$id ref MLE ± $(k_se)*SE exceeds secondary truth band on $k " *
+                    "($worst > $(bands[k]))",
             )
             tok = @sprintf("%.3f", tr_v)
             if !endswith(tok, ".000") && !endswith(tok, ".500")
@@ -1364,8 +1699,14 @@ function audit_fixture_contracts(
         ncs = t2["negative_controls"]
         isempty(ncs) && push!(errors, "$id missing negative_controls")
         for nc in ncs
-            z = max(abs(Float64(nc["z_mean_vs_ref_mle"])), abs(Float64(nc["z_sd_vs_ref_mle"])))
-            z >= 2.0 || push!(errors, "$id negative control $(nc["label"]) z=$z < 2.0")
+            z = max(
+                abs(Float64(nc["z_mean_vs_ref_mle"])),
+                abs(Float64(nc["z_sd_vs_ref_mle"])),
+            )
+            z >= 2.0 || push!(
+                errors,
+                "$id negative control $(nc["label"]) z=$z < 2.0",
+            )
         end
     end
 
@@ -1398,22 +1739,38 @@ function audit_fixture_contracts(
             end
         end
 
-        # Verify SKILL.md embeds the exact SHA-256 digest of assets/fixtures/SHA256SUMS
+        # Verify SKILL.md embeds the exact SHA-256 digest of
+        # assets/fixtures/SHA256SUMS
         sums_path = joinpath(fixtures_root, "SHA256SUMS")
         sums_digest = bytes2hex(sha256(read(sums_path)))
         skill_txt = read(joinpath(skill_dir, "SKILL.md"), String)
         occursin(sums_digest, skill_txt) ||
-            push!(errors, "SKILL.md missing current SHA256SUMS digest ($sums_digest)")
+            push!(
+            errors,
+            "SKILL.md missing current SHA256SUMS digest ($sums_digest)",
+        )
     end
 
-    c3 = JSON.parse(read(joinpath(fixtures_root, "reference", "tier2", "C3_rcens_dic.json"), String))
-    if !haskey(c3["alternative_valid_formulations"], "drop_censored_then_right_truncate") ||
-            c3["alternative_valid_formulations"]["drop_censored_then_right_truncate"]["status"] !=
-            "valid_but_inefficient"
-        push!(errors, "C3 missing valid_but_inefficient drop_censored_then_right_truncate reference")
+    c3 = JSON.parse(
+        read(
+            joinpath(fixtures_root, "reference", "tier2", "C3_rcens_dic.json"),
+            String,
+        ),
+    )
+    c3_alt = c3["alternative_valid_formulations"]
+    c3_key = "drop_censored_then_right_truncate"
+    if !haskey(c3_alt, c3_key) ||
+            c3_alt[c3_key]["status"] != "valid_but_inefficient"
+        push!(
+            errors,
+            "C3 missing valid_but_inefficient " *
+                "drop_censored_then_right_truncate reference",
+        )
     end
 
-    c4_lines = readlines(joinpath(fixtures_root, "data", "C4_outbreak_trunc_partial.csv"))
+    c4_lines = readlines(
+        joinpath(fixtures_root, "data", "C4_outbreak_trunc_partial.csv"),
+    )
     has_unclipped = any(
         line -> begin
             parts = split(line, ',')
@@ -1423,7 +1780,10 @@ function audit_fixture_contracts(
         end,
         c4_lines,
     )
-    has_unclipped || push!(errors, "C4 CSV missing raw unclipped partial-bin s_upper > obs_cutoff")
+    has_unclipped || push!(
+        errors,
+        "C4 CSV missing raw unclipped partial-bin s_upper > obs_cutoff",
+    )
     return errors
 end
 

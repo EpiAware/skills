@@ -1,4 +1,4 @@
-"""
+@doc raw"""
     ForecastEvaluationFixtures
 
 Deterministic fixture generator module for the `forecast-evaluation` skill
@@ -17,9 +17,12 @@ using Statistics: mean
 
 const _ORIGIN_DATE = Date(2026, 1, 1)
 
-_iso_date(day_of_year::Integer)::String = string(_ORIGIN_DATE + Day(Int(day_of_year) - 1))
+_iso_date(day_of_year::Integer)::String = string(
+    _ORIGIN_DATE + Day(Int(day_of_year) - 1)
+)
 
-# ScoringRules.crps provides :edf and :kde only; keep the unbiased fair estimator local.
+# ScoringRules.crps provides :edf and :kde only; keep the unbiased fair
+# estimator local.
 function _crps_fair(dat::AbstractVector{<:Real}, y::Real)::Float64
     m = length(dat)
     t1 = mean(abs(x - y) for x in dat)
@@ -41,10 +44,14 @@ function _es_fair(X::AbstractMatrix{<:Real}, y::AbstractVector{<:Real})::Float64
 end
 
 function _wis_from_quantiles(
-        q_levels::AbstractVector{<:Real}, q_vals::AbstractVector{<:Real}, y::Real
+        q_levels::AbstractVector{<:Real},
+        q_vals::AbstractVector{<:Real},
+        y::Real
     )::Float64
     k_int = (length(q_levels) - 1) ÷ 2
-    return Float64(quantile_score(q_levels, q_vals, y; reduce = sum) / (k_int + 0.5))
+    return Float64(
+        quantile_score(q_levels, q_vals, y; reduce = sum) / (k_int + 0.5)
+    )
 end
 
 function _discrete_bias(dat::AbstractVector{<:Real}, y::Real)::Float64
@@ -75,10 +82,16 @@ function _score_unit(X::AbstractMatrix{<:Real}, y::AbstractVector{<:Real})
     cs_x = vec(sum(Xf; dims = 1))
     return (
         obs = yf,
-        crps_edf_by_h = Float64[crps(vec(Xf[h, :]), yf[h]) for h in 1:size(Xf, 1)],
+        crps_edf_by_h = Float64[
+            crps(vec(Xf[h, :]), yf[h]) for h in 1:size(Xf, 1)
+        ],
         crps_edf_mean = mean(crps(vec(Xf[h, :]), yf[h]) for h in 1:size(Xf, 1)),
-        crps_fair_mean = mean(_crps_fair(vec(Xf[h, :]), yf[h]) for h in 1:size(Xf, 1)),
-        crps_log1p_edf_mean = mean(crps(vec(Xl[h, :]), yl[h]) for h in 1:size(Xf, 1)),
+        crps_fair_mean = mean(
+            _crps_fair(vec(Xf[h, :]), yf[h]) for h in 1:size(Xf, 1)
+        ),
+        crps_log1p_edf_mean = mean(
+            crps(vec(Xl[h, :]), yl[h]) for h in 1:size(Xf, 1)
+        ),
         crps_log1p_fair_mean = mean(
             _crps_fair(vec(Xl[h, :]), yl[h]) for h in 1:size(Xf, 1)
         ),
@@ -259,9 +272,15 @@ function _summarise_e3(rows::AbstractVector{_E3Cell}, use_matured::Bool)
     )
 end
 
-function _q_from_norm(mu::Real, sd::Real, q_levels::AbstractVector{<:Real})::Vector{Float64}
+function _q_from_norm(
+        mu::Real,
+        sd::Real,
+        q_levels::AbstractVector{<:Real}
+    )::Vector{Float64}
     d = Normal(Float64(mu), Float64(sd))
-    vals = Float64[max(0.0, round(quantile(d, p); digits = 2)) for p in q_levels]
+    vals = Float64[
+        max(0.0, round(quantile(d, p); digits = 2)) for p in q_levels
+    ]
     sort!(vals)
     return vals
 end
@@ -341,7 +360,7 @@ function _summarise_e4(
     )
 end
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic static `forecast-evaluation` fixtures (`E0`–`E4`)
@@ -402,7 +421,9 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     t1_unit = (
         fixture_schema_version = FIXTURE_SCHEMA_VERSION,
         fixture_id = "E0_unit_kernel",
-        description = "Deterministic 4x5 trajectory matrix scored at 3 observation vectors (EDF and fair values for CRPS/ES; VS and WIS have no EDF/fair distinction).",
+        description = "Deterministic 4x5 trajectory matrix scored at 3 " *
+            "observation vectors (EDF and fair values for CRPS/ES; VS and " *
+            "WIS have no EDF/fair distinction).",
         tolerances = (atol = 1.0e-6, rtol = 1.0e-6),
         cases = (
             y_a = _score_unit(X_unit, y_unit_a),
@@ -412,7 +433,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     )
     push!(written, save_json(joinpath(t1_dir, "E0_unit_kernel.json"), t1_unit))
 
-    # E1: Correlated vs independent trajectories and natural vs log1p scale contrast.
+    # E1: Correlated vs independent trajectories and natural vs log1p scale
+    # contrast.
     rng1 = MersenneTwister(20260120 + salt)
     k1 = 20
     h1 = 4
@@ -432,10 +454,15 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         eps0 = inv_randn(rng1) * 0.36
         for h in 1:h1
             prev = h == 1 ? eps0 : z_true[h - 1]
-            z_true[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * inv_randn(rng1)
+            z_true[h] = 0.96 * prev + sqrt(
+                1.0 - 0.96^2
+            ) * 0.36 * inv_randn(rng1)
         end
         mu_log = Float64[base_log + drift * h for h in 1:h1]
-        y_int = Int[round(Int, max(0.0, exp(mu_log[h] + z_true[h]) - 1.0)) for h in 1:h1]
+        y_int = Int[
+            round(Int, max(0.0, exp(mu_log[h] + z_true[h]) - 1.0))
+                for h in 1:h1
+        ]
         y_vec = Float64.(y_int)
         for h in 1:h1
             push!(e1_obs_rows, Any[k, loc, regime, h, y_int[h]])
@@ -448,7 +475,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             for h in 1:h1
                 prev = h == 1 ? e0 : z[h - 1]
                 z[h] = 0.96 * prev + sqrt(1.0 - 0.96^2) * 0.36 * inv_randn(rng1)
-                X_joint[h, m] = round(max(0.0, exp(mu_log[h] + z[h]) - 1.0); digits = 2)
+                X_joint[h, m] = round(
+                    max(0.0, exp(mu_log[h] + z[h]) - 1.0);
+                    digits = 2
+                )
             end
         end
 
@@ -469,7 +499,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 else
                     0.45 * log1p(y_vec[h]) + 0.55 * mu_log[h]
                 end
-                X_large[h, m] = round(max(0.0, exp(center + z[h]) - 1.0); digits = 2)
+                X_large[h, m] = round(
+                    max(0.0, exp(center + z[h]) - 1.0);
+                    digits = 2
+                )
             end
         end
 
@@ -513,8 +546,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         tolerances = (atol = 1.0e-4, rtol = 1.0e-4),
         invariants = (
             marginal_crps_tie = "joint == indep within 1e-10 on both scales",
-            multivariate_separation = "joint < indep on es, vs, and cum_crps on both scales",
-            scale_ranking_reversal = "large_tuned < joint on natural scale, joint < large_tuned on log1p scale",
+            multivariate_separation = "joint < indep on es, vs, and cum_crps " *
+                "on both scales",
+            scale_ranking_reversal = "large_tuned < joint on natural scale, " *
+                "joint < large_tuned on log1p scale",
         ),
         models = e1_m,
     )
@@ -526,7 +561,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         ),
     )
 
-    # E2: Collective relative scores (Pohle et al. arXiv:2612.07524) and missingness.
+    # E2: Collective relative scores (Pohle et al. arXiv:2612.07524) and
+    # missingness.
     rng2 = MersenneTwister(20260202 + salt)
     n2 = 40
     q_levels = Float64[0.05, 0.25, 0.5, 0.75, 0.95]
@@ -559,8 +595,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             q_partial = _q_from_norm(y + 0.9 * inv_randn(rng2), 1.6, q_levels)
         else
             y = max(60, round(Int, 150.0 + 35.0 * inv_randn(rng2)))
-            q_base = _q_from_norm(y - 28.0 + 10.0 * inv_randn(rng2), 18.0, q_levels)
-            q_better = _q_from_norm(y - 3.0 + 8.0 * inv_randn(rng2), 16.0, q_levels)
+            q_base = _q_from_norm(
+                y - 28.0 + 10.0 * inv_randn(rng2),
+                18.0,
+                q_levels
+            )
+            q_better = _q_from_norm(
+                y - 3.0 + 8.0 * inv_randn(rng2),
+                16.0,
+                q_levels
+            )
             q_partial = nothing
         end
 
@@ -574,7 +618,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             qv === nothing && continue
             push!(
                 e2_fc_rows,
-                Any[i, origin, loc, regime, h, mname, qv[1], qv[2], qv[3], qv[4], qv[5]],
+                Any[
+                    i, origin, loc, regime, h, mname,
+                    qv[1], qv[2], qv[3], qv[4], qv[5],
+                ],
             )
             e2_scores[mname][i] = _wis_from_quantiles(q_levels, qv, yf)
             e2_scores_log[mname][i] = _wis_from_quantiles(
@@ -587,7 +634,10 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         written,
         write_csv(
             joinpath(data_dir, "E2_observations.csv"),
-            ["target_id", "origin_date", "location", "origin_regime", "horizon", "observed"],
+            [
+                "target_id", "origin_date", "location", "origin_regime",
+                "horizon", "observed",
+            ],
             permutedims(reduce(hcat, e2_obs_rows)),
         ),
     )
@@ -596,8 +646,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         write_csv(
             joinpath(data_dir, "E2_forecasts.csv"),
             [
-                "target_id", "origin_date", "location", "origin_regime", "horizon",
-                "model", "q05", "q25", "q50", "q75", "q95",
+                "target_id", "origin_date", "location", "origin_regime",
+                "horizon", "model", "q05", "q25", "q50", "q75", "q95",
             ],
             permutedims(reduce(hcat, e2_fc_rows)),
         ),
@@ -613,9 +663,14 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         fixture_id = "E2_relative_scores_and_missingness",
         tolerances = (atol = 1.0e-4, rtol = 1.0e-4),
         invariants = (
-            baseline_self_ratio = "baseline vs baseline collective_rel_score == 1.0",
-            collective_beats_baseline = "model_better collective_rel_score < 1 while buggy pointwise ratios > 1 (Pohle et al. arXiv:2612.07524)",
-            matched_missingness = "model_partial matched collective_rel_score > 1 (n=20/40) while buggy unmatched ratio < 0.2",
+            baseline_self_ratio = "baseline vs baseline collective_rel_score " *
+                "== 1.0",
+            collective_beats_baseline = "model_better collective_rel_score < " *
+                "1 while buggy pointwise ratios > 1 (Pohle et al. " *
+                "arXiv:2612.07524)",
+            matched_missingness = "model_partial matched " *
+                "collective_rel_score > 1 (n=20/40) while buggy unmatched " *
+                "ratio < 0.2",
         ),
         model_better_all_nat = _relative_summary(
             e2_scores, "model_better", "baseline", ids_all
@@ -632,7 +687,9 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         model_partial_matched_nat = _relative_summary(
             e2_scores, "model_partial", "baseline", ids_partial
         ),
-        model_partial_buggy_unmatched_ratio_nat = mean(values(e2_scores["model_partial"])) /
+        model_partial_buggy_unmatched_ratio_nat = mean(
+            values(e2_scores["model_partial"])
+        ) /
             mean(values(e2_scores["baseline"])),
     )
     push!(
@@ -643,7 +700,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         ),
     )
 
-    # E3: Calibration (coverage, Funk bias, Czado non-randomised PIT) and vintage discipline.
+    # E3: Calibration (coverage, Funk bias, Czado non-randomised PIT) and
+    # vintage discipline.
     rng3 = MersenneTwister(20260322 + salt)
     m3 = 40
     completeness_curve = (0.22, 0.4, 0.56, 0.7, 0.81, 0.89, 0.94, 0.98)
@@ -713,7 +771,8 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             joinpath(data_dir, "E3_observations.csv"),
             [
                 "target_id", "origin_date", "reference_date", "horizon",
-                "observed_as_of_origin", "observed_matured", "is_complete_at_origin",
+                "observed_as_of_origin", "observed_matured",
+                "is_complete_at_origin",
             ],
             permutedims(reduce(hcat, e3_obs_rows)),
         ),
@@ -741,14 +800,22 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         tolerances = (
             score_atol = 1.0e-4,
             score_rtol = 1.0e-4,
-            coverage_cell_tolerance = "3/64 (0.046875) across Hyndman-Fan quantile types; exact at type-7",
+            coverage_cell_tolerance = "3/64 (0.046875) across Hyndman-Fan " *
+                "quantile types; exact at type-7",
             czado_pit_atol = 1.0e-4,
         ),
         invariants = (
-            calibrated_wins_matured = "calibrated wins among valid prospective models on matured truth with ~50%/90% coverage and ~0.20 Czado outer PIT mass",
-            overconfident_caught = "overconfident has lower MAE but <25% 50%-coverage, <55% 90%-coverage, and U-shaped Czado PIT outer mass >0.65",
-            vintage_trap = "scoring against observed_as_of_origin falsely ranks unadjusted above calibrated",
-            lookahead_rejected = "leaked violates data_vintage_used <= origin_date on all 64 rows (metadata discipline check; real leakage is unlabelled)",
+            calibrated_wins_matured = "calibrated wins among valid " *
+                "prospective models on matured truth with ~50%/90% coverage " *
+                "and ~0.20 Czado outer PIT mass",
+            overconfident_caught = "overconfident has lower MAE but <25% " *
+                "50%-coverage, <55% 90%-coverage, and U-shaped Czado PIT " *
+                "outer mass >0.65",
+            vintage_trap = "scoring against observed_as_of_origin falsely " *
+                "ranks unadjusted above calibrated",
+            lookahead_rejected = "leaked violates data_vintage_used <= " *
+                "origin_date on all 64 rows (metadata discipline check; real " *
+                "leakage is unlabelled)",
         ),
         matured_truth = (
             calibrated = _summarise_e3(e3_data["calibrated"], true),
@@ -798,10 +865,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             round(X_true[h, s] + shift4[h]; digits = 3) for h in 1:h4, s in 1:m4
         ]
         X_under = Float64[
-            round(mu4 + 0.35 * (X_true[h, s] - mu4); digits = 3) for h in 1:h4, s in 1:m4
+            round(
+                mu4 + 0.35 * (X_true[h, s] - mu4);
+                digits = 3
+            ) for h in 1:h4, s in 1:m4
         ]
         X_over = Float64[
-            round(mu4 + 2.2 * (X_true[h, s] - mu4); digits = 3) for h in 1:h4, s in 1:m4
+            round(
+                mu4 + 2.2 * (X_true[h, s] - mu4);
+                digits = 3
+            ) for h in 1:h4, s in 1:m4
         ]
         X_median = fill(mu4, h4, m4)
         X_corr_broken = Float64[
@@ -855,10 +928,18 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         fixture_id = "E4_propriety",
         tolerances = (atol = 1.0e-4, rtol = 1.0e-4),
         invariants = (
-            univariate_propriety = "true_P strictly beats shifted, underdispersed, overdispersed, and point_median on crps_edf, crps_fair, and wis_q5 while tying corr_broken within 1e-10",
-            multivariate_propriety = "true_P strictly beats all five competitors including corr_broken on es_edf, es_fair, and vs_p05",
-            improper_mae_trap = "point_median beats true_P on mean_draw_mae (CRPS without spread) by > 15% and avoids mae_median penalty despite collapsing coverage_90_type7 to 0",
-            improper_coverage_trap = "overdispersed beats true_P on coverage_90_type7 (> 0.96) despite severe sharpness penalty",
+            univariate_propriety = "true_P strictly beats shifted, " *
+                "underdispersed, overdispersed, and point_median on " *
+                "crps_edf, crps_fair, and wis_q5 while tying corr_broken " *
+                "within 1e-10",
+            multivariate_propriety = "true_P strictly beats all five " *
+                "competitors including corr_broken on es_edf, es_fair, and " *
+                "vs_p05",
+            improper_mae_trap = "point_median beats true_P on mean_draw_mae " *
+                "(CRPS without spread) by > 15% and avoids mae_median " *
+                "penalty despite collapsing coverage_90_type7 to 0",
+            improper_coverage_trap = "overdispersed beats true_P on " *
+                "coverage_90_type7 (> 0.96) despite severe sharpness penalty",
         ),
         models = e4_models,
     )
@@ -879,7 +960,9 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
                 id = "E0",
                 files = ["E0_unit_kernel.csv"],
                 tier = "tier1",
-                description = "Deterministic 4x5 trajectory ensemble; evaluate scoring rules at y_a, y_b, y_c from reference/tier1/E0_unit_kernel.json.",
+                description = "Deterministic 4x5 trajectory ensemble; " *
+                    "evaluate scoring rules at y_a, y_b, y_c from " *
+                    "reference/tier1/E0_unit_kernel.json.",
             ),
             (
                 id = "E1",
@@ -902,11 +985,16 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
             ),
             (
                 id = "E3",
-                files = ["E3_observations.csv", "E3_vintages.csv", "E3_forecasts.csv"],
+                files = [
+                    "E3_observations.csv", "E3_vintages.csv",
+                    "E3_forecasts.csv",
+                ],
                 tier = "tier2",
                 n_cells = 64,
                 n_samples = m3,
-                models = ["calibrated", "overconfident", "unadjusted", "leaked"],
+                models = [
+                    "calibrated", "overconfident", "unadjusted", "leaked",
+                ],
                 vintage_rule = "data_vintage_used <= origin_date",
             ),
             (

@@ -44,7 +44,13 @@ function _rewrite_inline_markdown_links(
     while i <= last_idx
         if line[i] == '`'
             if seg_start < i
-                write(io, _rewrite_links_in_segment(line[seg_start:prevind(line, i)], rewriter))
+                write(
+                    io,
+                    _rewrite_links_in_segment(
+                        line[seg_start:prevind(line, i)],
+                        rewriter,
+                    ),
+                )
             end
             tick_start = i
             tick_len = 0
@@ -66,7 +72,8 @@ function _rewrite_inline_markdown_links(
                     while skip <= last_idx && line[skip] == '`'
                         skip = nextind(line, skip)
                     end
-                    close_pos = skip <= last_idx ? findnext(delim, line, skip) : nothing
+                    close_pos = skip <= last_idx ?
+                        findnext(delim, line, skip) : nothing
                 else
                     break
                 end
@@ -112,7 +119,10 @@ end
 function _split_target_anchor(raw::AbstractString)::Tuple{String, String}
     hash_idx = findfirst('#', raw)
     hash_idx === nothing && return (String(raw), "")
-    return (String(raw[firstindex(raw):prevind(raw, hash_idx)]), String(raw[hash_idx:end]))
+    return (
+        String(raw[firstindex(raw):prevind(raw, hash_idx)]),
+        String(raw[hash_idx:end]),
+    )
 end
 
 function _is_external_or_anchor(raw::AbstractString)::Bool
@@ -155,14 +165,26 @@ function _rewrite_link_target(
             return string(path_part[(length("references/") + 1):end], anchor)
         elseif startswith(path_part, "assets/")
             asset_rel = path_part[(length("assets/") + 1):end]
-            return _github_asset_url(skill_dir, skill_name, asset_rel, anchor, repo_url)
+            return _github_asset_url(
+                skill_dir,
+                skill_name,
+                asset_rel,
+                anchor,
+                repo_url,
+            )
         end
     else
         if path_part == "../SKILL.md"
             return string("index.md", anchor)
         elseif startswith(path_part, "../assets/")
             asset_rel = path_part[(length("../assets/") + 1):end]
-            return _github_asset_url(skill_dir, skill_name, asset_rel, anchor, repo_url)
+            return _github_asset_url(
+                skill_dir,
+                skill_name,
+                asset_rel,
+                anchor,
+                repo_url,
+            )
         end
     end
     return String(raw)
@@ -174,7 +196,13 @@ function _make_link_rewriter(
         is_router::Bool,
         repo_url::AbstractString,
     )
-    return raw -> _rewrite_link_target(raw, skill_dir, skill_name, is_router, repo_url)
+    return raw -> _rewrite_link_target(
+        raw,
+        skill_dir,
+        skill_name,
+        is_router,
+        repo_url,
+    )
 end
 
 function _meta_block(
@@ -183,7 +211,8 @@ function _meta_block(
         repo_url::AbstractString,
     )::String
     base = rstrip(repo_url, '/')
-    return "```@meta\nEditURL = \"$base/blob/main/skills/$skill_name/$src_rel\"\n```\n"
+    return "```@meta\nEditURL = " *
+        "\"$base/blob/main/skills/$skill_name/$src_rel\"\n```\n"
 end
 
 function _metadata_callout(
@@ -203,12 +232,16 @@ function _metadata_callout(
     end
     push!(
         lines,
-        "    - **Source**: [`skills/$skill_name/SKILL.md`]($base/blob/main/skills/$skill_name/SKILL.md)",
+        "    - **Source**: [`skills/$skill_name/SKILL.md`]" *
+            "($base/blob/main/skills/$skill_name/SKILL.md)",
     )
     if isdir(joinpath(skill_dir, "assets", "fixtures"))
         push!(
             lines,
-            "    - **Fixtures**: [Fixture catalogue](../../reference/fixture-catalogue.md) and [`skills/$skill_name/assets/fixtures/`]($base/tree/main/skills/$skill_name/assets/fixtures)",
+            "    - **Fixtures**: [Fixture catalogue]" *
+                "(../../reference/fixture-catalogue.md) and " *
+                "[`skills/$skill_name/assets/fixtures/`]" *
+                "($base/tree/main/skills/$skill_name/assets/fixtures)",
         )
     end
     return join(lines, '\n')
@@ -232,7 +265,7 @@ function _insert_after_h1(body::AbstractString, block::AbstractString)::String
     return string(head, "\n\n", block, "\n\n", tail)
 end
 
-"""
+@doc """
     render_skill_docs(root::AbstractString = pkgdir(EpiAwareSkills); out_dir, repo_url) -> Vector{String}
 
 Render every shipped skill under `skills/<name>/` into Documenter-ready Markdown
@@ -304,7 +337,10 @@ function render_skill_docs(
         skill_raw = read(joinpath(sdir, "SKILL.md"), String)
         fm = _parse_frontmatter(skill_raw)
         router_rewriter = _make_link_rewriter(sdir, skill, true, repo_url)
-        body = _rewrite_skill_markdown(_strip_frontmatter(skill_raw), router_rewriter)
+        body = _rewrite_skill_markdown(
+            _strip_frontmatter(skill_raw),
+            router_rewriter,
+        )
         callout = _metadata_callout(skill, fm, sdir, repo_url)
         rendered_router = string(
             _meta_block(skill, "SKILL.md", repo_url),
@@ -319,7 +355,9 @@ function render_skill_docs(
         refs_dir = joinpath(sdir, "references")
         if isdir(refs_dir)
             ref_rewriter = _make_link_rewriter(sdir, skill, false, repo_url)
-            for ref in sort!(String[f for f in readdir(refs_dir) if endswith(f, ".md")])
+            for ref in sort!(
+                    String[f for f in readdir(refs_dir) if endswith(f, ".md")],
+                )
                 ref_raw = read(joinpath(refs_dir, ref), String)
                 ref_body = _rewrite_skill_markdown(
                     replace(ref_raw, "\r\n" => "\n"),
