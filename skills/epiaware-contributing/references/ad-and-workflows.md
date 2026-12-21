@@ -49,15 +49,10 @@ Every remaining broken or skip entry needs a comment giving the reason and the u
 
 All `EpiAware` packages follow [ColPrac](https://github.com/SciML/ColPrac) for collaborative pull requests.
 
-1. Branch isolated worktrees inside the repository (`worktrees/<branch>`) and open focused pull requests instead of pushing directly to `main`.
+1. Branch isolated worktrees inside the repository (`worktrees/<branch>`) and open focused pull requests against `main` instead of pushing directly to `main`.
 2. Check repository-local `AGENTS.md`, `CLAUDE.md`, and `test/package/qa_config.jl` before changing public APIs or managed files.
 3. For Julia toolchain setup (`juliaup`, `--project=.`) or an optional warm `AgentREPL.jl` MCP session, use the `julia-workflow` skill if installed, or read [julia-workflow](https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md).
 4. Iterate hot with `eval` and `revise` in a warm REPL when configured, then run `task format` and a cold `julia --project=. -e 'using Pkg; Pkg.test()'` (plus `task test-ad` for numerical packages) before pushing or opening a PR.
-
-Packages with a dev branch take contributor and agent pull requests into that branch, not `main`.
-Most use `dev`, and `ComposableTuringIDModels.jl` uses `composable-recurrences`.
-A maintainer merges the dev branch into `main` for each release.
-Check the repository's branches and its open release pull requests before choosing a base.
 
 ## 4. Pull Request and Review Hygiene
 

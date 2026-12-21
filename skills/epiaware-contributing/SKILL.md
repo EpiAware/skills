@@ -22,4 +22,4 @@ Never add a PPL or `ComposableTuringIDModels.jl` dependency to a distribution-le
 Read only the reference file that matches your task.
 
 - Read [package-tooling-and-qa.md](references/package-tooling-and-qa.md) when adopting or syncing `EpiAwarePackageTools`, running `Taskfile.yml`, Runic, JET, or quality checks, configuring `DocumenterVitepress`, or checking design principles.
-- Read [ad-and-workflows.md](references/ad-and-workflows.md) when implementing AD-safe hooks with `EpiAwareADTools.jl`, testing `test/ad/` `ADRegistry` backends, choosing a dev branch as the PR base, or following `ColPrac` worktree, PR, and `julia-workflow` rules.
+- Read [ad-and-workflows.md](references/ad-and-workflows.md) when implementing AD-safe hooks with `EpiAwareADTools.jl`, testing `test/ad/` `ADRegistry` backends, or following `ColPrac` worktree, PR, and `julia-workflow` rules.
