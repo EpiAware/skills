@@ -1,0 +1,48 @@
+# EpiAwareSkills.jl
+
+> Method- and tool-neutral agent skills for infectious disease modelling, backed by static canonical verification fixtures and Julia maintainer tooling.
+
+Base URL: https://epiaware.org/skills/previews/PR143/
+
+Repository: https://github.com/EpiAware/skills. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc EpiAwareSkills.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc EpiAwareSkills.<symbol>`.
+
+- `FIXTURE_SCHEMA_VERSION`: Current fixture JSON schema version stamped on every skill fixture `data/manifest.json`, `reference/tier1/*.json`, and `reference/tier2/*.json`.
+- `lint_skills_repo`: Run repository-wide validation checks for `EpiAware/skills`, including zero Python files, zero auto-started MCP configs, valid plugin and fixture JSON manifests, manifest version parity with `Project.toml`, portable `SKILL.md` frontmatter, absence of nested `SKILL.md` files, in-skill relative markdown links, non-overlapping EpiAware prose checks (UK English and one sentence per line; banned words and 40-word limits live in `EpiAwarePackageTools`), data-vs-reference separation, `fixture_schema_version` validation, `SHA256SUMS` parity, and pinned `SHA256SUMS` digests in `SKILL.md`.
+- `scaffold_skill`: Create a new skill skeleton under `skills/<name>/` (with `SKILL.md` and `references/`) and a `@testitem` stub at `test/skills/test_<slug>.jl`.
+- `sync_skill_manifests`: Mechanically regenerate `.claude-plugin/marketplace.json` from `Project.toml` and the sorted skill directories under `skills/`, preserving existing plugin descriptions and categories while keeping all bundle and per-skill `strict: false` entries deterministic.
+- `verify_sha256sums`: Verify every entry in `sums_file` against files relative to `dirname(sums_file)`.
+- `write_sha256sums`: Compute SHA-256 checksums for every file under `fixtures_dir` (excluding `SHA256SUMS` itself) and write a deterministic `SHA256SUMS` manifest compatible with `shasum -a 256 -c SHA256SUMS`.
+
+## Overview
+
+- [Home](index.md): Method- and tool-neutral agent skills for infectious disease modelling, backed by static canonical verification fixtures and Julia maintainer tooling.
+- [Skills](skills/index.md): This page lists every shipped skill in `EpiAware/skills` with a direct link to its source `SKILL.md` so documentation never drifts from the installed skill routers.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): This page is for epidemiologists and model developers using `EpiAware/skills` for the first time, and for maintainers verifying the repository.
+- [Delay to Rt handoff](tutorials/walkthroughs/delay-to-rt.md): This worked walkthrough illustrates how an analyst using any statistical language (such as R, Stan, Python, or Julia) runs `delay-distribution` and hands off uncertainty-preserving delay PMFs into `rt-estimation`.
+- [Nowcasting to evaluation](tutorials/walkthroughs/nowcast-to-evaluation.md): This worked walkthrough illustrates how an analyst in any language runs `nowcasting` on an incomplete reporting triangle and hands off retrospective multi-vintage draws to `forecast-evaluation`.
+
+## Explanation
+
+- [Verification architecture](explanation/verification-architecture.md): `EpiAware/skills` pairs progressive-disclosure modelling skills with static canonical fixtures so any model can be checked in any language without a Julia or Python runtime.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for EpiAwareSkills.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for EpiAwareSkills.jl.
+- [Fixture catalogue](reference/fixture-catalogue.md): This reference lists every committed static verification fixture under `skills/<domain>/assets/fixtures/`, its activation trigger, data regime, and primary negative controls.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `EpiAwareSkills` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `EpiAwareSkills`.
+- [Authoring skills and governance](developer/authoring-skills.md): This guide sets out the community authoring rubric, fixture calibration bar, review gates, and semantic versioning rules for contributing skills to `EpiAware/skills`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `EpiAwareSkills`.
+

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="EpiAwareSkills logo">
+  <title>EpiAwareSkills logo</title>
+  <desc>An EpiAware hexagon enclosing a modular epidemiological skill graph: three stacked progressive-disclosure skill layers linked to upstream audit and delay nodes, downstream inference and verified evaluation gates, and a five-stage workflow spine.</desc>
+  <polygon points="200,30 364.5,125 364.5,315 200,410 35.5,315 35.5,125" fill="none" stroke="#71809a" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
+
+  <!-- Cross-skill handoff links -->
+  <g fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 3">
+    <path d="M 102,166 L 102,214"/>
+    <path d="M 298,166 L 298,214"/>
+    <path d="M 116,152 L 156,142"/>
+    <path d="M 116,158 L 156,190"/>
+    <path d="M 116,222 L 156,190"/>
+    <path d="M 116,228 L 156,238"/>
+    <path d="M 244,142 L 284,152"/>
+    <path d="M 244,190 L 284,158"/>
+    <path d="M 244,190 L 284,222"/>
+    <path d="M 244,238 L 284,228"/>
+  </g>
+
+  <!-- Upstream audit and delay nodes -->
+  <circle cx="102" cy="152" r="14" fill="#8b5cf6" fill-opacity="0.14" stroke="#8b5cf6" stroke-width="3.5"/>
+  <circle cx="102" cy="228" r="14" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-width="3.5"/>
+
+  <!-- Progressive-disclosure modular skill cards -->
+  <rect x="156" y="126" width="88" height="32" rx="8" fill="#8b5cf6" fill-opacity="0.12" stroke="#8b5cf6" stroke-width="3"/>
+  <circle cx="172" cy="142" r="4.5" fill="#8b5cf6"/>
+  <path d="M 185,142 L 230,142" fill="none" stroke="#8b5cf6" stroke-width="3.5" stroke-linecap="round"/>
+
+  <rect x="156" y="174" width="88" height="32" rx="8" fill="#0ea5e9" fill-opacity="0.12" stroke="#0ea5e9" stroke-width="3"/>
+  <circle cx="172" cy="190" r="4.5" fill="#0ea5e9"/>
+  <path d="M 185,190 L 230,190" fill="none" stroke="#0ea5e9" stroke-width="3.5" stroke-linecap="round"/>
+
+  <rect x="156" y="222" width="88" height="32" rx="8" fill="#10b981" fill-opacity="0.12" stroke="#10b981" stroke-width="3"/>
+  <circle cx="172" cy="238" r="4.5" fill="#10b981"/>
+  <path d="M 185,238 L 230,238" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Downstream inference and verified evaluation nodes -->
+  <circle cx="298" cy="152" r="14" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-width="3.5"/>
+  <circle cx="298" cy="228" r="14" fill="#f43f5e" fill-opacity="0.14" stroke="#f43f5e" stroke-width="3.5"/>
+  <path d="M 292,228 L 296.5,232.5 L 304.5,223.5" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Five-stage progressive-disclosure workflow spine -->
+  <g fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round">
+    <path d="M 144,286 L 160,286"/>
+    <path d="M 176,286 L 192,286"/>
+    <path d="M 208,286 L 224,286"/>
+    <path d="M 240,286 L 256,286"/>
+  </g>
+  <circle cx="136" cy="286" r="5.5" fill="#8b5cf6" opacity="0.55"/>
+  <circle cx="168" cy="286" r="5.5" fill="#0ea5e9" opacity="0.7"/>
+  <circle cx="200" cy="286" r="5.5" fill="#10b981" opacity="0.85"/>
+  <circle cx="232" cy="286" r="5.5" fill="#10b981"/>
+  <circle cx="264" cy="286" r="5.5" fill="#f43f5e"/>
+
+  <text x="200" y="335" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#71809a" text-anchor="middle">EpiAware</text>
+  <text x="200" y="360" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#8090a6" text-anchor="middle">skills</text>
+</svg>

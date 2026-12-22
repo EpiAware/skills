@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <style>
+    .bg { fill: none; }
+    .box { fill: #eef4fb; stroke: #888; }
+    .opt { fill: #eef4fb; stroke: #888; stroke-dasharray: 5 4; }
+    .band { fill: #fbf3e6; stroke: #888; }
+    .line { stroke: #888; }
+    .dashed { stroke: #888; stroke-dasharray: 5 4; }
+    .head { fill: #888; }
+    text { fill: #222; }
+    text.note { fill: #888; }
+    @media (prefers-color-scheme: dark) {
+      .box { fill: #1f2a3a; stroke: #aaa; }
+      .opt { fill: #1f2a3a; stroke: #aaa; stroke-dasharray: 5 4; }
+      .band { fill: #3a3020; stroke: #aaa; }
+      .line { stroke: #888; }
+      .dashed { stroke: #888; stroke-dasharray: 5 4; }
+      .head { fill: #888; }
+      text { fill: #e6e6e6; }
+      text.note { fill: #888; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="head" d="M 0 0 L 10 5 L 0 10 z"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="960" height="330"/>
+  <rect x="305" y="16" width="270" height="54" rx="8" class="opt" stroke-width="1.5"/>
+  <g class="box" stroke-width="1.5">
+    <rect x="20" y="106" width="180" height="98" rx="8"/>
+    <rect x="230" y="106" width="130" height="98" rx="8"/>
+    <rect x="375" y="106" width="130" height="98" rx="8"/>
+    <rect x="520" y="106" width="130" height="98" rx="8"/>
+    <rect x="665" y="106" width="130" height="98" rx="8"/>
+    <rect x="810" y="106" width="130" height="98" rx="8"/>
+  </g>
+  <rect x="230" y="236" width="710" height="54" rx="8" class="band" stroke-width="1.5"/>
+  <g text-anchor="middle">
+    <text x="440" y="38" font-weight="bold">epiaware-packages (opt-in)</text>
+    <text x="440" y="57" font-size="12">Optional Julia EpiAware package guide</text>
+    <text x="730" y="94" font-size="12" class="note">One-level-deep stage guides in references/</text>
+    <text x="110" y="132" font-weight="bold">SKILL.md</text>
+    <text x="110" y="153" font-size="12">Router (≤ 50 lines)</text>
+    <text x="110" y="171" font-size="12">No nested SKILL.md</text>
+    <text x="110" y="189" font-size="12">Language-neutral core</text>
+    <text x="295" y="136" font-weight="bold">Stage 1</text>
+    <text x="295" y="159" font-size="12">Audit data</text>
+    <text x="295" y="177" font-size="12">and design</text>
+    <text x="440" y="136" font-weight="bold">Stage 2</text>
+    <text x="440" y="159" font-size="12">Specify and</text>
+    <text x="440" y="177" font-size="12">justify model</text>
+    <text x="585" y="136" font-weight="bold">Stage 3</text>
+    <text x="585" y="159" font-size="12">Verify on</text>
+    <text x="585" y="177" font-size="12">fixtures</text>
+    <text x="730" y="136" font-weight="bold">Stage 4</text>
+    <text x="730" y="159" font-size="12">Fit real</text>
+    <text x="730" y="177" font-size="12">dataset</text>
+    <text x="875" y="136" font-weight="bold">Stage 5</text>
+    <text x="875" y="159" font-size="12">Diagnose</text>
+    <text x="875" y="177" font-size="12">and report</text>
+    <text x="585" y="258" font-weight="bold">&lt;domain&gt;-analysis-log.md</text>
+    <text x="585" y="278" font-size="12">Workspace gate: logs each completed stage across Claude Code, Antigravity and agentskills.io</text>
+  </g>
+  <g class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <line x1="200" y1="155" x2="228" y2="155"/>
+    <line x1="360" y1="155" x2="373" y2="155"/>
+    <line x1="505" y1="155" x2="518" y2="155"/>
+    <line x1="650" y1="155" x2="663" y2="155"/>
+    <line x1="795" y1="155" x2="808" y2="155"/>
+    <line x1="295" y1="204" x2="295" y2="234"/>
+    <line x1="440" y1="204" x2="440" y2="234"/>
+    <line x1="585" y1="204" x2="585" y2="234"/>
+    <line x1="730" y1="204" x2="730" y2="234"/>
+    <line x1="875" y1="204" x2="875" y2="234"/>
+  </g>
+  <g class="dashed" stroke-width="1.5" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)">
+    <line x1="440" y1="104" x2="440" y2="72"/>
+  </g>
+  <text x="480" y="315" text-anchor="middle" font-size="12" class="note">Core modelling skills remain tool-neutral; EpiAware package guidance stays isolated in the opt-in side-path.</text>
+</svg>
