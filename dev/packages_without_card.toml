@@ -1,0 +1,7 @@
+# Packages in the EpiAware organisation that need no card in
+# `skills/epiaware-packages/`, each with the reason.
+# `dev/check_new_packages.jl` leaves these out of its issue.
+
+"EpiAwarePackageTools.jl" = "Maintainer tooling, covered by the epiaware-contributing skill."
+"EpiAwareADTools.jl" = "Automatic differentiation support that the other packages load for their users."
+"skills" = "This repository."
