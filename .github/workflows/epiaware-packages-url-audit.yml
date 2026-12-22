@@ -14,10 +14,6 @@ on:
         description: 'Fail if any /stable/llms.txt endpoint is not published'
         type: boolean
         default: false
-      report_new_packages:
-        description: 'Open, update or close the issue on packages without a card'
-        type: boolean
-        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -51,30 +47,29 @@ jobs:
           fi
           julia dev/audit_epiaware_urls.jl "${args[@]}"
 
-  # Keeps one issue listing EpiAware packages that have no card. Separate from
-  # the audit so that only this job can write issues.
-  new-packages:
+  # Refreshes the generated text in the package cards, starts a card for a new
+  # package, and keeps one pull request with the result. Separate from the
+  # audit so that only this job can write. Runs from main only.
+  update-cards:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
-      contents: read
-      issues: write
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: julia-actions/setup-julia@v3
         with:
           version: '1'
 
-      - name: Compare EpiAware packages with the cards
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPORT: ${{ github.event_name == 'schedule' || inputs.report_new_packages }}
-        run: |
-          args=()
-          # Only `main` decides what the issue says.
-          if [ "$REPORT" = "true" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            args+=(--apply)
-          fi
-          julia dev/check_new_packages.jl "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Update the cards
+        run: julia dev/update_cards.jl
+
+      - name: Open or update the pull request
+        run: bash dev/open_cards_pr.sh
