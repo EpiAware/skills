@@ -1,18 +1,19 @@
 # `ReparameterisedDistributions.jl`
 
-- Stable docs: `https://reparameteriseddistributions.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
-- GitHub: `https://github.com/EpiAware/ReparameterisedDistributions.jl` (MIT licence).
+<!-- generated:start -->
+Parameter-convention switches for Distributions.jl.
 
-## Package Boundary
+- Docs: `https://reparameteriseddistributions.epiaware.org/stable/` (`llms.txt` when published).
+- GitHub: `https://github.com/EpiAware/ReparameterisedDistributions.jl` (MIT licence).
+- Registered version: `0.3.0`. Check yours with `Pkg.status("ReparameterisedDistributions")`, and look names up with `@doc` and `names(ReparameterisedDistributions)`.
+- Extensions load with `using Enzyme`, `using ForwardDiff`, `using Mooncake`, `using Roots` or `using Test`.
+<!-- generated:end -->
+
+## When to Use It
 
 Use `ReparameterisedDistributions.jl` to switch parameterisations of `Distributions.jl` families (for example mean and standard deviation versus shape and scale).
 Use `ModifiedDistributions.jl` for structural transforms and `CensoredDistributions.jl` for observation censoring.
 
-## Gotchas and Extension Triggers
+## Gotchas
 
-- Root-finding and AD extensions activate only after loading trigger packages (`using Roots`, `using ForwardDiff`, `using Enzyme`, or `using Mooncake`).
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("ReparameterisedDistributions")`.
-Inspect available parameterisation wrappers via `@doc` and `names(ReparameterisedDistributions)`.
+- Root-finding and AD support come from the extensions listed above, and activate only once those packages are loaded.

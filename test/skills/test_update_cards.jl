@@ -12,6 +12,11 @@
         @test all(repo -> basename(cards[repo]) == C.card_name(repo), keys(cards))
         skipped = C.exceptions(joinpath(root, "dev", "packages_without_card.toml"))
         @test isdisjoint(keys(cards), keys(skipped))
+        # Each has one generated part, which the script can replace.
+        for path in values(cards)
+            card = read(path, String)
+            @test occursin("## Gotchas", C.replace_block(card, C.START * C.STOP))
+        end
         # A new card cannot merge until its hand-written parts are written.
         @test !any(path -> occursin(C.UNWRITTEN, read(path, String)), values(cards))
     end

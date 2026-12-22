@@ -1,19 +1,20 @@
 # `ComposedDistributions.jl`
 
-- Live docs: `https://composeddistributions.epiaware.org/dev/` (`getting-started/` and `llms.txt` when published; `stable/` is not yet deployed).
-- GitHub: `https://github.com/EpiAware/ComposedDistributions.jl` (MIT licence).
+<!-- generated:start -->
+A verb grammar for n-ary composition over any `Distributions.jl` distribution.
 
-## Package Boundary
+- Docs: `https://composeddistributions.epiaware.org/dev/` (`llms.txt` when published).
+- GitHub: `https://github.com/EpiAware/ComposedDistributions.jl` (MIT licence).
+- Registered version: `0.1.1`. Check yours with `Pkg.status("ComposedDistributions")`, and look names up with `@doc` and `names(ComposedDistributions)`.
+- Extensions load with `using Bijectors` or `using Mooncake`.
+<!-- generated:end -->
+
+## When to Use It
 
 Use `ComposedDistributions.jl` to build compositional event graphs combining multiple distributions in sequence, in parallel, or under competing risks.
 Use `ConvolvedDistributions.jl` for simple delay sums and `LoweredDistributions.jl` to lower composed graphs to ODE, CTMC, or jump representations.
 
-## Gotchas and Extension Triggers
+## Gotchas
 
-- Optimisation and Mooncake AD extensions activate only after loading trigger packages (`using Optimization`, `using OptimizationOptimJL`, or `using Mooncake`).
+- AD support comes from the extensions listed above, and activates only once those packages are loaded.
 - Load `ComposedDistributions` alongside `DistributionsInference` when using parameter codecs for composed graphs.
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("ComposedDistributions")`.
-Inspect live graph constructors and macro syntax via `@doc` and `names(ComposedDistributions)`.
