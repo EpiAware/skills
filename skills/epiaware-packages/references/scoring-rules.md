@@ -5,7 +5,7 @@ Proper scoring rules for evaluating probabilistic forecasts in Julia.
 
 - Docs: `https://epiaware.org/ScoringRules.jl/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ScoringRules.jl` (GPL-2.0-or-later licence).
-- Registered version: `1.0.0`. Check yours with `Pkg.status("ScoringRules")`, and look names up with `@doc` and `names(ScoringRules)`.
+- Registered version: `1.0.0`; check yours with `Pkg.status("ScoringRules")`, and look names up with `@doc` and `names(ScoringRules)`.
 <!-- generated:end -->
 
 ## When to Use It

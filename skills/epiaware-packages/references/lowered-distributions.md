@@ -5,7 +5,7 @@ A distribution-lowering hub: `lower` maps a `Distributions.Distribution` onto a 
 
 - Docs: `https://lowereddistributions.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/LoweredDistributions.jl` (MIT licence).
-- Registered version: `0.1.0`. Check yours with `Pkg.status("LoweredDistributions")`, and look names up with `@doc` and `names(LoweredDistributions)`.
+- Registered version: `0.1.0`; check yours with `Pkg.status("LoweredDistributions")`, and look names up with `@doc` and `names(LoweredDistributions)`.
 - Extensions load with `using AlgebraicPetri`, `using Catalyst`, `using ComposedDistributions`, `using ConvolvedDistributions`, `using JumpProcesses` or `using SciMLBase`.
 <!-- generated:end -->
 

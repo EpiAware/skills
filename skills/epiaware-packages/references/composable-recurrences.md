@@ -5,7 +5,7 @@ Composable and differentiable recurrences and convolutions in Julia.
 
 - Docs: `https://composablerecurrences.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposableRecurrences.jl` (MIT licence).
-- Registered version: `0.2.0`. Check yours with `Pkg.status("ComposableRecurrences")`, and look names up with `@doc` and `names(ComposableRecurrences)`.
+- Registered version: `0.2.0`; check yours with `Pkg.status("ComposableRecurrences")`, and look names up with `@doc` and `names(ComposableRecurrences)`.
 - Extensions load with `using ADTypes, DifferentiationInterface`, `using ADTypes, Enzyme, EnzymeTestUtils`, `using ADTypes, Mooncake, Random`, `using Adapt, KernelAbstractions`, `using Adapt, KernelAbstractions, Reactant`, `using CensoredDistributions, Distributions`, `using Distributions`, `using Enzyme`, `using FFTW`, `using Functors`, `using GPUArrays, KernelAbstractions`, `using LogExpFunctions` or `using Reactant`.
 <!-- generated:end -->
 

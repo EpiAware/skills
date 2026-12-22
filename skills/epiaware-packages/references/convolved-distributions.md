@@ -5,7 +5,7 @@ Raw-distribution convolution and shared numeric quadrature for any `Distribution
 
 - Docs: `https://convolveddistributions.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ConvolvedDistributions.jl` (MIT licence).
-- Registered version: `0.4.2`. Check yours with `Pkg.status("ConvolvedDistributions")`, and look names up with `@doc` and `names(ConvolvedDistributions)`.
+- Registered version: `0.4.2`; check yours with `Pkg.status("ConvolvedDistributions")`, and look names up with `@doc` and `names(ConvolvedDistributions)`.
 - Extensions load with `using ChainRulesCore`, `using ChainRulesCore, Mooncake`, `using Enzyme`, `using Integrals` or `using Optimization, OptimizationOptimJL`.
 <!-- generated:end -->
 

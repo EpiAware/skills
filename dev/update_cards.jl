@@ -84,7 +84,7 @@ module Cards
             START, f.purpose, "",
             "- Docs: `$(f.docs)` (`llms.txt` when published).",
             "- GitHub: `https://github.com/$ORG/$(f.repo)` ($(f.licence) licence).",
-            "- Registered version: $version. Check yours with `Pkg.status(\"$pkg\")`, " *
+            "- Registered version: $version; check yours with `Pkg.status(\"$pkg\")`, " *
                 "and look names up with `@doc` and `names($pkg)`.",
         ]
         isempty(f.triggers) || push!(
