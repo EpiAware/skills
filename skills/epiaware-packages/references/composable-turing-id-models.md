@@ -5,7 +5,7 @@ A toolkit for composable probabilistic infectious disease modelling in Julia.
 
 - Docs: `https://composableturingidmodels.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposableTuringIDModels.jl` (Apache-2.0 licence).
-- Registered version: `0.1.2`. Check yours with `Pkg.status("ComposableTuringIDModels")`, and look names up with `@doc` and `names(ComposableTuringIDModels)`.
+- Registered version: `0.1.2`; check yours with `Pkg.status("ComposableTuringIDModels")`, and look names up with `@doc` and `names(ComposableTuringIDModels)`.
 - Extensions load with `using Catalyst, ModelingToolkit` or `using Enzyme`.
 <!-- generated:end -->
 

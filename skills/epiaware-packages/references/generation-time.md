@@ -5,7 +5,7 @@ Generation time and serial interval distributions for infectious disease modelli
 
 - Docs: `https://generationtime.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/GenerationTime.jl` (MIT licence).
-- Registered version: none yet, so this describes `main`. Check yours with `Pkg.status("GenerationTime")`, and look names up with `@doc` and `names(GenerationTime)`.
+- Registered version: none yet, so this describes `main`; check yours with `Pkg.status("GenerationTime")`, and look names up with `@doc` and `names(GenerationTime)`.
 - Extensions load with `using LoweredDistributions` or `using ReproductionNumber`.
 <!-- generated:end -->
 

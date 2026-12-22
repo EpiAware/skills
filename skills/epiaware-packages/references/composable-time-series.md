@@ -5,7 +5,7 @@ Build, fit and forecast time series models, such as ARIMA and exponential smooth
 
 - Docs: `https://composabletimeseries.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposableTimeSeries.jl` (MIT licence).
-- Registered version: none yet, so this describes `main`. Check yours with `Pkg.status("ComposableTimeSeries")`, and look names up with `@doc` and `names(ComposableTimeSeries)`.
+- Registered version: none yet, so this describes `main`; check yours with `Pkg.status("ComposableTimeSeries")`, and look names up with `@doc` and `names(ComposableTimeSeries)`.
 - Extensions load with `using Bijectors`, `using DistributionsInference`, `using EnzymeCore`, `using GPUArraysCore`, `using GeneralisedFilters`, `using KernelFunctions` or `using KernelFunctions, TemporalGPs`.
 <!-- generated:end -->
 

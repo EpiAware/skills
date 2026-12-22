@@ -5,7 +5,7 @@ A verb grammar for n-ary composition over any `Distributions.jl` distribution.
 
 - Docs: `https://composeddistributions.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposedDistributions.jl` (MIT licence).
-- Registered version: `0.1.1`. Check yours with `Pkg.status("ComposedDistributions")`, and look names up with `@doc` and `names(ComposedDistributions)`.
+- Registered version: `0.1.1`; check yours with `Pkg.status("ComposedDistributions")`, and look names up with `@doc` and `names(ComposedDistributions)`.
 - Extensions load with `using Bijectors` or `using Mooncake`.
 <!-- generated:end -->
 

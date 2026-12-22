@@ -5,7 +5,7 @@ Primary event censored distributions for Distributions.jl.
 
 - Docs: `https://censoreddistributions.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/CensoredDistributions.jl` (MIT licence).
-- Registered version: `0.2.22`. Check yours with `Pkg.status("CensoredDistributions")`, and look names up with `@doc` and `names(CensoredDistributions)`.
+- Registered version: `0.2.22`; check yours with `Pkg.status("CensoredDistributions")`, and look names up with `@doc` and `names(CensoredDistributions)`.
 - Extensions load with `using ChainRulesCore`, `using ChainRulesCore, Mooncake`, `using Enzyme`, `using ForwardDiff`, `using Integrals` or `using ReverseDiff`.
 <!-- generated:end -->
 

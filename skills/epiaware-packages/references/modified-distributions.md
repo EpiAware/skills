@@ -5,7 +5,7 @@ Wrappers for Distributions.jl univariate distributions that each change one beha
 
 - Docs: `https://modifieddistributions.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ModifiedDistributions.jl` (MIT licence).
-- Registered version: `0.1.0`. Check yours with `Pkg.status("ModifiedDistributions")`, and look names up with `@doc` and `names(ModifiedDistributions)`.
+- Registered version: `0.1.0`; check yours with `Pkg.status("ModifiedDistributions")`, and look names up with `@doc` and `names(ModifiedDistributions)`.
 - Extensions load with `using ComposedDistributions`, `using ConvolvedDistributions, EpiAwareADTools` or `using QuadGK`.
 <!-- generated:end -->
 

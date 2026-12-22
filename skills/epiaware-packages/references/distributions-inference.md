@@ -5,7 +5,7 @@ The inference layer for the EpiAware composable-modelling stack.
 
 - Docs: `https://distributionsinference.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/DistributionsInference.jl` (MIT licence).
-- Registered version: `0.1.0`. Check yours with `Pkg.status("DistributionsInference")`, and look names up with `@doc` and `names(DistributionsInference)`.
+- Registered version: `0.1.0`; check yours with `Pkg.status("DistributionsInference")`, and look names up with `@doc` and `names(DistributionsInference)`.
 - Extensions load with `using Bijectors`, `using ComposedDistributions`, `using DynamicPPL`, `using DynamicPPL, FlexiChains`, `using FlexiChains`, `using Mooncake` or `using Optim`.
 <!-- generated:end -->
 

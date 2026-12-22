@@ -5,7 +5,7 @@ Reproduction numbers from growth rates, incidence, compartmental models and offs
 
 - Docs: `https://reproductionnumber.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ReproductionNumber.jl` (MIT licence).
-- Registered version: none yet, so this describes `main`. Check yours with `Pkg.status("ReproductionNumber")`, and look names up with `@doc` and `names(ReproductionNumber)`.
+- Registered version: none yet, so this describes `main`; check yours with `Pkg.status("ReproductionNumber")`, and look names up with `@doc` and `names(ReproductionNumber)`.
 - Extensions load with `using LoweredDistributions` or `using SciMLBase`.
 <!-- generated:end -->
 
