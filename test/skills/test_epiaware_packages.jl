@@ -91,7 +91,8 @@
         # and run them by hand until the releases are out.
         for block in blocks
             parsed = Meta.parseall(block)
-            @test !any(ex -> Meta.isexpr(ex, (:error, :incomplete)), parsed.args)
+            bad(ex) = Meta.isexpr(ex, (:error, :incomplete))
+            @test !any(bad, parsed.args)
         end
         @test all(<=(85), length.(split(join(blocks), '\n')))
     end
