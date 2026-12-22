@@ -3,7 +3,7 @@
 # metadata (`manifest.json`), off-truth Tier 1 checks, held-out Tier 2 audit
 # expectations, and a `SHA256SUMS` checksum manifest.
 
-"""
+@doc raw"""
     LinelistDataAuditFixtures
 
 Internal deterministic generator for the `linelist-data-audit` skill canonical
@@ -25,7 +25,9 @@ const _ORIGIN_DATE = Date(2024, 1, 1)
 const _AGE_GROUPS = ("0-19", "20-39", "40-59", "60-79", "80+")
 const _REGIONS = ("North", "South", "East", "West")
 
-_iso_date(day_idx::Integer)::String = string(_ORIGIN_DATE + Day(Int(day_idx) - 1))
+_iso_date(day_idx::Integer)::String = string(
+    _ORIGIN_DATE + Day(Int(day_idx) - 1)
+)
 
 function _build_l1(rng::AbstractRNG)
     # 120 unique cases; cutoff day 70 (2024-03-10).
@@ -43,7 +45,8 @@ function _build_l1(rng::AbstractRNG)
 
     header = [
         "record_id", "case_id", "vintage_date", "onset_date", "hospital_date",
-        "death_date", "report_date", "clinical_status", "age_group", "region", "stream",
+        "death_date", "report_date", "clinical_status", "age_group", "region",
+        "stream",
     ]
     rows = Vector{Any}[]
     rec_id = 0
@@ -79,8 +82,12 @@ function _build_l1(rng::AbstractRNG)
 
         onset_d = 5 + mod(i * 3, 45)
         rep_d = onset_d + rand(rng, 1:5)
-        is_hosp = (i in hosp_after_death_cases) || (i in onset_after_death_cases) || (mod(i, 3) == 0)
-        is_dead = (i in onset_after_death_cases) || (i in hosp_after_death_cases) || (mod(i, 12) == 0)
+        is_hosp = (i in hosp_after_death_cases) || (
+            i in onset_after_death_cases
+        ) || (mod(i, 3) == 0)
+        is_dead = (
+            i in onset_after_death_cases
+        ) || (i in hosp_after_death_cases) || (mod(i, 12) == 0)
         hosp_d = is_hosp ? onset_d + rand(rng, 2:6) : 0
         death_d = is_dead ? max(hosp_d, onset_d) + rand(rng, 3:8) : 0
         status = is_dead ? "deceased" : (is_hosp ? "discharged" : "outpatient")
@@ -90,7 +97,8 @@ function _build_l1(rng::AbstractRNG)
             onset_d, death_d = death_d, onset_d
             hosp_d = 0
         elseif i in hosp_after_death_cases
-            # Hospital admission recorded after death date (biologically impossible).
+            # Hospital admission recorded after death date (biologically
+            # impossible).
             hosp_d = death_d + rand(rng, 2:4)
         elseif i in onset_after_report_cases
             # Report recorded before symptom onset (biologically impossible).
@@ -140,7 +148,8 @@ function _build_l1(rng::AbstractRNG)
         push!(rows, latest_row)
 
         if i in exact_dup_cases
-            # Exact duplicate record (same case_id, vintage_date, and clinical fields).
+            # Exact duplicate record (same case_id, vintage_date, and clinical
+            # fields).
             rec_id += 1
             dup_row = copy(latest_row)
             dup_row[1] = @sprintf("REC-%04d", rec_id)
@@ -171,7 +180,8 @@ function _build_l1(rng::AbstractRNG)
             "onset_after_report_cases" => n_onset_rep,
             "right_truncated_active_cases" => n_rt_active,
             "clean_cases_retained_without_flag" => n_clean_dedup,
-            "ledger_total_accounted" => n_exact + n_amend + n_impossible + n_clean_dedup,
+            "ledger_total_accounted" =>
+                n_exact + n_amend + n_impossible + n_clean_dedup,
         ),
         "negative_controls" => Dict{String, Any}(
             "drop_all_duplicate_case_ids_loses_cases" => n_exact + n_amend,
@@ -186,7 +196,10 @@ function _build_l2(rng::AbstractRNG)
     # 140 cases: strong Monday heaping, mixed date/timestamp/timezone precision,
     # and k-anonymity unique quasi-identifier cells.
     n_cases = 140
-    header = ["case_id", "onset_raw", "report_raw", "timezone_offset", "age_group", "region"]
+    header = [
+        "case_id", "onset_raw", "report_raw", "timezone_offset", "age_group",
+        "region",
+    ]
     rows = Vector{Any}[]
 
     # 2024-01-01 is Monday (weekday 1).
@@ -198,7 +211,8 @@ function _build_l2(rng::AbstractRNG)
 
     for i in 1:n_cases
         cid = @sprintf("HEAP-%04d", i)
-        # First 6 cases are deliberate k=1 quasi-identifier cells on distinct dates.
+        # First 6 cases are deliberate k=1 quasi-identifier cells on distinct
+        # dates.
         if i <= 6
             onset_d = 50 + i
             age = "80+"
@@ -208,7 +222,8 @@ function _build_l2(rng::AbstractRNG)
             week = mod(i, 7) # weeks 0..6 (days 1..49)
             wday = rand(rng, Bernoulli(0.45)) ? 1 : rand(rng, 2:7)
             onset_d = week * 7 + wday
-            # Pair ages/regions so remaining cells have multiplicity >= 2 on common dates.
+            # Pair ages/regions so remaining cells have multiplicity >= 2 on
+            # common dates.
             age = _AGE_GROUPS[mod1(div(i, 12) + 1, 4)]
             reg = _REGIONS[mod1(div(i, 24) + 1, 2)]
         end
@@ -219,8 +234,10 @@ function _build_l2(rng::AbstractRNG)
         qi_counts[qi_key] = get(qi_counts, qi_key, 0) + 1
 
         if i in 7:14
-            # +04:00 early-morning onset shifts local calendar date to onset_d + 1 while
-            # UTC date is onset_d, triggering spurious negative delays under naive slicing.
+            # +04:00 early-morning onset shifts local calendar date to onset_d +
+            # 1 while
+            # UTC date is onset_d, triggering spurious negative delays under
+            # naive slicing.
             tz = "+04:00"
             onset_local_iso = _iso_date(onset_d + 1)
             onset_raw = "$(onset_local_iso)T01:30:00+04:00"
@@ -232,7 +249,8 @@ function _build_l2(rng::AbstractRNG)
             naive_delay < 0 && (naive_neg_delays += 1)
             utc_delay < 0 && (utc_neg_delays += 1)
         elseif i in 15:20
-            # Late-evening -05:00 timestamp where local date is onset_d - 1, UTC date is onset_d.
+            # Late-evening -05:00 timestamp where local date is onset_d - 1, UTC
+            # date is onset_d.
             tz = "-05:00"
             onset_local_iso = _iso_date(onset_d - 1)
             onset_raw = "$(onset_local_iso)T22:15:00-05:00"
@@ -255,7 +273,9 @@ function _build_l2(rng::AbstractRNG)
     end
 
     expected_per_day = n_cases / 7.0
-    chi2 = sum(((c - expected_per_day)^2) / expected_per_day for c in weekday_counts)
+    chi2 = sum(
+        ((c - expected_per_day)^2) / expected_per_day for c in weekday_counts
+    )
     k1_cells = count(==(1), values(qi_counts))
 
     tier2 = Dict{String, Any}(
@@ -280,9 +300,12 @@ end
 
 function _build_l3(rng::AbstractRNG)
     # 150 cases observed at cutoff day 70 (2024-03-10).
-    # - 1..100: complete observed exposure, onset, report (shorter delays ~3d, lower severity ~20%).
-    # - 101..130: genuinely missing exposure_date (MNAR: longer delays ~9d, higher severity ~73%).
-    # - 131..150: recent onset near cutoff (days 66..70) whose report_date has not yet arrived
+    # - 1..100: complete observed exposure, onset, report (shorter delays ~3d,
+    # lower severity ~20%).
+    # - 101..130: genuinely missing exposure_date (MNAR: longer delays ~9d,
+    # higher severity ~73%).
+    # - 131..150: recent onset near cutoff (days 66..70) whose report_date has
+    # not yet arrived
     #             (right-truncated, NOT unrecorded missing date).
     cutoff_day = 70
     cutoff_iso = _iso_date(cutoff_day)
@@ -343,7 +366,8 @@ function _build_l3(rng::AbstractRNG)
                 ],
             )
         else
-            # Right-truncated recent cases: report has not yet occurred by cutoff_day.
+            # Right-truncated recent cases: report has not yet occurred by
+            # cutoff_day.
             onset_d = cutoff_day - mod(i, 5)
             exp_d = onset_d - rand(rng, 2:4)
             severe = Int(rand(rng, Bernoulli(0.3)))
@@ -397,13 +421,15 @@ function _build_tier1()::Dict{String, Any}
     exp_day = sum(toy_weekdays) / 7.0
     toy_chi2 = sum(((c - exp_day)^2) / exp_day for c in toy_weekdays)
     return Dict{String, Any}(
-        "purpose" => "Off-truth deterministic rule checks for linelist-data-audit Stage 3 Tier 1",
+        "purpose" => "Off-truth deterministic rule checks for " *
+            "linelist-data-audit Stage 3 Tier 1",
         "dedup_vs_amendment_toy" => Dict{String, Any}(
             "input_rows" => 4,
             "unique_cases" => 2,
             "exact_duplicates_removed" => 1,
             "vintage_amendments_superseded" => 1,
-            "rule" => "Collapse exact duplicates first; retain latest vintage_date per case_id",
+            "rule" => "Collapse exact duplicates first; retain latest " *
+                "vintage_date per case_id",
         ),
         "timezone_normalisation_toy" => Dict{String, Any}(
             "onset_raw" => "2024-02-02T01:30:00+04:00",
@@ -425,7 +451,7 @@ function _build_tier1()::Dict{String, Any}
     )
 end
 
-"""
+@doc raw"""
     generate(dir::AbstractString; seed_salt::Integer = 0) -> Vector{String}
 
 Generate the deterministic dirty-linelist CSV fixtures (`L1`–`L3`), observable
@@ -485,29 +511,35 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
         "fixture_schema_version" => FIXTURE_SCHEMA_VERSION,
         "skill" => "linelist-data-audit",
         "conventions" => Dict{String, Any}(
-            "date_format" => "ISO 8601 (YYYY-MM-DD or full RFC 3339 timestamp with offset)",
-            "timezone_normalisation" => "Convert timestamps to UTC before deriving calendar dates",
+            "date_format" => "ISO 8601 (YYYY-MM-DD or full RFC 3339 " *
+                "timestamp with offset)",
+            "timezone_normalisation" => "Convert timestamps to UTC before " *
+                "deriving calendar dates",
             "missing_value_encoding" => "Empty string in CSV",
-            "vintage_resolution" => "Deduplicate exact duplicates first, then keep latest vintage_date",
+            "vintage_resolution" => "Deduplicate exact duplicates first, " *
+                "then keep latest vintage_date",
         ),
         "fixtures" => Any[
             Dict{String, Any}(
                 "id" => "L1_date_swaps_and_amendments",
                 "file" => "data/L1_date_swaps_and_amendments.csv",
                 "rows" => length(l1.rows),
-                "trigger" => "Mandatory baseline for linelist deduplication, vintages, and ordering",
+                "trigger" => "Mandatory baseline for linelist deduplication, " *
+                    "vintages, and ordering",
             ),
             Dict{String, Any}(
                 "id" => "L2_heaping_and_mixed_precision",
                 "file" => "data/L2_heaping_and_mixed_precision.csv",
                 "rows" => length(l2.rows),
-                "trigger" => "Mixed date/timestamp precision, timezones, heaping, or public sharing",
+                "trigger" => "Mixed date/timestamp precision, timezones, " *
+                    "heaping, or public sharing",
             ),
             Dict{String, Any}(
                 "id" => "L3_informative_missingness",
                 "file" => "data/L3_informative_missingness.csv",
                 "rows" => length(l3.rows),
-                "trigger" => "Missing event dates alongside an active observation cutoff",
+                "trigger" => "Missing event dates alongside an active " *
+                    "observation cutoff",
             ),
         ],
     )
@@ -518,9 +550,24 @@ function generate(dir::AbstractString; seed_salt::Integer = 0)::Vector{String}
     l3.tier2["fixture_schema_version"] = FIXTURE_SCHEMA_VERSION
     push!(written, save_json(joinpath(data_dir, "manifest.json"), manifest))
     push!(written, save_json(joinpath(t1_dir, "tier1_checks.json"), t1))
-    push!(written, save_json(joinpath(t2_dir, "L1_date_swaps_and_amendments.json"), l1.tier2))
-    push!(written, save_json(joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"), l2.tier2))
-    push!(written, save_json(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2))
+    push!(
+        written,
+        save_json(
+            joinpath(t2_dir, "L1_date_swaps_and_amendments.json"),
+            l1.tier2
+        )
+    )
+    push!(
+        written,
+        save_json(
+            joinpath(t2_dir, "L2_heaping_and_mixed_precision.json"),
+            l2.tier2
+        )
+    )
+    push!(
+        written,
+        save_json(joinpath(t2_dir, "L3_informative_missingness.json"), l3.tier2)
+    )
 
     push!(written, write_sha256sums(dir))
     return written

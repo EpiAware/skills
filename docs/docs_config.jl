@@ -206,15 +206,15 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # The getting-started sub-group is always placed first. A Literate page is
 # named by its rendered `.md`, and its source is registered above by the same
 # relative path (`"getting-started/first-fit.jl"`).
-const TUTORIALS = Pair{String, Any}[
-    "Worked walkthroughs" => [
-        "Delay to Rt handoff" => "walkthroughs/delay-to-rt.md",
-        "Nowcasting to evaluation" => "walkthroughs/nowcast-to-evaluation.md",
-    ],
-]
+const TUTORIALS = Pair{String, Any}[]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
-const HOW_TO_GUIDES = Pair{String, Any}[]
+const HOW_TO_GUIDES = Pair{String, Any}[
+    "Interactive session" => "interactive-session.md",
+    "Delegated agent" => "delegated-agent.md",
+    "Team and CI" => "team-and-ci.md",
+    "Chaining skills" => "chaining-skills.md",
+]
 
 # Explanation: concept pages, under `docs/src/explanation/`.
 const EXPLANATION = Pair{String, Any}[

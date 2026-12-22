@@ -28,13 +28,17 @@
             SkillTestHelpers.make_minimal_repo(
                 dir;
                 skill_name = "bloat",
-                skill_md = "---\nname: bloat\ndescription: $(strip(long_desc))\nlicense: MIT\n---\n\n$(body_lines)\n",
+                skill_md = "---\nname: bloat\ndescription: " *
+                    "$(strip(long_desc))\nlicense: MIT\n---\n\n$(body_lines)\n",
                 sync_manifests = true,
             )
             bad = lint_skills_repo(dir)
             @test !bad.ok
             @test any(e -> occursin("50 lines", e), bad.errors)
-            @test any(e -> occursin("650", e) && occursin("Level 1", e), bad.errors)
+            @test any(
+                e -> occursin("650", e) && occursin("Level 1", e),
+                bad.errors
+            )
         end
     end
 
@@ -45,7 +49,9 @@
         skills_dir = joinpath(root, "skills")
         shipped_skills = Set(
             d for d in readdir(skills_dir) if
-                !startswith(d, ".") && isfile(joinpath(skills_dir, d, "SKILL.md"))
+                !startswith(d, ".") && isfile(
+                    joinpath(skills_dir, d, "SKILL.md")
+                )
         )
         @test length(shipped_skills) == 13
         @test Set(string.(triggers["target_skills"])) == shipped_skills
@@ -53,7 +59,8 @@
         cases = triggers["cases"]
         @test length(cases) == 10 * length(shipped_skills)
 
-        # Verify high-confusion boundaries across original and newly shipped skills.
+        # Verify high-confusion boundaries across original and newly shipped
+        # skills.
         neg_pairs = Set(
             (string(c["skill"]), string(c["expected_alternative"]))
                 for c in cases if c["should_trigger"] === false
@@ -88,7 +95,8 @@
             @test (a, b) in neg_pairs
         end
 
-        # Verify julia-workflow has near-miss negative for routine Julia modelling with working env.
+        # Verify julia-workflow has near-miss negative for routine Julia
+        # modelling with working env.
         @test any(
             c -> string(c["skill"]) == "julia-workflow" &&
                 c["should_trigger"] === false &&

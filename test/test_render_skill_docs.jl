@@ -3,13 +3,15 @@
     using Test: @test, @testset
 
     mktempdir() do tmp
-        # Keep a tracked overview index and a stale skill folder to verify cleanup.
+        # Keep a tracked overview index and a stale skill folder to verify
+        # cleanup.
         out_dir = joinpath(tmp, "docs", "src", "skills")
         mkpath(joinpath(out_dir, "stale-skill"))
         write(joinpath(out_dir, "index.md"), "# Skills Catalogue\n")
         write(joinpath(out_dir, "stale-skill", "index.md"), "# Stale\n")
 
-        # Create a minimal fixture-bearing skill with tricky link and backtick cases.
+        # Create a minimal fixture-bearing skill with tricky link and backtick
+        # cases.
         sdir = joinpath(tmp, "skills", "demo-skill")
         mkpath(joinpath(sdir, "references"))
         mkpath(joinpath(sdir, "assets", "fixtures", "data"))
@@ -68,7 +70,10 @@
 
         @testset "stale skill directories removed while index.md preserved" begin
             @test isfile(joinpath(out_dir, "index.md"))
-            @test read(joinpath(out_dir, "index.md"), String) == "# Skills Catalogue\n"
+            @test read(
+                joinpath(out_dir, "index.md"),
+                String
+            ) == "# Skills Catalogue\n"
             @test !isdir(joinpath(out_dir, "stale-skill"))
         end
 
@@ -83,7 +88,10 @@
                 txt,
             )
             @test occursin("# Demo Skill", txt)
-            @test occursin("Demo skill for testing rendered documentation pages.", txt)
+            @test occursin(
+                "Demo skill for testing rendered documentation pages.",
+                txt
+            )
             @test occursin("MIT", txt)
             @test occursin("[stage one](01-stage.md)", txt)
             @test occursin("[anchor](01-stage.md#step-2)", txt)

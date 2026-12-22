@@ -8,7 +8,8 @@
     DDF = EpiAwareSkills.DelayDistributionFixtures
 
     @testset "Deterministic fixture parity and SHA256SUMS" begin
-        # FiniteDiff SE/CI-width summaries vary up to ~2.22e-3 across Julia 1.12/1.13.
+        # FiniteDiff SE/CI-width summaries vary up to ~2.22e-3 across
+        # Julia 1.12/1.13.
         SkillTestHelpers.assert_fixture_parity(DDF, fixtures_dir; rtol = 5.0e-3)
     end
 
@@ -28,7 +29,10 @@
 
     @testset "Tier 1/2 contracts and EpiAware package delegation" begin
         @test !isdefined(DDF, :verify_analytical_vs_quadgk)
-        contract_errors = DDF.audit_fixture_contracts(fixtures_dir; skill_dir = skill_dir)
+        contract_errors = DDF.audit_fixture_contracts(
+            fixtures_dir;
+            skill_dir = skill_dir,
+        )
         @test isempty(contract_errors)
     end
 end
