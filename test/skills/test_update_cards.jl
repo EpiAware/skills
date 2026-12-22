@@ -33,8 +33,17 @@
         """
         @test C.opening_sentence(readme) == "Tools for Distributions.jl that do one thing."
         @test C.opening_sentence("# A\n") == ""
-        project = Dict("extensions" => Dict("X" => "Optim", "Y" => ["Zed", "Bee"], "Z" => "Optim"))
+        project = Dict("extensions" => Dict("X" => "Optim", "Y" => ["Zed", "Bee"], "Z" => "Optim", "T" => ["Enzyme", "EnzymeTestUtils"]))
         @test C.extension_triggers(project) == ["using Bee, Zed", "using Optim"]
+    end
+
+    @testset "the docs site does not show the markers" begin
+        mktempdir() do dir
+            pages = EpiAwareSkills.render_skill_docs(root; out_dir = dir)
+            text = join(read.(pages, String))
+            @test occursin("Registered version", text)
+            @test !occursin("generated:", text)
+        end
     end
 
     facts = (;

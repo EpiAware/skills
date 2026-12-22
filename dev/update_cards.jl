@@ -66,9 +66,15 @@ module Cards
         return ""
     end
 
-    "The `using` line for each extension, from a parsed `Project.toml`."
+    """
+        extension_triggers(project) -> Vector{String}
+
+    The `using` line for each extension, from a parsed `Project.toml`. Extensions
+    that need a testing package are left out, as users do not load those.
+    """
     function extension_triggers(project::AbstractDict)::Vector{String}
-        triggers = (t isa String ? [t] : t for t in values(get(project, "extensions", Dict())))
+        triggers = [t isa String ? [t] : t for t in values(get(project, "extensions", Dict()))]
+        filter!(t -> !any(p -> p == "Test" || endswith(p, "TestUtils"), t), triggers)
         return sort!(unique("using " * join(sort(t), ", ") for t in triggers))
     end
 

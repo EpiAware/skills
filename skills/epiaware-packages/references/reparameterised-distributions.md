@@ -6,7 +6,7 @@ Parameter-convention switches for Distributions.jl.
 - Docs: `https://reparameteriseddistributions.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ReparameterisedDistributions.jl` (MIT licence).
 - Registered version: `0.3.0`; check yours with `Pkg.status("ReparameterisedDistributions")`, and look names up with `@doc` and `names(ReparameterisedDistributions)`.
-- Extensions load with `using Enzyme`, `using ForwardDiff`, `using Mooncake`, `using Roots` or `using Test`.
+- Extensions load with `using Enzyme`, `using ForwardDiff`, `using Mooncake` or `using Roots`.
 <!-- generated:end -->
 
 ## When to Use It
