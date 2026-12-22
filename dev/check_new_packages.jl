@@ -25,12 +25,13 @@ module NewPackages
         card_packages(skill_dir) -> Set{String}
 
     Repository names that have a card, read from each card's `- GitHub:` line.
+    Pages named `examples-*.md` are not cards.
     """
     function card_packages(skill_dir::AbstractString)::Set{String}
         names = Set{String}()
         dir = joinpath(skill_dir, "references")
         for file in readdir(dir; join = true)
-            endswith(file, ".md") || continue
+            endswith(file, ".md") && !startswith(basename(file), "examples-") || continue
             m = match(_CARD_RE, read(file, String))
             m === nothing && error("No `- GitHub:` line naming an $ORG repository in $file")
             push!(names, m.captures[1])

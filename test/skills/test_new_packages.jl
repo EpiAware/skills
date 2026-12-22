@@ -9,8 +9,6 @@
 
     @testset "reads the repository's own cards and exceptions" begin
         cards = N.card_packages(joinpath(root, "skills", "epiaware-packages"))
-        n_files = count(endswith(".md"), readdir(joinpath(root, "skills", "epiaware-packages", "references")))
-        @test length(cards) == n_files
         @test "CensoredDistributions.jl" in cards
         @test "ScoringRules.jl" in cards
         skipped = N.exceptions(joinpath(root, "dev", "packages_without_card.toml"))
@@ -24,6 +22,7 @@
             write(joinpath(dir, "references", "a.md"), "See https://github.com/EpiAware/B.jl\n")
             @test_throws ErrorException N.card_packages(dir)
             write(joinpath(dir, "references", "a.md"), "- GitHub: https://github.com/EpiAware/A.jl (MIT).\n")
+            write(joinpath(dir, "references", "examples-a.md"), "Tested code, not a card.\n")
             @test N.card_packages(dir) == Set(["A.jl"])
             path = joinpath(dir, "x.toml")
             write(path, "\"A.jl\" = \"\"\n")
