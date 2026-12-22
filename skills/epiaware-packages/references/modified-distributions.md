@@ -1,24 +1,25 @@
 # `ModifiedDistributions.jl`
 
-- Live docs: `https://modifieddistributions.epiaware.org/dev/` (`getting-started/` and `llms.txt` when published; no tagged release yet).
+<!-- generated:start -->
+Wrappers for Distributions.jl univariate distributions that each change one behaviour — rescaling, likelihood weighting, hazard modification, or a forward transform — while everything else keeps working, plus the generic `get_dist` unwrap protocol.
+
+- Docs: `https://modifieddistributions.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ModifiedDistributions.jl` (MIT licence).
+- Registered version: `0.1.0`. Check yours with `Pkg.status("ModifiedDistributions")`, and look names up with `@doc` and `names(ModifiedDistributions)`.
+- Extensions load with `using ComposedDistributions`, `using ConvolvedDistributions, EpiAwareADTools` or `using QuadGK`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `ModifiedDistributions.jl` for generic distribution modifiers such as affine transforms, weighting, thinning, and cumulative transforms.
-Use `CensoredDistributions.jl` for epidemiological censoring and truncation and `ReparameterisedDistributions.jl` for switching parameterisations.
+For changing a distribution without writing a new one: shift, scale, weight, thin, tilt, or alter its hazard.
+Use `CensoredDistributions.jl` for censoring and `ReparameterisedDistributions.jl` for a mean and standard deviation.
 
-## Gotchas and Extension Triggers
+- `affine(d; scale, shift)`, `weight(d, n)` for `n` identical records, and `tilt` for exponential growth or decline.
+- `thin(d, p)` is an event that happens with probability `p`; `occurrence_probability` and `is_defective` report it.
+- `modify` changes the hazard by an effect, `piecewise_effect` lets the effect change over time, and `conditioned_on(d, f; prob)` keeps the values where `f` is true.
 
-- Integration with composed graphs, convolutions, and quadrature activates only after loading trigger packages (`using ComposedDistributions`, `using ConvolvedDistributions`, or `using QuadGK`).
+## Gotchas
 
-## Next Release (`dev` Branch)
-
-- **Breaking:** `thin(dist, p)` is a defective law: `pdf` and `cdf` scale by `p`, `cdf(d, Inf) == p`, and `rand` returns `missing` with probability `1 - p`.
-- **Breaking:** `total_mass` is replaced by `occurrence_probability` (owned by `ConvolvedDistributions.jl`) and `is_defective`.
-- **Breaking:** Julia `1.12` is the minimum, and `ConvolvedDistributions.jl` becomes a hard dependency.
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("ModifiedDistributions")`.
-Inspect current modifier functions via `@doc` and `names(ModifiedDistributions)`.
+- Written for `0.2`, not released when this card was written.
+- `thin(d, p)` scales `pdf` and `cdf` by `p`, and `rand` returns `missing` with probability `1 - p`, so handle `missing` in simulations.
+- `total_mass` is now `occurrence_probability`, and `weight` replaces the version in `CensoredDistributions.jl`; Julia `1.12` is the minimum.

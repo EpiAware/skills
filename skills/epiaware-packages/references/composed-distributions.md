@@ -1,25 +1,28 @@
 # `ComposedDistributions.jl`
 
-- Live docs: `https://composeddistributions.epiaware.org/dev/` (`getting-started/` and `llms.txt` when published; `stable/` is not yet deployed).
+<!-- generated:start -->
+A verb grammar for n-ary composition over any `Distributions.jl` distribution.
+
+- Docs: `https://composeddistributions.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposedDistributions.jl` (MIT licence).
+- Registered version: `0.1.1`. Check yours with `Pkg.status("ComposedDistributions")`, and look names up with `@doc` and `names(ComposedDistributions)`.
+- Extensions load with `using Bijectors` or `using Mooncake`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `ComposedDistributions.jl` to build compositional event graphs combining multiple distributions in sequence, in parallel, or under competing risks.
-Use `ConvolvedDistributions.jl` for simple delay sums and `LoweredDistributions.jl` to lower composed graphs to ODE, CTMC, or jump representations.
+For pathways of several events, such as onset to admission to death or recovery, scored as one distribution.
+Use `ConvolvedDistributions.jl` for a plain sum of delays and `LoweredDistributions.jl` to turn a pathway into a compartmental model.
 
-## Gotchas and Extension Triggers
+- `sequential` puts events in order, `parallel` runs branches side by side, `resolve` splits by probability, and `compete` races causes.
+- `uncertain(d; alpha = prior)` marks what to estimate, `shared` and `pool` tie parameters, and `composed_to_table` lists them.
+- A record is a named tuple of event times with `missing` for unseen events, and the reserved fields `interval` (date width) and `obs_time` (cut-off).
+- See [delay examples](examples-delays.md) for a scored pathway.
 
-- Optimisation and Mooncake AD extensions activate only after loading trigger packages (`using Optimization`, `using OptimizationOptimJL`, or `using Mooncake`).
-- Load `ComposedDistributions` alongside `DistributionsInference` for parameter codecs, and score right-truncated records with the reserved row field `obs_time`.
+## Gotchas
 
-## Next Release (`dev` Branch)
-
-- A `Compete` cause may be a defective law, so the race has `occurrence_probability` `1 - ∏(1 - p_k)` and `rand` returns `missing` times when no cause fires.
-- Censored leaves (`primary_censored`, `interval_censored`, `double_interval_censored`) work inside a tree once `CensoredDistributions` is loaded; `censored` and `truncated` of a whole tree are still rejected.
-- **Breaking:** Gamma and Weibull parameters become `:alpha, :theta`, Exponential `:theta`, and Uniform `:a, :b` (old chains cannot be read back); the Optimization extension, `convolve_series` methods, and underscore aliases go; Julia `1.12` is the minimum.
-- In progress, not yet merged: `uncertain` will take priors on modifier parameters.
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("ComposedDistributions")` and inspect live graph constructors via `@doc` and `names(ComposedDistributions)`.
+- Written for `0.2`, not released when this card was written.
+- Build trees with the verbs above, because the node types are no longer exported; `params_table` is `composed_to_table`, and `update(skeleton; ...)` is `fill_events`.
+- Gamma and Weibull parameters are named `:alpha` and `:theta`, and Exponential `:theta`, so old chains cannot be read back.
+- `compete` refuses two or more discrete delays; race continuous delays and give records `interval = 1`.
+- Censored leaves need `using CensoredDistributions`; Julia `1.12` is the minimum.

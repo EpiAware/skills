@@ -2,7 +2,7 @@
 
 Prerequisite: `## Stage 1` in `nowcast-analysis-log.md` with cutoff `T`, max delay `D`, and detected reporting features.
 Ask the user which language, tool, and modelling paradigm they want to use before writing model code.
-If the user opts into EpiAware Julia tools, load `epiaware-packages` (`composable-recurrences.md` and `scoring-rules.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
+If the user opts into EpiAware Julia tools, load `epiaware-packages` (`composable-recurrences.md`, `scoring-rules.md`, and `examples-counts.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
 
 ## Steps
 

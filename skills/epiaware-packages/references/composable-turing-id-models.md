@@ -1,25 +1,27 @@
 # `ComposableTuringIDModels.jl`
 
-- Stable docs: `https://composableturingidmodels.epiaware.org/stable/` (`getting-started/`, `tutorials/`, and `llms.txt` when published).
+<!-- generated:start -->
+A toolkit for composable probabilistic infectious disease modelling in Julia.
+
+- Docs: `https://composableturingidmodels.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposableTuringIDModels.jl` (Apache-2.0 licence).
+- Registered version: `0.1.2`. Check yours with `Pkg.status("ComposableTuringIDModels")`, and look names up with `@doc` and `names(ComposableTuringIDModels)`.
+- Extensions load with `using Catalyst, ModelingToolkit` or `using Enzyme`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `ComposableTuringIDModels.jl` to assemble Bayesian infectious disease models in Turing from latent infection processes, observation models, and `ComposableRecurrences.jl` operators.
-Use `ComposableRecurrences.jl` for standalone deterministic operators and `DistributionsInference.jl` for standalone distribution fitting.
+For a Bayesian epidemic model in Turing, built from parts for transmission, infections, and the data.
+Use `ReproductionNumber.jl` for a quick estimate and `DistributionsInference.jl` to fit a single delay.
 
-## Gotchas and Extension Triggers
+## Gotchas
 
-- Check licence compatibility because this package uses Apache-2.0 rather than MIT.
-- Check model data-requirement and observation lead-in contracts in the live tutorials before sampling.
-- Symbolic ODE and Enzyme extensions activate only after loading trigger packages (`using Catalyst`, `using ModelingToolkit`, or `using Enzyme`).
-
-## Next Release (`composable-recurrences` Branch)
-
-- **Breaking:** version `0.2` runs the renewal, latent, and delay recursions on `ComposableRecurrences.jl` and needs Julia `1.12`.
-- **Breaking:** `accumulate_scan`, the step structs, `apply_modifier`, the `renewal_*` helpers, and `AbstractLatentModel` are removed.
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("ComposableTuringIDModels")`.
-Read the `tutorials/` section and inspect model components via `@doc` and `names(ComposableTuringIDModels)`.
+- Written for `0.2`, not released when this card was written.
+- `R_to_r`, `r_to_R`, and `expected_Rt` are in `ReproductionNumber.jl`, as `growth_rate` and `reproduction_number`.
+- `HalfNormal(μ)` is `truncated(Normal(0, σ); lower = 0)` with `σ` about `1.25μ`, because `μ` was the mean.
+- Delays take `max_delay` and `width` in place of `D` and `Δd`; `D = 15` stopped at day 14, and `max_delay = 15` includes day 15.
+- Common names such as `AR`, `RandomWalk`, and `Renewal` are no longer exported, so import them by name.
+- `forecast` is an error for Gaussian processes and `ConcatLatentModels`, where earlier versions could return wrong forecasts.
+- Julia `1.12` is the minimum.
+- Check in the tutorials what data a model needs, and how many earlier days.
+- The licence is Apache-2.0, where most of these packages use MIT.

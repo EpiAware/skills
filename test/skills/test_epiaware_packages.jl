@@ -14,8 +14,8 @@
     @test fm !== nothing
     @test occursin(r"Do not use"i, get(fm, "description", ""))
 
-    # All 10 EpiAware packages get dedicated <= 25-line progressive-disclosure
-    # cards.
+    # All 13 EpiAware packages get a dedicated card of at most 30 lines, of
+    # which about 8 are generated.
     expected_cards = Dict(
         "references/censored-distributions.md" => (
             "CensoredDistributions.jl",
@@ -57,17 +57,49 @@
             "ScoringRules.jl",
             "https://epiaware.org/ScoringRules.jl/stable/",
         ),
+        "references/composable-time-series.md" => (
+            "ComposableTimeSeries.jl",
+            "https://composabletimeseries.epiaware.org/dev/",
+        ),
+        "references/generation-time.md" => (
+            "GenerationTime.jl",
+            "https://generationtime.epiaware.org/dev/",
+        ),
+        "references/reproduction-number.md" => (
+            "ReproductionNumber.jl",
+            "https://reproductionnumber.epiaware.org/dev/",
+        ),
+    )
+    # Example pages hold code that is too long for a card.
+    example_pages = (
+        "references/examples-counts.md",
+        "references/examples-delays.md",
     )
 
     actual_refs = Set(
         "references/$f" for f in readdir(refs_dir) if endswith(f, ".md")
     )
-    @test actual_refs == Set(keys(expected_cards))
+    @test actual_refs == union(keys(expected_cards), example_pages)
+
+    for rel in example_pages
+        @test occursin(rel, content)
+        page = read(joinpath(skill_dir, rel), String)
+        @test !startswith(page, "---\n")
+        blocks = [m[1] for m in eachmatch(r"```julia\n(.*?)```"s, page)]
+        @test !isempty(blocks)
+        # The examples use unreleased packages, so check that they parse here
+        # and run them by hand until the releases are out.
+        for block in blocks
+            parsed = Meta.parseall(block)
+            @test !any(ex -> Meta.isexpr(ex, (:error, :incomplete)), parsed.args)
+        end
+        @test all(<=(85), length.(split(join(blocks), '\n')))
+    end
 
     for (rel, (pkg_name, docs_url)) in expected_cards
         @test occursin(pkg_name, content)
         card_path = joinpath(skill_dir, rel)
-        @test length(readlines(card_path)) <= 25
+        @test length(readlines(card_path)) <= 30
         card_text = read(card_path, String)
         @test !startswith(card_text, "---\n")
         @test occursin(pkg_name, card_text)
@@ -79,7 +111,9 @@
 
     # Key stale-training gotchas are explicitly documented.
     di_text = read(joinpath(refs_dir, "distributions-inference.md"), String)
-    @test occursin("exports nothing", di_text)
+    @test occursin("import these by name", lowercase(di_text))
+    @test occursin("from_inference", di_text)
+    @test occursin("Wren", di_text)
     @test occursin("DynamicPPL", di_text)
     @test occursin("Bijectors", di_text)
     @test occursin("Optim", di_text)
