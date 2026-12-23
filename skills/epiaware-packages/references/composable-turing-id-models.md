@@ -21,6 +21,7 @@ Use `ReproductionNumber.jl` for a quick estimate and `DistributionsInference.jl`
 - `HalfNormal(μ)` is `truncated(Normal(0, σ); lower = 0)` with `σ` about `1.25μ`, because `μ` was the mean.
 - Delays take `max_delay` and `width` in place of `D` and `Δd`; `D = 15` stopped at day 14, and `max_delay = 15` includes day 15.
 - `AR`, `MA`, `RandomWalk`, and `arima` come from `ComposableTimeSeries.jl`: write `LatentSeries(RandomWalk())`.
+- The parameters of an estimated delay are `delay.param1` and `delay.param2` in a chain, where `0.1.2` had `delay.θ`; wrap the inner of two estimated delays in `PrefixObservationModel`.
 - Common names such as `Renewal` are no longer exported, so import them by name.
 - `forecast(rng, model, y, chain, 7)` takes the random numbers first; it is an error for Gaussian processes and `ConcatLatentModels`, where earlier versions could return wrong forecasts.
 - Some results change without an error, so refit models with a day-of-week effect and a delay, a total whose window starts before the first observation, or a series differenced twice.
