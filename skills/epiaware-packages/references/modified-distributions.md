@@ -23,4 +23,5 @@ Use `CensoredDistributions.jl` for censoring and `ReparameterisedDistributions.j
 - Written for `0.2`, not released when this card was written.
 - `thin(d, p)` scales `pdf` and `cdf` by `p`, and `rand` returns `missing` with probability `1 - p`, so handle `missing` in simulations.
 - For a delay in whole days, `modify` is an error if it takes a hazard above one, so use `link = ModifiedDistributions.LogitLink`.
+- Put a weight on the result, as in `weight(convolved(a, b), 3.0)`, because a weight inside `convolved` or `difference` is an error.
 - `total_mass` is now `occurrence_probability`, and `weight` replaces the version in `CensoredDistributions.jl`; Julia `1.12` is the minimum.

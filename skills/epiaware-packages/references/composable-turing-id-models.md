@@ -23,6 +23,7 @@ Use `ReproductionNumber.jl` for a quick estimate and `DistributionsInference.jl`
 - `AR`, `MA`, `RandomWalk`, and `arima` come from `ComposableTimeSeries.jl`: write `LatentSeries(RandomWalk())`.
 - Common names such as `Renewal` are no longer exported, so import them by name.
 - `forecast(rng, model, y, chain, 7)` takes the random numbers first; it is an error for Gaussian processes and `ConcatLatentModels`, where earlier versions could return wrong forecasts.
+- Some results change without an error, so refit models with a delay and either weekly totals or day-of-week effects, or with a series differenced twice.
 - Julia `1.12` is the minimum.
 - Check in the tutorials what data a model needs, and how many earlier days.
 - The licence is Apache-2.0, where most of these packages use MIT.
