@@ -16,6 +16,7 @@ if git diff --cached --quiet; then
 fi
 tree=$(git write-tree)
 parents=(-p HEAD)
+branch_exists=false
 
 if git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/null; then
   others=$(git log --format=%ae "HEAD..origin/$branch" | grep -vxF "$bot" | sort -u || true)
@@ -27,9 +28,10 @@ if git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/
   # The new commit follows both main and the branch, so a plain push works.
   # Main comes first, so the commit itself changes nothing but the cards.
   parents=(-p HEAD -p "origin/$branch")
+  branch_exists=true
 fi
 
-if [ "${#parents[@]}" = 4 ] && [ "$(git rev-parse "origin/$branch^{tree}")" = "$tree" ]; then
+if "$branch_exists" && [ "$(git rev-parse "origin/$branch^{tree}")" = "$tree" ]; then
   echo "$branch already has these changes."
 else
   commit=$(git commit-tree "$tree" "${parents[@]}" -m "docs(epiaware-packages): update generated card text")

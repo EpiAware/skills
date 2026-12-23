@@ -101,7 +101,7 @@ The rest of the card is written by hand, and the script never changes it.
 julia dev/update_cards.jl
 ```
 
-The script edits the cards in place and starts a card for any package without one.
+The script edits the cards in place and starts a card for any package without one, once its docs are published.
 It needs the GitHub CLI.
 Tests fail while a card still says `STILL TO WRITE`.
 Add a package that needs no card to `dev/packages_without_card.toml`, with the reason.

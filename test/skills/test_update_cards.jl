@@ -18,11 +18,10 @@
         for path in values(cards)
             card = read(path, String)
             emptied = C.replace_block(card, C.START * C.STOP)
+            @test first(split(emptied, C.START)) == first(split(card, C.START))
+            @test last(split(emptied, C.STOP)) == last(split(card, C.STOP))
             @test occursin("## Gotchas", emptied)
         end
-        # A new card cannot merge until its hand-written parts are written.
-        unwritten(path) = occursin(C.UNWRITTEN, read(path, String))
-        @test !any(unwritten, values(cards))
     end
 
     @testset "text taken from a package" begin
@@ -165,6 +164,29 @@
         end
     end
 
+    @testset "a new package waits for its docs" begin
+        with_repo() do dir, refs
+            before = snapshot(refs)
+            old_only(url) = (; outcome = occursin("old", url) ? :ok : :broken)
+            log = IOBuffer()
+            C.main(; gh = fake_gh(), check = old_only, root = dir, io = log)
+            after = snapshot(refs)
+            @test !haskey(after, "new.md")
+            skill = joinpath("..", "SKILL.md")
+            @test after[skill] == before[skill]
+            @test occursin("`0.2.0`", after["old.md"])
+            @test after["old.md"] != before["old.md"]
+            @test occursin("New.jl has no published docs", String(take!(log)))
+            # A card that exists must keep a working link.
+            none(url) = (; outcome = :broken)
+            now = snapshot(refs)
+            @test_throws ErrorException C.main(;
+                gh = fake_gh(), check = none, root = dir, io = devnull,
+            )
+            @test snapshot(refs) == now
+        end
+    end
+
     @testset "a failed read changes nothing" begin
         reads = (
             "orgs/", "JuliaRegistries", "git/trees", "git/blobs", "license",
@@ -185,5 +207,16 @@
                 gh = fake_gh(), check = down, root = dir, io = devnull,
             )
         end
+    end
+end
+
+@testitem "every package card is fully written" tags = [:skills] begin
+    using EpiAwareSkills: EpiAwareSkills
+    using Test: @test
+
+    dir = joinpath(pkgdir(EpiAwareSkills), "skills", "epiaware-packages")
+    refs = joinpath(dir, "references")
+    for path in readdir(refs; join = true)
+        @test !occursin("STILL TO WRITE", read(path, String))
     end
 end

@@ -154,6 +154,7 @@ module Cards
         return isempty(found) ? nothing : maximum(found)
     end
 
+    # Where the docs are. A package with no card may have none yet: `nothing`.
     function _docs_root(repo, card, check)
         m = card === nothing ? nothing : match(_DOCS_RE, card)
         base = m === nothing ? "https://$(lowercase(chopsuffix(repo, ".jl"))).epiaware.org/" : m.captures[1]
@@ -162,6 +163,7 @@ module Cards
             outcome == :ok && return root
             outcome == :transient && error("Could not check $root")
         end
+        card === nothing && return nothing
         error("No docs found for $repo under $base")
     end
 
@@ -194,7 +196,7 @@ module Cards
     function main(;
             gh = _gh, check = EpiawareUrlAudit.check_url_with_retries,
             root = dirname(@__DIR__), io = stdout,
-        )::Int
+        )
         skill_dir = joinpath(root, "skills", "epiaware-packages")
         cards = card_files(joinpath(skill_dir, "references"))
         skipped = exceptions(joinpath(root, "dev", "packages_without_card.toml"))
@@ -217,6 +219,8 @@ module Cards
                 facts === nothing && error("$repo has a card but is not a readable package")
                 text = replace_block(card, render_block(facts))
                 text == card || push!(writes, cards[repo] => text)
+            elseif facts !== nothing && facts.docs === nothing
+                println(io, "::warning::$repo has no published docs, so no card was started")
             elseif facts !== nothing
                 push!(writes, joinpath(skill_dir, "references", card_name(repo)) => new_card(facts))
                 skill = add_row(skill, facts)
@@ -228,11 +232,11 @@ module Cards
             write(path, text)
         end
         isempty(writes) && println(io, "Every card is up to date.")
-        return 0
+        return nothing
     end
 
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    exit(Cards.main())
+    Cards.main()
 end
