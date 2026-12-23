@@ -20,8 +20,9 @@ Use `ReproductionNumber.jl` for a quick estimate and `DistributionsInference.jl`
 - `R_to_r`, `r_to_R`, and `expected_Rt` are in `ReproductionNumber.jl`, as `growth_rate` and `reproduction_number`.
 - `HalfNormal(μ)` is `truncated(Normal(0, σ); lower = 0)` with `σ` about `1.25μ`, because `μ` was the mean.
 - Delays take `max_delay` and `width` in place of `D` and `Δd`; `D = 15` stopped at day 14, and `max_delay = 15` includes day 15.
-- Common names such as `AR`, `RandomWalk`, and `Renewal` are no longer exported, so import them by name.
-- `forecast` is an error for Gaussian processes and `ConcatLatentModels`, where earlier versions could return wrong forecasts.
+- `AR`, `MA`, `RandomWalk`, and `arima` come from `ComposableTimeSeries.jl`: write `LatentSeries(RandomWalk())`.
+- Common names such as `Renewal` are no longer exported, so import them by name.
+- `forecast(rng, model, y, chain, 7)` takes the random numbers first; it is an error for Gaussian processes and `ConcatLatentModels`, where earlier versions could return wrong forecasts.
 - Julia `1.12` is the minimum.
 - Check in the tutorials what data a model needs, and how many earlier days.
 - The licence is Apache-2.0, where most of these packages use MIT.

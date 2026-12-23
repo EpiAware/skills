@@ -22,7 +22,9 @@ Use `ReproductionNumber.jl` to estimate a reproduction number and `CensoredDistr
 ## Gotchas
 
 - Written for `0.3`, not released when this card was written.
-- A `Recurrence` starts at lag 1, and a `Convolution` at lag 0, the same day.
+- A `Recurrence` starts at lag 1, so it drops infections on the same day unless you pass `same_day`, which needs strata that do not mix and no modifiers.
+- A `Convolution` starts at lag 0, the same day.
+- A `Recurrence` needs `history`, or infections to `add`, and is an error without either.
 - A delay that can be negative is an error, so pass `truncated(d; lower = 0)`; do not censor a delay before passing it, because the package bins it by day.
 - Passing a distribution needs `using Distributions`.
 - Julia `1.12` is the minimum.

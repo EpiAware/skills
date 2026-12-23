@@ -25,4 +25,5 @@ Use `ConvolvedDistributions.jl` for a plain sum of delays and `LoweredDistributi
 - Build trees with the verbs above, because the node types are no longer exported; `params_table` is `composed_to_table`, and `update(skeleton; ...)` is `fill_events`.
 - Gamma and Weibull parameters are named `:alpha` and `:theta`, and Exponential `:theta`, so old chains cannot be read back.
 - `compete` refuses two or more discrete delays; race continuous delays and give records `interval = 1`.
+- A `choose` inside a tree is an error until `instantiate` picks one of its options.
 - Censored leaves need `using CensoredDistributions`; Julia `1.12` is the minimum.
