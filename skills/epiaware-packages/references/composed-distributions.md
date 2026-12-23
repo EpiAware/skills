@@ -15,6 +15,7 @@ For pathways of several events, such as onset to admission to death or recovery,
 Use `ConvolvedDistributions.jl` for a plain sum of delays and `LoweredDistributions.jl` to turn a pathway into a compartmental model.
 
 - `sequential` puts events in order, `parallel` runs branches side by side, `resolve` splits by probability, and `compete` races causes.
+- `branching(offspring, course, child)` repeats a pathway from parent to child, for an outbreak or dividing cells, where `child` is a delay or a `compete` with a `:birth` outcome.
 - `uncertain(d; alpha = prior)` marks what to estimate, `shared` and `pool` tie parameters, and `composed_to_table` lists them.
 - A record is a named tuple of event times with `missing` for unseen events, and the reserved fields `interval` (date width) and `obs_time` (cut-off).
 - See [delay examples](examples-delays.md) for a scored pathway.
