@@ -24,4 +24,5 @@ Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` f
 - The primary event is a positional argument, `method` is the only solver keyword, and Julia `1.12` is the minimum.
 - `convolve_series` is now `ComposableRecurrences.Convolution`, and `weight` is in `ModifiedDistributions.jl`.
 - Interval censoring a count distribution gives exact probabilities, which differ from `0.2`, so recompute stored values.
+- In `0.2.22`, ForwardDiff gave a wrong gradient without an error for `interval_censored` with estimated boundaries and a value exactly on one, so rerun those fits.
 - `using Integrals` is no longer needed.
