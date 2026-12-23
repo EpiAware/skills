@@ -1,19 +1,19 @@
 # `LoweredDistributions.jl`
 
-- Stable docs: `https://lowereddistributions.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
-- GitHub: `https://github.com/EpiAware/LoweredDistributions.jl` (MIT licence).
+<!-- generated:start -->
+A distribution-lowering hub: `lower` maps a `Distributions.Distribution` onto a backend-agnostic dynamical-systems representation.
 
-## Package Boundary
+- Docs: `https://lowereddistributions.epiaware.org/stable/` (`llms.txt` when published).
+- GitHub: `https://github.com/EpiAware/LoweredDistributions.jl` (MIT licence).
+- Registered version: `0.1.0`; check yours with `Pkg.status("LoweredDistributions")`, and look names up with `@doc` and `names(LoweredDistributions)`.
+- Extensions load with `using AlgebraicPetri`, `using Catalyst`, `using ComposedDistributions`, `using ConvolvedDistributions`, `using JumpProcesses` or `using SciMLBase`.
+<!-- generated:end -->
+
+## When to Use It
 
 Use `LoweredDistributions.jl` to lower dwell-time and event-graph distributions into phase-type, CTMC, ODE, Petri-net, or jump-process representations.
 Use `ComposedDistributions.jl` to define the event graph and `ComposableRecurrences.jl` for discrete-time renewal recurrences.
 
-## Gotchas and Extension Triggers
+## Gotchas
 
-- Lowering targets depend on optional weakdep extensions that stay inactive until loaded.
-- Load the relevant target packages (`using Catalyst`, `using JumpProcesses`, `using AlgebraicPetri`, `using SciMLBase`, `using ComposedDistributions`, or `using ConvolvedDistributions`) before calling backend-specific lowering methods.
-
-## Live Lookup
-
-Check the installed version with `Pkg.status("LoweredDistributions")`.
-Inspect live lowering methods via `@doc` and `names(LoweredDistributions)` after loading target extensions.
+- Lowering targets depend on the extensions listed above, so load the target package before calling its lowering methods.

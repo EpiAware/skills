@@ -46,3 +46,30 @@ jobs:
             args+=(--require-llms)
           fi
           julia dev/audit_epiaware_urls.jl "${args[@]}"
+
+  # Refreshes the generated text in the package cards, starts a card for a new
+  # package, and keeps one pull request with the result. Separate from the
+  # audit so that only this job can write. Runs from main only.
+  update-cards:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+
+      - name: Update the cards
+        run: julia dev/update_cards.jl
+
+      - name: Open or update the pull request
+        run: bash dev/open_cards_pr.sh

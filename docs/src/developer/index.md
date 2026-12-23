@@ -91,6 +91,24 @@ The script extracts every `epiaware.org` `stable/` and `dev/` URL from `skills/e
 Pass `--allow-transient` to warn rather than fail when retries are exhausted on transient network errors, or `--require-llms` to fail when an `llms.txt` endpoint is missing.
 GitHub Actions runs this check weekly and on manual dispatch via `.github/workflows/epiaware-packages-url-audit.yml`.
 
+## Update the package cards
+
+Part of each card in `skills/epiaware-packages/` is generated from the package's repository.
+It sits between the `generated` markers, so do not edit it by hand.
+The rest of the card is written by hand, and the script never changes it.
+
+```sh
+julia dev/update_cards.jl
+```
+
+The script edits the cards in place and starts a card for any package without one, once its docs are published.
+It needs the GitHub CLI.
+Tests fail while a card still says `STILL TO WRITE`.
+Add a package that needs no card to `dev/packages_without_card.toml`, with the reason.
+
+The weekly workflow above runs the script and keeps one pull request with the changes.
+It stops if anyone else has committed to that pull request's branch, and works again once the branch is merged and deleted.
+
 ## Before you open a pull request
 
 `task dev` formats, runs pre-commit and the fast tests, and builds the docs.
