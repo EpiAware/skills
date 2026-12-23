@@ -1,7 +1,6 @@
 # Examples: Delays, Pathways, and Generation Times
 
-Each example runs on its own unless it says otherwise.
-They were run on the versions named in the cards, most of which were not released when this page was written.
+Each example runs on its own.
 If a name is missing, check the installed version against the card before changing the code.
 
 ## Estimate a Reporting Delay

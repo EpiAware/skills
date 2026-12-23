@@ -20,7 +20,7 @@ Use `CensoredDistributions.jl` when the result is also censored, and `Composable
 
 ## Gotchas
 
-- Written for `0.5`, not released when this card was written.
+- Written for `0.5`.
 - Numerical sums, differences, products, and ratios could be wrong without a warning in `0.4.2`, so rerun fits that used them.
 - `convolve_series(d, x)` is now `ComposableRecurrences.Convolution(d; lags)(x)`, and `delay_masses` is in `ComposableRecurrences.jl`.
 - `total_mass` is now `occurrence_probability`; Julia `1.12` is the minimum.

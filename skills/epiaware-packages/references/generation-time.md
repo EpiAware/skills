@@ -21,7 +21,7 @@ Use `CensoredDistributions.jl` for dates known to the day and `ReproductionNumbe
 
 ## Gotchas
 
-- Written for `0.1`, not registered when this card was written.
+- Written for `0.1`.
 - A renewal model needs the generation time; a serial interval in its place has the wrong spread and can be negative.
 - Pairs seen while cases grow show short intervals, so correct for growth before using the fit.
 - Compartmental stages need `using LoweredDistributions`, and infections that enter several stages need `using ReproductionNumber`.

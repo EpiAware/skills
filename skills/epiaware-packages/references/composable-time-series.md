@@ -22,7 +22,7 @@ Use `ComposableRecurrences.jl` for infections and delays, and `ScoringRules.jl` 
 
 ## Gotchas
 
-- Written for `0.1`, not registered when this card was written.
+- Written for `0.1`.
 - The noise is an argument, so pass `randn(n)`; pass zeros for a path without noise.
 - Only the ready-made models are exported, so import `forecast`, `simulate`, and the blocks by name.
 - Fitting helpers load with `using DistributionsInference` or `using Bijectors`, and filters with `using GeneralisedFilters`.

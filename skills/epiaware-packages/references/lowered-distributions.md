@@ -21,7 +21,7 @@ Use `ComposedDistributions.jl` to define the pathway and `ComposableRecurrences.
 
 ## Gotchas
 
-- Written for `0.2`, not released when this card was written.
+- Written for `0.2`.
 - `phase_type(d)` is now `lower(d)` or `lower(d, PhaseType)`, and `update` is `with_parameters`; Julia `1.12` is the minimum.
 - A `PhaseType` that can never finish is an error, and so is a stage rate of zero or below.
 - Each target loads with its package: `using SciMLBase`, `using JumpProcesses`, `using Catalyst`, or `using AlgebraicPetri`.

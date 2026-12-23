@@ -1,9 +1,7 @@
 # Examples: Counts, Reproduction Numbers, and Forecasts
 
-Each example runs on its own unless it says otherwise.
-They were run on the versions named in the cards, most of which were not released when this page was written.
 If a name is missing, check the installed version against the card before changing the code.
-The first three examples share `gt`, `cases`, and `reporting`, so run them in order.
+The first three examples follow on from each other, and the last runs on its own.
 
 ## Estimate a Reproduction Number
 
@@ -28,6 +26,8 @@ Otherwise the estimate runs late, or drops at the end.
 
 ## Spread Infections over a Reporting Delay
 
+This needs the packages and `cases` from the first example.
+
 ```julia
 using ComposableRecurrences
 using ComposableRecurrences: delay_lags
@@ -39,7 +39,8 @@ expected = reporting(cases)    # reports each day
 
 ## Nowcast with a Known Delay
 
-This assumes that the delay does not change and that every case is reported in the end.
+This needs `reporting` from the example above.
+It assumes that the delay does not change and that every case is reported in the end.
 
 ```julia
 # Counts so far for each day, and the share expected to be reported by now.

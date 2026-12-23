@@ -22,7 +22,7 @@ Use `ConvolvedDistributions.jl` for a plain sum of delays and `LoweredDistributi
 
 ## Gotchas
 
-- Written for `0.2`, not released when this card was written.
+- Written for `0.2`.
 - Build trees with the verbs above, because the node types are no longer exported; `params_table` is `composed_to_table`, and `update(skeleton; ...)` is `fill_events`.
 - Gamma and Weibull parameters are named `:alpha` and `:theta`, and Exponential `:theta`, so old chains cannot be read back.
 - `compete` refuses two or more discrete delays; race continuous delays and give records `interval = 1`.

@@ -33,7 +33,7 @@ For working code, read the examples for [delays and pathways](references/example
 Follow these steps before writing package code.
 
 1. Open the package card and fetch `<docs-root>/llms.txt` (when available) or the linked `stable/` or `dev/` documentation page.
-2. Check the installed version in the user's project with `Pkg.status()` against the version the card was written for, because some cards describe a version that was not yet released.
+2. Check the installed version in the user's project with `Pkg.status()` against the version the card was written for, because other versions can use different names.
 3. Inspect live signatures with `@doc Pkg.sym`, `names(Pkg)`, or `pkgdir(Pkg)`, and never guess APIs from memory.
 4. Read the installed package's `[extensions]` table in `joinpath(pkgdir(Pkg), "Project.toml")` to see which `using` triggers activate which methods.
 

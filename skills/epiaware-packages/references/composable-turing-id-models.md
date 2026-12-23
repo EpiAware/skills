@@ -16,7 +16,7 @@ Use `ReproductionNumber.jl` for a quick estimate and `DistributionsInference.jl`
 
 ## Gotchas
 
-- Written for `0.2`, not released when this card was written; Julia `1.12` is the minimum.
+- Written for `0.2`; Julia `1.12` is the minimum.
 - Turing is no longer installed with it: use `Pkg.add(["ComposableTuringIDModels", "Turing"])`, then `using Turing`.
 - `R_to_r`, `r_to_R`, and `expected_Rt` are in `ReproductionNumber.jl`, as `growth_rate` and `reproduction_number`.
 - `HalfNormal(μ)` is `truncated(Normal(0, σ); lower = 0)` with `σ` about `1.25μ`, because `μ` was the mean.

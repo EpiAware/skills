@@ -21,7 +21,7 @@ Use `ComposableTuringIDModels.jl` or `Turing.jl` for a whole epidemic model.
 
 ## Gotchas
 
-- Written for `0.2`, not released when this card was written.
+- Written for `0.2`.
 - `distribution_to_turing`, `distribution_to_wren`, and `distribution_to_logdensity` are `to_turing`, `to_wren`, and `to_logdensity`; `inference_to_distribution` is `from_inference`; `optimise_distribution` is gone, so pass `to_logdensity` to the optimiser.
 - `to_wren` needs `using Wren`, `to_turing` needs `using DynamicPPL` or `using Turing`, and `unconstrained = true` needs `using Bijectors`.
 - For a distribution of your own, define `ComposedDistributions.param_supports` to give the range of each parameter.

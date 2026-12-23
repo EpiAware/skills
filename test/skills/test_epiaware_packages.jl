@@ -81,18 +81,34 @@
     )
     @test actual_refs == union(keys(expected_cards), example_pages)
 
+    # Packages the examples may load: those with a card, and these.
+    known = Set(chopsuffix(name, ".jl") for (name, _) in values(expected_cards))
+    union!(
+        known, (
+            "Bijectors", "Distributions", "ForwardDiff", "LogDensityProblems",
+            "Optim", "Random", "Statistics", "Wren",
+        )
+    )
+    # The package at the front of `X`, `X: a, b` or `X as Y`.
+    loaded(ex) = Meta.isexpr(ex, (:(:), :as)) ? loaded(ex.args[1]) :
+        string(ex.args[1])
+
     for rel in example_pages
         @test occursin(rel, content)
         page = read(joinpath(skill_dir, rel), String)
         @test !startswith(page, "---\n")
         blocks = [m[1] for m in eachmatch(r"```julia\n(.*?)```"s, page)]
         @test !isempty(blocks)
-        # The examples use unreleased packages, so check that they parse here
-        # and run them by hand until the releases are out.
+        # TODO: run the blocks here once every package they load is registered.
+        # Until then, check that they parse and load only known packages.
         for block in blocks
             parsed = Meta.parseall(block)
             bad(ex) = Meta.isexpr(ex, (:error, :incomplete))
             @test !any(bad, parsed.args)
+            for ex in parsed.args
+                Meta.isexpr(ex, (:using, :import)) || continue
+                @test issubset(loaded.(ex.args), known)
+            end
         end
         @test all(<=(85), length.(split(join(blocks), '\n')))
     end

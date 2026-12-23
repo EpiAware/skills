@@ -20,7 +20,7 @@ Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` f
 
 ## Gotchas
 
-- Written for `0.3`, not released when this card was written.
+- Written for `0.3`.
 - The primary event is a positional argument, `method` is the only solver keyword, and Julia `1.12` is the minimum.
 - `convolve_series` is now `ComposableRecurrences.Convolution`, and `weight` is in `ModifiedDistributions.jl`.
 - Interval censoring a count distribution gives exact probabilities, which differ from `0.2`, so recompute stored values.

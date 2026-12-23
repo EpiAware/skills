@@ -23,7 +23,7 @@ Use `ComposableTuringIDModels.jl` to estimate reporting delays at the same time.
 
 ## Gotchas
 
-- Written for `0.1`, not registered when this card was written.
+- Written for `0.1`.
 - `gt` can be a continuous generation time, which needs `using CensoredDistributions`, or a vector of daily probabilities.
 - `history` is the cases before day 1 and has no default, because leaving it out biases the first estimates upwards.
 - Counts by report date give a late reproduction number, and recent days need a nowcast first.
