@@ -36,5 +36,6 @@ Follow these steps before writing package code.
 2. Check the installed version in the user's project with `Pkg.status()` against the version the card was written for, because other versions can use different names.
 3. Inspect live signatures with `@doc Pkg.sym`, `names(Pkg)`, or `pkgdir(Pkg)`, and never guess APIs from memory.
 4. Read the installed package's `[extensions]` table in `joinpath(pkgdir(Pkg), "Project.toml")` to see which `using` triggers activate which methods.
+5. With Enzyme forward, make data `const` or pass it as an argument, because an ordinary global can silently change the gradient (in `CensoredDistributions` `0.2.22`, `ComposableRecurrences` `0.2.0`, `ModifiedDistributions` `0.1.0` and `ComposableTuringIDModels` `0.1.2`).
 
 For optional Julia toolchain or warm `AgentREPL.jl` setup, use the `julia-workflow` skill if installed, or read [julia-workflow](https://github.com/EpiAware/skills/blob/main/skills/julia-workflow/SKILL.md).

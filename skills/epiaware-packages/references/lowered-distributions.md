@@ -25,5 +25,6 @@ Use `ComposedDistributions.jl` to define the pathway and `ComposableRecurrences.
 - `phase_type(d)` is now `lower(d)` or `lower(d, PhaseType)`, and `update` is `with_parameters`; Julia `1.12` is the minimum.
 - A `PhaseType` that can never finish is an error, and so is a stage rate of zero or below.
 - In `0.1.0`, two delays in one Catalyst network shared the species `stage1`, `stage2` unless each had its own `prefix`, so results were wrong without a warning; stages now have names such as `I_to_R_stage2`.
+- In `0.1.0`, a compiled `ReverseDiff` tape could give wrong results without a warning when fitting the spread of a delay passed to `lower`, so set `phases = k` or do not compile the tape.
 - The `rate` of a Catalyst reaction is now a parameter; `LoweredDistributions.linear_chain_rates(delay, from, to)` gives the values.
 - Each target loads with its package: `using SciMLBase`, `using JumpProcesses`, `using Catalyst`, or `using AlgebraicPetri`.

@@ -21,10 +21,10 @@ Use `ReproductionNumber.jl` to estimate a reproduction number and `CensoredDistr
 
 ## Gotchas
 
-- Written for `0.3`; Julia `1.12` is the minimum.
+- Written for `0.3`; Julia `1.12` is the minimum, and passing a distribution needs `using Distributions`.
 - In `0.2.0`, Mooncake and Enzyme reverse could give a wrong gradient without an error for a loss that uses the pressure from `record = ComposableRecurrences.Pressure()`, so rerun those fits.
+- In `0.2.0`, Enzyme reverse can crash Julia when a loss carries a `State` round a loop, so make one call over all the times or use Mooncake.
 - `Recurrence(d; lags)` with a delay now keeps same-day infections, which `0.2.0` dropped without a warning, so the same reproduction number gives more infections.
 - `Recurrence(weights)` with a vector still starts at lag 1; add the lag 0 weight with `same_day`.
 - A `Convolution` starts at lag 0; a `Recurrence` needs `history`, or infections to `add`, and is an error without either.
 - A delay that can be negative is an error, so pass `truncated(d; lower = 0)`; do not censor a delay before passing it, because the package bins it by day.
-- Passing a distribution needs `using Distributions`.
