@@ -22,9 +22,9 @@ Use `ConvolvedDistributions.jl` for a plain sum of delays and `LoweredDistributi
 
 ## Gotchas
 
-- Written for `0.2`.
-- Build trees with the verbs above, because the node types are no longer exported; `params_table` is `composed_to_table`, and `update(skeleton; ...)` is `fill_events`.
+- Written for `0.2`, where the node types are no longer exported, so build trees with the verbs above; `params_table` is `composed_to_table`, and `update(skeleton; ...)` is `fill_events`.
 - Gamma and Weibull parameters are named `:alpha` and `:theta`, and Exponential `:theta`, so old chains cannot be read back.
+- An event is named after the step that ends in it, and an unnamed first event is `origin`, not `event_1`; `event_names(tree)` lists them.
+- Include the first event in a record of dates, as `missing` if unknown: without it, `(incubation = 2.0, report = 5.0)` can be read as two durations, without an error.
 - `compete` refuses two or more discrete delays; race continuous delays and give records `interval = 1`.
-- A `choose` inside a tree is an error until `instantiate` picks one of its options.
-- Censored leaves need `using CensoredDistributions`; Julia `1.12` is the minimum.
+- A `choose` inside a tree is an error until `instantiate` picks one of its options; censored leaves need `using CensoredDistributions`; Julia `1.12` is the minimum.
