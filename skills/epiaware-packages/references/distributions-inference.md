@@ -1,19 +1,28 @@
 # `DistributionsInference.jl`
 
-- Stable docs: `https://distributionsinference.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
+<!-- generated:start -->
+The inference layer for the EpiAware composable-modelling stack.
+
+- Docs: `https://distributionsinference.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/DistributionsInference.jl` (MIT licence).
+- Registered version: `0.1.0`; check yours with `Pkg.status("DistributionsInference")`, and look names up with `@doc` and `names(DistributionsInference)`.
+- Extensions load with `using Bijectors`, `using ComposedDistributions`, `using DynamicPPL`, `using DynamicPPL, FlexiChains`, `using FlexiChains`, `using Mooncake` or `using Optim`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `DistributionsInference.jl` to bridge EpiAware distributions to DynamicPPL and Turing models, bijector codecs, and optimisation objectives.
-Use the individual distribution packages to construct densities and `ComposableTuringIDModels.jl` for full epidemic models.
+For fitting a distribution to data without writing a model, and getting a distribution back.
+Use `ComposableTuringIDModels.jl` or `Turing.jl` for a whole epidemic model.
 
-## Gotchas and Extension Triggers
+- `with_priors(d; priors = Dict(:alpha => prior))` chooses what to estimate; `parameter_rows(d)` lists the parameters.
+- `to_wren(d, data)` and `to_turing(d, data)` make a model to sample, and `to_logdensity(d, data; unconstrained = true)` a target for `Optim`.
+- `loglik = f` scores the data with your own `f(d, data)`; `from_inference(d, chain, mean)` returns one distribution, and `each = true` one for each draw.
+- Import these by name, because only `with_priors` and `parameter_rows` are exported; see [fitting examples](examples-delays.md).
 
-- `DistributionsInference.jl` exports nothing and declares its API via Julia `public` bindings, so always qualify calls as `DistributionsInference.<name>`.
-- PPL, bijector, optimiser, and codec methods live in weakdep extensions and stay unavailable until you load trigger packages (`using DynamicPPL`, `using Bijectors`, `using Optim`, `using AdvancedMH`, `using ComposedDistributions`, or `using ModifiedDistributions`).
+## Gotchas
 
-## Live Lookup
-
-Check the installed version with `Pkg.status("DistributionsInference")`.
-Inspect public names via `names(DistributionsInference; all = false)` and `@doc DistributionsInference.<name>` after loading extension triggers.
+- Written for `0.2`.
+- `distribution_to_turing`, `distribution_to_wren`, and `distribution_to_logdensity` are `to_turing`, `to_wren`, and `to_logdensity`; `inference_to_distribution` is `from_inference`; `optimise_distribution` is gone, so pass `to_logdensity` to the optimiser.
+- `to_wren` needs `using Wren`, `to_turing` needs `using DynamicPPL` or `using Turing`, and `unconstrained = true` needs `using Bijectors`.
+- For a distribution of your own, define `ComposedDistributions.param_supports` to give the range of each parameter.
+- Start with `ForwardDiff`, and do not compile `ReverseDiff` tapes, which can give wrong gradients.

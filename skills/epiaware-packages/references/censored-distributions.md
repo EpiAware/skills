@@ -1,20 +1,28 @@
 # `CensoredDistributions.jl`
 
-- Stable docs: `https://censoreddistributions.epiaware.org/stable/` (`getting-started/` and `llms.txt` when published).
+<!-- generated:start -->
+Primary event censored distributions for Distributions.jl.
+
+- Docs: `https://censoreddistributions.epiaware.org/stable/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/CensoredDistributions.jl` (MIT licence).
+- Registered version: `0.2.22`; check yours with `Pkg.status("CensoredDistributions")`, and look names up with `@doc` and `names(CensoredDistributions)`.
+- Extensions load with `using ChainRulesCore`, `using ChainRulesCore, Mooncake`, `using Enzyme`, `using ForwardDiff`, `using Integrals` or `using ReverseDiff`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `CensoredDistributions.jl` for primary, secondary, and double interval censoring, right truncation, and right censoring of delay distributions.
-Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` for generic modifiers, and `DistributionsInference.jl` for fitting helpers.
+For delays whose dates are known only to the day, or that are cut off by the end of the data.
+Use `ConvolvedDistributions.jl` for sums of delays, `ModifiedDistributions.jl` for `weight`, and `DistributionsInference.jl` to fit.
 
-## Tutorials and FAQ
+- `double_interval_censored(d, Uniform(0, 1); upper, interval = 1)` is the usual delay between two dates; `upper` can hold one value for each record.
+- `primary_censored(d, primary)` and `interval_censored(d, width)` are its parts; apply them in that order, and truncate between them.
+- See [delay examples](examples-delays.md), the [FAQ](https://censoreddistributions.epiaware.org/stable/getting-started/faq.html), and [fitting with Turing](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/fitting-with-turing.html).
 
-- [Frequently asked questions](https://censoreddistributions.epiaware.org/stable/getting-started/faq.html) covering common censoring, truncation, and solver patterns.
-- Tutorials: [analytical primary-censored CDFs](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/analytical-primarycensored-cdfs.html), [exponentially tilted primary events](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/exponentially-tilted-primary-events.html), [fitting with Turing](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/fitting-with-turing.html), and [AD backends](https://censoreddistributions.epiaware.org/stable/getting-started/tutorials/ad-backends.html).
+## Gotchas
 
-## Gotchas and Live Lookup
-
-- Check operation ordering carefully (primary censoring, then truncation, then secondary interval censoring).
-- Numerical quadrature and AD extensions activate only after loading trigger packages (`using Integrals`, `using ChainRulesCore`, `using Enzyme`, or `using Mooncake`).
-- Check the installed version with `Pkg.status("CensoredDistributions")` and inspect constructors and solvers via `@doc` and `names(CensoredDistributions)`.
+- Written for `0.3`.
+- The primary event is a positional argument, `method` is the only solver keyword, and Julia `1.12` is the minimum.
+- `convolve_series` is now `ComposableRecurrences.Convolution`, and `weight` is in `ModifiedDistributions.jl`.
+- Interval censoring a count distribution gives exact probabilities, which differ from `0.2`, so recompute stored values.
+- In `0.2.22`, ForwardDiff gave a wrong gradient without an error for `interval_censored` with estimated boundaries and a value exactly on one, so rerun those fits.
+- `using Integrals` is no longer needed.

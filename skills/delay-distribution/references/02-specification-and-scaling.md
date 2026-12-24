@@ -2,7 +2,7 @@
 
 Prerequisite: `## Stage 1` in `delay-analysis-log.md` with estimand, ascertainment direction, closure cutoff, and bias classification.
 Consult [modelling-pitfalls.md](modelling-pitfalls.md) for parameter conversions, operation ordering, and latent-variable Jacobians.
-If the user opts into EpiAware Julia tools, load `epiaware-packages` (`censored-distributions.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
+If the user opts into EpiAware Julia tools, load `epiaware-packages` (`censored-distributions.md`, `distributions-inference.md` for fitting, and `examples-delays.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
 
 ## Steps
 

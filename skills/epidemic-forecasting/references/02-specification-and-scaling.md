@@ -2,7 +2,7 @@
 
 Requires `## Stage 1` logged in `forecast-analysis-log.md`.
 Separate historical state estimation from forward projection dynamics before fitting data, and read [../assets/fixtures/README.md](../assets/fixtures/README.md) to lock the Stage 3 fixture set.
-If the user chooses EpiAware Julia packages to implement this model, consult `epiaware-packages` (specifically the `ComposableRecurrences.jl` state-continuation card, or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
+If the user chooses EpiAware Julia packages to implement this model, consult `epiaware-packages` (`composable-time-series.md` for statistical models, `composable-recurrences.md` for renewal models, and `examples-counts.md`, or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)).
 
 ## Steps
 

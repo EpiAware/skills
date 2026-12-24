@@ -29,6 +29,6 @@ Separate the latent growth-rate model, observation likelihood, right-truncation 
 
 - Check scaling in series length `T`, calendar covariates, and spatial or age strata `S`, preferring banded or sparse linear algebra for long random-walk or spline systems.
 - Keep the workflow neutral across Julia, R, Stan, and other modelling languages.
-- If the user opts into EpiAware Julia packages for latent-process composition or inference, consult `epiaware-packages` (specifically the `ComposableRecurrences.jl` reference card).
+- If the user opts into EpiAware Julia packages for latent-process composition or inference, consult `epiaware-packages` (`composable-time-series.md` for the growth process, and `reproduction-number.md` to convert growth to a reproduction number).
 
 Log `## Stage 2` in `growth-rate-analysis-log.md`: latent growth model, observation likelihood, completeness handling, scaling plan, and required fixtures.
