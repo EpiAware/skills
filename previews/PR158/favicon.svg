@@ -1,0 +1,15 @@
+<!-- EpiAwareSkills favicon: EpiAware hexagon framing three stacked
+     progressive-disclosure skill bars and a verification accent dot,
+     drawn for 16 to 48 px.
+     Regenerate favicon.ico after editing:
+       for s in 16 32 48; do rsvg-convert -w $s favicon.svg -o $s.png; done -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="EpiAwareSkills favicon">
+  <title>EpiAwareSkills favicon</title>
+  <polygon points="16,2 28.1,9 28.1,23 16,30 3.9,23 3.9,9" fill="none" stroke="#71809a" stroke-width="2" stroke-linejoin="round"/>
+  <g stroke-linecap="round" stroke-width="2.6">
+    <path d="M 9.5,11 H 22.5" stroke="#8b5cf6"/>
+    <path d="M 9.5,16 H 22.5" stroke="#0ea5e9"/>
+    <path d="M 9.5,21 H 18.5" stroke="#10b981"/>
+  </g>
+  <circle cx="22.5" cy="21" r="2" fill="#f43f5e"/>
+</svg>
