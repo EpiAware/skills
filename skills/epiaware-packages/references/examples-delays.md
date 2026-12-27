@@ -52,7 +52,7 @@ using Statistics: mean
 delays = rand(Xoshiro(1), Gamma(3.0, 1.5), 200)
 template = with_priors(
     Gamma(2.0, 1.0);
-    priors = Dict(:alpha => LogNormal(1.0, 0.5), :theta => LogNormal(0.0, 0.5))
+    alpha = LogNormal(1.0, 0.5), theta = LogNormal(0.0, 0.5)
 )
 model = to_wren(template, delays)
 chain = Wren.nuts(

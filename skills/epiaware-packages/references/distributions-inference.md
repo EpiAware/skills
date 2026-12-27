@@ -14,7 +14,7 @@ The inference layer for the EpiAware composable-modelling stack.
 For fitting a distribution to data without writing a model, and getting a distribution back.
 Use `ComposableTuringIDModels.jl` or `Turing.jl` for a whole epidemic model.
 
-- `with_priors(d; priors = Dict(:alpha => prior))` chooses what to estimate; `parameter_rows(d)` lists the parameters.
+- `with_priors(d; alpha = prior)` changes a prior, and `alpha = nothing` holds that parameter fixed; `parameter_rows(d)` lists the parameters.
 - `to_wren(d, data)` and `to_turing(d, data)` make a model to sample, and `to_logdensity(d, data; unconstrained = true)` a target for `Optim`.
 - `loglik = f` scores the data with your own `f(d, data)`; `from_inference(d, chain, mean)` returns one distribution, and `each = true` one for each draw.
 - Import these by name, because only `with_priors` and `parameter_rows` are exported; see [fitting examples](examples-delays.md).
