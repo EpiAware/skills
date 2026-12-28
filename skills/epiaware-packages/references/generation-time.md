@@ -17,7 +17,8 @@ Use `CensoredDistributions.jl` for dates known to the day and `ReproductionNumbe
 - `serial_interval(gt, incubation)` is the time between onsets implied by a generation time; it can be negative.
 - `generation_time(stages, infectiousness)` works from the stages of a compartmental model, with one infectiousness for each stage.
 - `GenerationTime.backward` gives what pairs show when counted back from recent cases, and `GenerationTime.realised` what happens as susceptible people run out.
-- See [delay examples](examples-delays.md) and [fitting pairs](https://generationtime.epiaware.org/dev/tutorials/fitting-pairs.html).
+- To fit intervals from transmission pairs, use `CensoredDistributions.jl`.
+- See [delay examples](examples-delays.md) and the [tutorials](https://generationtime.epiaware.org/dev/tutorials/).
 
 ## Gotchas
 
