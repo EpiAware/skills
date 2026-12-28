@@ -20,5 +20,6 @@ Use `ModifiedDistributions.jl` for other changes and `CensoredDistributions.jl` 
 
 ## Gotchas
 
+- In a fit, pass `check_args = false`, so an impossible value scores `-Inf` and does not stop the run.
 - Families without a closed form need `using Roots`; AD rules load with `using Enzyme` or `using Mooncake`.
 - The next release needs Julia `1.12`.

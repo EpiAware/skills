@@ -15,13 +15,13 @@ For changing a distribution without writing a new one: shift, scale, weight, thi
 Use `CensoredDistributions.jl` for censoring and `ReparameterisedDistributions.jl` for a mean and standard deviation.
 
 - `affine(d; scale, shift)`, `weight(d, n)` for `n` identical records, and `tilt` for exponential growth or decline.
-- `thin(d, p)` is an event that happens with probability `p`; `occurrence_probability` and `is_defective` report it.
-- `modify` changes the hazard by an effect, `piecewise_effect` lets the effect change over time, and `conditioned_on(d, f; prob)` keeps the values where `f` is true.
+- `thin(d, p)` is an event that happens with probability `p`, so `rand` can return `missing`; `occurrence_probability` and `is_defective` report it.
+- `modify(d, effect)` multiplies the hazard by `exp(effect)`, so `log(0.5)` halves it; `link = identity` adds the effect instead.
+- `piecewise_effect` lets the effect change over time, and `conditioned_on(d, f; prob)` keeps the values where `f` is true.
 
 ## Gotchas
 
 - Written for `0.2`; `total_mass` is now `occurrence_probability`, `weight` replaces the version in `CensoredDistributions.jl`, and Julia `1.12` is the minimum.
-- `thin(d, p)` scales `pdf` and `cdf` by `p`, and `rand` returns `missing` with probability `1 - p`, so handle `missing` in simulations.
 - For a delay in whole days, `modify` is an error if it takes a hazard above one, so use `link = ModifiedDistributions.LogitLink`.
 - `0.1.0` could be wrong without a warning for `modify` and `affine` on a distribution such as `censored(d; lower = 0)`, so rerun fits that used them.
 - `modify` in `0.1.0` could also be wrong without a warning for a negative added hazard on a long-tailed delay, and for draws with a function effect on a distribution with no lower limit, such as a `Normal`.
