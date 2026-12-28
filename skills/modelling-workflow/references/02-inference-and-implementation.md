@@ -3,7 +3,7 @@
 Prerequisite: `## Stage 1` in `workflow-log.md` with modularised process and observation DAGs.
 Grounded in Sections 3.7–3.8 (Figure 3 and Table 1) of [Abbott et al. (2026)](https://github.com/seabbs/a-workflow-for-infectious-disease-modelling).
 Ask the user which language and probabilistic programming tool they prefer before writing code.
-If the user opts into EpiAware Julia packages or Julia tooling, load `epiaware-packages` (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)) and optionally `julia-workflow` (or [julia-workflow](https://github.com/EpiAware/skills/tree/main/skills/julia-workflow)).
+If the user opts into EpiAware Julia packages or Julia tooling, load `epiaware-packages` (or [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages)) to find a package for each module, and optionally `julia-workflow` (or [julia-workflow](https://github.com/EpiAware/skills/tree/main/skills/julia-workflow)).
 
 ## Steps
 

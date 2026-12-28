@@ -358,7 +358,12 @@ function render_skill_docs(
             for ref in sort!(
                     String[f for f in readdir(refs_dir) if endswith(f, ".md")],
                 )
-                ref_raw = read(joinpath(refs_dir, ref), String)
+                # DocumenterVitepress prints comments as text, so drop the ones
+                # that mark the generated part of a package card.
+                ref_raw = replace(
+                    read(joinpath(refs_dir, ref), String),
+                    r"^<!-- generated:(start|end) -->\r?\n"m => "",
+                )
                 ref_body = _rewrite_skill_markdown(
                     replace(ref_raw, "\r\n" => "\n"),
                     ref_rewriter,

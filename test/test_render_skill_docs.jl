@@ -61,7 +61,9 @@
             """
             # Second Reference
 
+            <!-- generated:start -->
             Short body.
+            <!-- generated:end -->
             """,
         )
 
@@ -131,6 +133,10 @@
             )
             @test occursin("`[raw](../SKILL.md)`", txt)
             @test occursin("[fenced-back](../SKILL.md)", txt)
+
+            other = read(joinpath(out_dir, "demo-skill", "02-other.md"), String)
+            @test occursin("Short body.", other)
+            @test !occursin("generated:", other)
         end
 
         @testset "idempotent re-runs produce identical output" begin

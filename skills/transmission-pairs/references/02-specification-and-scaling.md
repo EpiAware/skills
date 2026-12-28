@@ -30,6 +30,6 @@ Separate the latent transmission-interval process from the observation and clust
 ## 4. Optional EpiAware Julia Packages
 
 Keep this specification tool-neutral unless the user chooses Julia and EpiAware packages.
-When a user opts into EpiAware Julia tooling, route them to `epiaware-packages` (specifically the `CensoredDistributions.jl` and `ConvolvedDistributions.jl` reference cards).
+When a user opts into EpiAware Julia tooling, route them to `epiaware-packages` (`generation-time.md`, `censored-distributions.md` for dates known to the day, and `convolved-distributions.md` for sums of delays).
 
 Log `## Stage 2` in `transmission-pairs-analysis-log.md`: model families, parameterisation, priors, scaling assessment, required fixtures, and justified skips.

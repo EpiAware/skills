@@ -1,22 +1,30 @@
 # `ComposableRecurrences.jl`
 
-- Live docs: `https://composablerecurrences.epiaware.org/dev/` (`tutorials/` and `llms.txt` when published; `stable/` is not yet deployed).
+<!-- generated:start -->
+Composable and differentiable recurrences and convolutions in Julia.
+
+- Docs: `https://composablerecurrences.epiaware.org/dev/` (`llms.txt` when published).
 - GitHub: `https://github.com/EpiAware/ComposableRecurrences.jl` (MIT licence).
+- Registered version: `0.2.0`; check yours with `Pkg.status("ComposableRecurrences")`, and look names up with `@doc` and `names(ComposableRecurrences)`.
+- Extensions load with `using ADTypes, DifferentiationInterface`, `using ADTypes, Enzyme, EnzymeTestUtils`, `using ADTypes, Mooncake, Random`, `using Adapt, KernelAbstractions`, `using Adapt, KernelAbstractions, Reactant`, `using CensoredDistributions, Distributions`, `using Distributions`, `using Enzyme`, `using FFTW`, `using Functors`, `using GPUArrays, KernelAbstractions`, `using LogExpFunctions` or `using Reactant`.
+<!-- generated:end -->
 
-## Package Boundary
+## When to Use It
 
-Use `ComposableRecurrences.jl` for discrete-time renewal recurrences, delay convolutions, depletion, and time-varying operators across single or multiple strata.
-Use `CensoredDistributions.jl` for linelist delay estimation, `ComposableTuringIDModels.jl` for Turing models, or [Wren.jl](https://juliabayes.org/Wren.jl/) alongside `Turing.jl` for probabilistic programming.
+For the two daily sums most epidemic models need: infections from past infections, and reports from infections.
+Use `ReproductionNumber.jl` to estimate a reproduction number and `CensoredDistributions.jl` to estimate the delay.
 
-## Tutorials and FAQ
+- `Recurrence(gt; lags)` is the renewal model and `Convolution(d; lags)` the delay; both act on a series, and `'` gives the reverse sum.
+- `ComposableRecurrences.delay_lags(d; max_delay)` gives the number of lags to keep; days 0 to 30 are 31 lags.
+- `TimeVarying`, `PerStratum`, and `Pairwise` let the delay or mixing change; `ComposableRecurrences.Depletion` uses up a population.
+- See [count examples](examples-counts.md), the [FAQ](https://composablerecurrences.epiaware.org/dev/how-to/faq.html), [nowcasting](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/nowcasting.html), and [forecasting](https://composablerecurrences.epiaware.org/dev/tutorials/forecasting-and-fitting/forecasting.html).
 
-- [Master FAQ and feature lookup](https://composablerecurrences.epiaware.org/dev/how-to/faq.html) (including `growth`, `growth_gain`, and `exponential_history`).
-- Delays and reporting: [nowcasting](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/nowcasting.html), [time-varying delays](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/time-varying-delays.html), [clinical outcomes](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/clinical-outcomes.html), and [three-towns forward](https://composablerecurrences.epiaware.org/dev/tutorials/delays-and-reporting/three-towns-forward.html).
-- Transmission: [renewal then delay](https://composablerecurrences.epiaware.org/dev/tutorials/transmission/renewal-then-delay.html), [latent processes](https://composablerecurrences.epiaware.org/dev/tutorials/transmission/latent-processes.html), [reproduction number](https://composablerecurrences.epiaware.org/dev/tutorials/transmission/reproduction-number.html), and [imported cases](https://composablerecurrences.epiaware.org/dev/tutorials/transmission/imported-cases.html).
-- Fitting and forecasting: [conjugate `R_t`](https://composablerecurrences.epiaware.org/dev/tutorials/forecasting-and-fitting/conjugate-reproduction-number.html), [overdispersed `R_t`](https://composablerecurrences.epiaware.org/dev/tutorials/forecasting-and-fitting/overdispersed-reproduction-number.html), and [state-continuation forecasting](https://composablerecurrences.epiaware.org/dev/tutorials/forecasting-and-fitting/forecasting.html).
+## Gotchas
 
-## Gotchas and Live Lookup
-
-- Generation-interval recurrences are lag-1-first (zero day-0 mass) while observation convolutions are lag-0-first.
-- Distribution, FFT, GPU, Reactant, and AD extensions activate only after loading trigger packages (`using CensoredDistributions`, `using Distributions`, `using FFTW`, `using Enzyme`, `using Mooncake`, or `using Reactant`).
-- Check the installed version with `Pkg.status("ComposableRecurrences")` and inspect live operators with `@doc` and `names(ComposableRecurrences)`.
+- Written for `0.3`; Julia `1.12` is the minimum, and passing a distribution needs `using Distributions`.
+- In `0.2.0`, Mooncake and Enzyme reverse could give a wrong gradient without an error for a loss that uses the pressure from `record = ComposableRecurrences.Pressure()`, so rerun those fits.
+- In `0.2.0`, Enzyme reverse can crash Julia when a loss carries a `State` round a loop, so make one call over all the times or use Mooncake.
+- `Recurrence(d; lags)` with a delay now keeps same-day infections, which `0.2.0` dropped without a warning, so the same reproduction number gives more infections.
+- `Recurrence(weights)` with a vector still starts at lag 1; add the lag 0 weight with `same_day`.
+- A `Convolution` starts at lag 0; a `Recurrence` needs `history`, or infections to `add`, and is an error without either.
+- A delay that can be negative is an error, so pass `truncated(d; lower = 0)`; do not censor a delay before passing it, because the package bins it by day.

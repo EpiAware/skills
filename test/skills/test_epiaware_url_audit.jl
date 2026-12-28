@@ -10,7 +10,7 @@
     Base.include(audit_mod, script_path)
     A = audit_mod.EpiawareUrlAudit
 
-    @testset "extracts all 10 package roots and tutorial docs URLs from skills/epiaware-packages" begin
+    @testset "extracts all 13 package roots and tutorial docs URLs from skills/epiaware-packages" begin
         skill_dir = joinpath(root, "skills", "epiaware-packages")
         refs = A.extract_epiaware_docs_urls(skill_dir)
         urls = Set(r.url for r in refs)
@@ -26,11 +26,14 @@
                 "https://composablerecurrences.epiaware.org/dev/",
                 "https://composableturingidmodels.epiaware.org/stable/",
                 "https://epiaware.org/ScoringRules.jl/stable/",
+                "https://composabletimeseries.epiaware.org/dev/",
+                "https://generationtime.epiaware.org/dev/",
+                "https://reproductionnumber.epiaware.org/dev/",
             ],
         )
         @test issubset(expected_root_urls, urls)
-        @test length(urls) >= 14
-        @test length(Set(A.llms_txt_url(u) for u in urls)) == 10
+        @test length(urls) >= 17
+        @test length(Set(A.llms_txt_url(u) for u in urls)) == 13
         @test all(r -> !occursin('\\', r.file), refs)
         @test all(r -> startswith(r.file, "references/"), refs)
     end
@@ -177,12 +180,12 @@
             Set(r.url for r in A.extract_epiaware_docs_urls(skill_dir))
         )
         @test length(report_ok.docs_results) == n_docs
-        @test length(report_ok.llms_results) == 10
+        @test length(report_ok.llms_results) == 13
         @test A.exit_code(report_ok) == 0
         @test A.exit_code(report_ok; require_llms = true) == 1
         md = A.format_report(report_ok)
         @test occursin("$(n_docs)/$(n_docs)", md)
-        @test occursin("1/10", md)
+        @test occursin("1/13", md)
         @test occursin("llms.txt", md)
 
         # Broken stable URL fails even when allow_transient is true.

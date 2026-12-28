@@ -26,7 +26,7 @@ Three optional skills support Julia environments, EpiAware package lookup, and p
 
 | Skill | Purpose | Key safeguards |
 | :--- | :--- | :--- |
-| [`epiaware-packages`](epiaware-packages/index.md) | Route opt-in Julia users to the right EpiAware package and live `stable/` or `dev/` docs | Three-step live lookup (`llms.txt`/docs, `Pkg.status()`, `@doc`); zero mirrored API tables |
+| [`epiaware-packages`](epiaware-packages/index.md) | Route opt-in Julia users to the right EpiAware package and live `stable/` or `dev/` docs | Three-step live lookup (`llms.txt`/docs, `Pkg.status()`, `@doc`); main calls and worked examples, no mirrored API tables |
 | [`julia-workflow`](julia-workflow/index.md) | Guide opt-in `juliaup`, `--project=.` discipline, and warm `AgentREPL.jl` setup | Explicit user consent before any install or MCP registration; zero auto-started MCP configs |
 | [`epiaware-contributing`](epiaware-contributing/index.md) | Signpost EpiAware Julia package boundaries, `EpiAwarePackageTools.jl`, and ColPrac norms | Maps all twelve composable packages, `EpiAwareADTools.jl`, and managed QA conventions |
 

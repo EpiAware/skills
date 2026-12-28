@@ -1,7 +1,7 @@
 # Stage 2: Model Specification and Scaling Audit
 
 Prerequisite: `## Stage 1` in `rt-analysis-log.md` with estimand, incidence stream type, and audited delay inputs.
-If the user opts into EpiAware Julia tools, load `epiaware-packages` (`composable-recurrences.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
+If the user opts into EpiAware Julia tools, load `epiaware-packages` (`reproduction-number.md`, `composable-recurrences.md` for reporting delays, and `examples-counts.md`) or see [epiaware-packages](https://github.com/EpiAware/skills/tree/main/skills/epiaware-packages).
 
 ## Steps
 
