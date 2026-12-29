@@ -30,13 +30,6 @@ function _save_versioned_json(path::AbstractString, obj)::String
     return save_json(path, payload)
 end
 
-function _convolve_resolved(
-        cases::AbstractVector{<:Integer},
-        pmf_lag0::AbstractVector{<:Real},
-    )::Vector{Float64}
-    return Float64.(Convolution(pmf_lag0)(Float64.(cases)))
-end
-
 function _poisson_cfr_ll(
         deaths::AbstractVector{<:Integer},
         u::AbstractVector{<:Real},
@@ -61,7 +54,7 @@ function _generate_s1(
     pmf = Float64.(censored_pmf(Gamma(4.0, 3.0), max_lag; lag_start = 0))
     true_cfr = 0.08
     cases = Int[round(Int, 20.0 * exp(0.14 * (t - 1))) for t in 1:T]
-    u = _convolve_resolved(cases, pmf)
+    u = Convolution(pmf)(Float64.(cases))
     deaths = Int[rand(rng, Poisson(max(true_cfr * ut, 1.0e-12))) for ut in u]
 
     csv_path = joinpath(data_dir, "S1_growing_outbreak_aggregate.csv")
@@ -212,7 +205,7 @@ end
 
 function _aalen_johansen_cif(rows::AbstractVector{_S2Row})::Float64
     # Discrete-time / event-time Aalen-Johansen cumulative incidence for cause 1
-    # (death).
+    # (death). By hand, as a check that assumes no delay distribution.
     times = sort(unique(r.delay for r in rows if r.outcome != 0))
     S = 1.0
     cif_death = 0.0
@@ -463,7 +456,7 @@ function _generate_s3(
         cvec = Int[
             max(1, round(Int, sh * 40.0 * exp(0.1 * (t - 1)))) for t in 1:T
         ]
-        uvec = _convolve_resolved(cvec, pmf)
+        uvec = Convolution(pmf)(Float64.(cvec))
         dvec = Int[rand(rng, Poisson(max(cfr * ut, 1.0e-12))) for ut in uvec]
         cases_by_g[g] = cvec
         u_by_g[g] = uvec

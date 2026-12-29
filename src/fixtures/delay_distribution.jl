@@ -178,6 +178,10 @@ end
 # ---------------------------------------------------------------------------
 # Pre-aggregated exact double-interval-censored likelihood (orders of
 # magnitude faster in CI)
+#
+# The probabilities come from `primary_censored`. Combining them stays by hand,
+# because the negative controls need versions that are wrong on purpose, such as
+# `wrong_order` and `drop_censored`, which the package does not offer.
 # ---------------------------------------------------------------------------
 
 function _aggregate_rows(

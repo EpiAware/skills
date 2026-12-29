@@ -1,3 +1,8 @@
+# Checks the committed fixtures as a user would, not using the code that made
+# them.
+# Keep it independent: do not import the package that holds the generators, and
+# keep `_nb2_loglik` and `_chain_ladder_pmf` by hand, so that a mistake in the
+# generators, or in a package they use, is caught here.
 using CensoredDistributions: ExponentiallyTilted, primary_censored
 using ComposableRecurrences: Convolution, Recurrence
 using Distributions: Gamma, LogNormal, NegativeBinomial, Normal, Poisson,

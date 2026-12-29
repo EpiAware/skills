@@ -169,6 +169,8 @@ function _observed_to_date(obs::AbstractMatrix{Int})::Vector{Int}
     return out
 end
 
+# The chain ladder stays by hand. No EpiAware package has one, and the R suite
+# in `dev/cross_language/` can check this one against `baselinenowcast`.
 function _chain_ladder_pmf(
         obs::AbstractMatrix{Int};
         row_indices::Union{Nothing, AbstractVector{Int}} = nothing,
