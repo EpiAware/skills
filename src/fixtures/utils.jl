@@ -45,7 +45,7 @@ function censored_pmf(d, max_lag::Int; lag_start::Int = 0)
 end
 
 @doc raw"""
-    nb2(mu::Real, phi::Real) -> NegativeBinomial
+    nb2(mu::Real, phi::Real)
 
 Construct a negative binomial with mean `mu` and variance `mu + mu^2 / phi` via
 `ReparameterisedDistributions.reparameterise`, applying numerical floors

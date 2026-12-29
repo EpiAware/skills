@@ -60,8 +60,8 @@ function _rw1_renewal_precision(T::Int, sigma_R::Float64)::Matrix{Float64}
 end
 
 # The Laplace approximation and its random walk priors stay by hand. They are
-# the reference that a user's own fit is compared with, so they use no fitting
-# package.
+# the reference that a user's own fit is compared with, so they use Optim only
+# and no modelling package.
 function _laplace(
         nlp,
         theta0::AbstractVector{<:Real},
