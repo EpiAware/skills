@@ -7,7 +7,7 @@ Explicit file contracts let `growth-rate-estimation` consume upstream delay, gen
 ### 1. Generation Interval from `transmission-pairs` or `delay-distribution`
 
 - Expected JSON contract (`gi-handoff.json` from [transmission-pairs](https://github.com/EpiAware/skills/tree/main/skills/transmission-pairs) or equivalent export from [delay-distribution](https://github.com/EpiAware/skills/tree/main/skills/delay-distribution)):
-  - `g0`: must be `0.0` (strictly positive generation time).
+  - `g0`: must be `0.0` (these skills assume no same-day infections).
   - `gi_pmf_lag1`: numeric vector `[g_1, ..., g_L]` summing to `1.0` over integer lags `1..L`.
   - `D_gen`: integer maximum generation-interval lag `L`.
   - Optional `gi_pmf_draws`: `M x L` matrix of posterior PMF draws for joint uncertainty propagation in Wallinga and Lipsitch conversion.
