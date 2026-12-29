@@ -20,6 +20,7 @@ using JSON: JSON
 using LinearAlgebra: Symmetric, dot
 using Optim: Optim
 using Random: AbstractRNG
+using ReparameterisedDistributions: reparameterise
 
 const _STD_NORMAL = Normal(0.0, 1.0)
 
@@ -46,16 +47,18 @@ end
 @doc raw"""
     nb2(mu::Real, phi::Real) -> NegativeBinomial
 
-Construct an NB2 `Distributions.NegativeBinomial` with mean `mu` and variance
-`mu + mu^2 / phi`, applying numerical floors `mu >= 1e-10` and `phi >= 1e-6` so
-`logpdf` and `rand` stay finite during optimisation and differentiation.
+Construct a negative binomial with mean `mu` and variance `mu + mu^2 / phi` via
+`ReparameterisedDistributions.reparameterise`, applying numerical floors
+`mu >= 1e-10` and `phi >= 1e-6` so `logpdf` and `rand` stay finite during
+optimisation and differentiation.
 """
 function nb2(mu::Real, phi::Real)
     T = promote_type(typeof(mu), typeof(phi), Float64)
-    mu_safe = max(T(mu), T(1.0e-10))
-    phi_safe = max(T(phi), T(1.0e-6))
-    p = phi_safe / (phi_safe + mu_safe)
-    return NegativeBinomial(phi_safe, p)
+    return reparameterise(
+        NegativeBinomial;
+        mean = max(T(mu), T(1.0e-10)),
+        dispersion = max(T(phi), T(1.0e-6)),
+    )
 end
 
 @doc raw"""
@@ -124,6 +127,7 @@ function optimize_checked(args...; kwargs...)
     return res
 end
 
+# Standard errors stay by hand, as no EpiAware package gives them.
 @doc raw"""
     mle_cov(nll, θ̂::AbstractVector{<:Real}, ad = AutoForwardDiff()) -> Matrix{Float64}
 
@@ -250,6 +254,8 @@ function write_csv(
     return String(path)
 end
 
+# These draws stay by hand, so that a seed gives the same numbers on every Julia
+# version. `rand(rng, d)` and `randperm` can change between versions.
 @doc raw"""
     inv_draw(rng::AbstractRNG, d::UnivariateDistribution)
 

@@ -20,13 +20,14 @@
         @test all(>=(0.0), w1)
 
         # nb2 mean/variance convention: Var(Y) = mu + mu^2 / phi
-        d_nb = FU.nb2(20.0, 5.0)
-        @test d_nb isa FU.NegativeBinomial
-        nb_mean = d_nb.r * (1.0 - d_nb.p) / d_nb.p
-        nb_var = d_nb.r * (1.0 - d_nb.p) / d_nb.p^2
+        ref = FU.NegativeBinomial(5.0, 5.0 / (5.0 + 20.0))
+        nb_mean = ref.r * (1.0 - ref.p) / ref.p
+        nb_var = ref.r * (1.0 - ref.p) / ref.p^2
         @test isapprox(nb_mean, 20.0; rtol = 1.0e-12)
         @test isapprox(nb_var, 20.0 + 20.0^2 / 5.0; rtol = 1.0e-12)
+        d_nb = FU.nb2(20.0, 5.0)
         @test isfinite(FU.pdf(d_nb, 18))
+        @test FU.pdf.(d_nb, 0:200) ≈ FU.pdf.(ref, 0:200) rtol = 1.0e-12
 
         # renewal_forward with vector history and scalar I0 dispatch
         gi = Float64[0.2, 0.5, 0.3]
