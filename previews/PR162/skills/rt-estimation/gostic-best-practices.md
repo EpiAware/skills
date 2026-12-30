@@ -23,7 +23,7 @@ Observed counts (symptom onsets, lab reports, hospitalisations, or deaths) refle
 - **Recommended approaches**: forward-convolve latent infections inside a generative renewal model ($\mu_t = \alpha_t \sum_{l=0}^{L_w-1} w_l I_{t-l}$), or apply regularised statistical deconvolution (e.g. Richardson–Lucy with right-edge completeness correction) and propagate deconvolution uncertainty into renewal estimation.
 
 ## 3. Generation Interval vs Serial Interval and Indexing
-- **Lag-1-first generation interval**: this skill and its fixtures choose `g_0 = 0`, so nobody infects anyone on the day they were infected, and `g[1..L]` sums to `1`. This is a modelling choice and not a rule: with a short generation interval the day-0 share can matter, so state which you use. Putting day-0 mass into a lag-1 renewal vector shifts the mean generation interval by one day and biases plateau $R_t$ by roughly $e^{\pm r}$ (about $\pm 6\%$ when $R_t = 1.40$ and mean GI is 6 days).
+- **Lag-1-first generation interval**: this skill and its fixtures choose `g_0 = 0`, so nobody infects anyone on the day they were infected, and `g[1..L]` sums to `1`. This is a modelling choice and not a rule: with a short generation interval the day-0 share can matter. These skills do not support `g_0 > 0`, so if that share matters, record it as a limitation in `rt-analysis-log.md`. Putting day-0 mass into a lag-1 renewal vector shifts the mean generation interval by one day and biases plateau $R_t$ by roughly $e^{\pm r}$ (about $\pm 6\%$ when $R_t = 1.40$ and mean GI is 6 days).
 
 - **Lag-0-first observation delay**: infection-to-observation delays allow same-day events (`w_0 >= 0`), so observation kernels start at lag `0` (`w[0..L_w-1]`, summing to `1`).
 

@@ -16,7 +16,7 @@ Include the following fields:
 - `indexing_convention`:
     - `0_indexed_observation_pmf`: lags `0, 1, ..., D` (`p[0]` = same-day probability), required for infection-to-onset, onset-to-report, onset-to-death, onset-to-recovery, and nowcasting reporting delays.
 
-    - `1_indexed_generation_time_pmf` covers lags `1, 2, ..., D` with zero day-0 mass (`p[0] = 0`) for renewal-equation $R_t$ models. Left-truncate at lag 1 and renormalise by default, or declare if lag-0 mass was shifted or folded into lag 1.
+    - `1_indexed_generation_time_pmf` covers lags `1, 2, ..., D` with zero day-0 mass (`p[0] = 0`) as the `rt-estimation` renewal model assumes. Left-truncate at lag 1 and renormalise by default, or declare if lag-0 mass was shifted or folded into lag 1.
 
 - `discretisation_method`: state how continuous parameters were mapped to discrete daily bins (double-interval-censored convolution `primary_censored |> truncated(upper=D) |> interval_censored(1.0)` preferred over single-censored CDF differences).
 

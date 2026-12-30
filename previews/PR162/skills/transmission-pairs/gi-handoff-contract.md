@@ -13,7 +13,7 @@ Include the following fields matching the `rt-estimation` input contract:
 
 - `D_gen`: maximum discrete integer lag $L$ in the model time unit.
 
-- `g0`: explicitly `0.0` (renewal-equation `R_t` models require zero same-day generation mass).
+- `g0`: explicitly `0.0` (the `rt-estimation` renewal model assumes zero same-day generation mass).
 
 - `lag0_convention`: default is `left_truncate_lag1_renormalise` (`p[2:end] / sum(p[2:end])` after daily double interval censoring on `0..D_gen`); declare explicitly if lag-0 mass was shifted or folded into lag `1`.
 
